@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "corcc"
-version = "0.4.0"
+version = "0.4.1"
 description = "Chain-of-Reasoning Compiler-Compiler — spoken reasoning + persona-melt gauge"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["chaincompiler-accc==0.4.0", "chaincompiler==0.4.0", "honeyc==0.4.0", "rulecatcher==0.4.0", "click"]
+dependencies = ["chaincompiler-accc==0.4.1", "chaincompiler==0.4.1", "honeyc==0.4.1", "rulecatcher==0.4.1", "click"]
 
 [project.scripts]
 corcc = "corcc.cli:main"

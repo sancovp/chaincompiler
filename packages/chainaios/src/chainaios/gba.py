@@ -432,7 +432,11 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str], blurb: str = ""
     gba.report.update({"violations": viol, "indexed_skills": n, "lords": lords,
                        "persistent": True, "root": str(root)})
     gba.closed = sysd.closed and viol == 0
-    record_aios(root, domain=domain)            # the navigator's record of every AIOS made here
+    try:                                        # the navigator's record of every AIOS made here; an agent is made
+        record_aios(root, domain=domain)        # whether or not its row could be written, and the report says which
+        gba.report["recorded"] = True
+    except OSError as exc:
+        gba.report["recorded"], gba.report["record_error"] = False, str(exc)
     return gba
 
 

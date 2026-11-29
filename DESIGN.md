@@ -285,7 +285,7 @@ repositories, not in this repository, so a reader of a release cannot check them
 ## §7 The agent tier — `chainaios`
 
 `packages/chainaios` builds on the chain compilers and installs the `chaincompiler` command (`layers`,
-`demo`, `persona`, `gba new|construct|search|check|hba`, `cog new|flow`, `agent seat|call`).
+`demo`, `persona`, `gba new|construct|search|check|hba`, `cog new|flow`, `agent seat|call|record`).
 
 - **`construct_language(domain, ac_chain=, cor_persona=)`** mints a domain's attention chain, its CoR (the
   BANDIT unless one is given) and a skill chain over both — three skill dirs in one call.
@@ -303,7 +303,9 @@ repositories, not in this repository, so a reader of a release cannot check them
   AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax (§10).
 - **`chainaios.record`** keeps the record of every agent `make_gba` makes on a machine — one JSON file under Claude
   Code's configuration folder, or the path the environment variable `CHAINCOMPILER_AIOS_RECORD` names — which the
-  navigator reads (§14).
+  navigator reads (§14). Every agent made is on it, whoever made it and from wherever: a record that cannot be written
+  never fails a make — `make_gba` reports whether its row was recorded — and `carry` takes the rows of another record
+  file into the user's, which is how what a seated agent makes reaches it (§20).
 - **`chainaios.slot`** is the agent slot: the binding, the launcher and the call (§20).
 
 ## §8 The agent shapes — GBA, COG, HBA and the lattice
@@ -812,6 +814,11 @@ agent, writes the launcher and the settings beside the agent, and records the bi
 and where — in `chaincompiler-agents.json`, in the project's folder or the user's configuration folder.
 `chaincompiler agent call "<task>"` finds the binding from the project it is called in, hands the bound agent the
 task through its launcher with the caller's environment left out, and returns what it made.
+**What a seated agent makes is on its user's record.** A seated agent's commands write only in its folder and the
+project it was given, and the record of made agents is in the user's configuration folder. So the launcher names the
+record, for the run, as `kb/made-agents.json` in the agent's own folder — which every rebuild keeps — and when the run
+ends the launcher, which is outside the agent's sandbox, carries its rows into the user's record
+(`chaincompiler agent record <file>`); the call carries them too and names the agents made in its report.
 An agent working in this repository gets the orientation skill `.claude/skills/chaincompiler` and the
 `bandit-chain-system` skill.
 
@@ -830,6 +837,8 @@ A version is released whole, by the release flow, and holds everything its line 
   an instance makes, and an instance publishing what it makes to its own marketplace (§15); the agent slot — the
   binding, the launcher, the call and the install wizard — general for any agent `make_gba` makes (§20). `BACKLOG.md`
   P11 and P4 hold its tasks.
-- **after 0.4.0** — each defect and each unbuilt part the sections above mark that 0.4.0 does not name (`BACKLOG.md`),
+- **0.4.1 — what a seated agent makes reaches its user's record.** The record never fails a make; the slot's launcher
+  and call carry a seated agent's makes into the user's record (§7 · §20).
+- **after 0.4.1** — each defect and each unbuilt part the sections above mark that 0.4.0 does not name (`BACKLOG.md`),
   staged when 0.4.0 is released.
 

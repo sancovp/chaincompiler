@@ -27,7 +27,10 @@ def _load(path: Path) -> list[dict]:
         rows = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [r for r in rows if isinstance(r, dict) and r.get("root")]
+    if not isinstance(rows, list):       # a record another program wrote is read as data: anything that is not a
+        return []                        # list of rows naming a folder is left out, and every field is text
+    return [{"name": str(r.get("name") or Path(r["root"]).name), "domain": str(r.get("domain") or ""), "root": r["root"]}
+            for r in rows if isinstance(r, dict) and isinstance(r.get("root"), str) and r["root"]]
 
 
 def record_aios(root: str | Path, *, domain: str, name: str | None = None, path: Path | None = None) -> dict:
@@ -39,6 +42,18 @@ def record_aios(root: str | Path, *, domain: str, name: str | None = None, path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(sorted(rows, key=lambda r: r["name"]), indent=2) + "\n", encoding="utf-8")
     return entry
+
+
+MADE = "made-agents.json"       # a seated agent's own record, in its `kb/`: what it made, until a run's end carries it out
+
+
+def carry(source: str | Path, *, path: Path | None = None) -> list[dict]:
+    """Carry the rows of another record file into the user's record: every agent `source` names whose folder still
+    holds its manifest. A seated agent's commands write only in its folder and the project, so what it makes is
+    recorded in its own `kb/`; its launcher and its call, which run outside its sandbox, carry those rows out when
+    the run ends. Returns the rows carried; a `source` that is missing or unreadable carries none."""
+    rows = [r for r in _load(Path(source)) if Path(r["root"]).is_absolute() and (Path(r["root"]) / "gba.json").is_file()]
+    return [record_aios(r["root"], domain=r["domain"], name=r["name"], path=path) for r in rows]
 
 
 def list_aioses(query: str | None = None, *, path: Path | None = None) -> list[dict]:

@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-359%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-365%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -375,6 +375,21 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.4.1 — 2026-11-29
+- **Every agent a seated agent makes is on its user's record.** A seated agent's commands may write only in its own
+  folder and the project it was given, so the record of made agents — which sits in the user's configuration folder —
+  was out of its reach: `chaincompiler gba new`, run by a seated agent, exited 1 after it had made the agent (measured
+  with CompiloApe on v0.4.0). The slot's launcher now names the record as `kb/made-agents.json` in the agent's own
+  folder while it runs, and carries its rows into the user's record when the run ends; the call carries them too, and
+  its report names the agents made (`agents_made`). `chaincompiler agent record <file>` is the command that carries.
+- **A record that cannot be written never fails a make.** `make_gba` reports whether its row was recorded
+  (`report["recorded"]`, `report["record_error"]`) instead of raising after the agent is made, and `gba new` says so.
+- **The launcher outlives the agent it starts**, so that it can carry the record: an interrupt, a hang-up or a request
+  to end reaches the agent itself and the launcher waits for it, and a call past its timeout returns once the agent's
+  whole process group is gone. A record file another program wrote is read as data: anything that is not a list of
+  rows naming a folder is left out.
+- Suite: 365 passed in `pytest packages` — 6 new, `packages/chainaios/tests/test_made_agents_reach_the_record.py`.
 
 ### v0.4.0 — 2026-11-29
 - **The code brought to the design** (`DESIGN.md` §21): everything the design states that the program did not yet do, in
@@ -954,7 +969,7 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 | `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 84 |
 | `chaincompiler` | the base | 14 |
 | `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 6 |
-| `chainaios` | the agent tier (GBA · COG · HBA), the detectors, the agent slot | 39 |
+| `chainaios` | the agent tier (GBA · COG · HBA), the detectors, the record of made agents, the agent slot | 45 |
 | `personacc` / `personapack` | personas | 14 / 29 |
 | `goldenreq` | the acceptance gate | 9 |
 | `glyphsteer` | retrieval steering | 53 |
@@ -963,7 +978,7 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 | `si` | the self-interpreter: the navigator and the build tool | 17 |
 | `agent-skilltree` | the organization (published on PyPI, ≥0.5.0; import `skilltree`) | — (its own suite) |
 
-**359 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**365 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 

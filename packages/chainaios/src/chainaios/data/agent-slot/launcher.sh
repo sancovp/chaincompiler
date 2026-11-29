@@ -18,7 +18,27 @@ if [ -d "$here/.$name.venv/bin" ]; then
   PATH="$here/.$name.venv/bin:$PATH"
   export PATH
 fi
+# Every agent this one makes goes on the user's record of made agents. Its commands may write only in its folder and
+# the project, so while it runs the record is a file in its own kb/; when the run ends, this launcher, which is
+# outside the agent's sandbox, carries those rows into the user's record.
+user_record=${CHAINCOMPILER_AIOS_RECORD-}
+made="$here/$name/kb/made-agents.json"
+CHAINCOMPILER_AIOS_RECORD=$made
+export CHAINCOMPILER_AIOS_RECORD
 cd "$here/$name" || exit 1
+# This shell outlives the agent so that it can carry the record: an interrupt, a hang-up or a request to end reaches
+# the agent itself (it shares this shell's process group and terminal), and this shell waits for it to finish.
+trap : INT TERM HUP
 # the caller's arguments come before --add-dir, which takes every value after it as a folder
-exec claude {{AGENT}}--setting-sources project,local --settings "$here/$name.settings.json" "$@" \
+claude {{AGENT}}--setting-sources project,local --settings "$here/$name.settings.json" "$@" \
   --add-dir "$project"
+code=$?
+if [ -n "$user_record" ]; then
+  CHAINCOMPILER_AIOS_RECORD=$user_record
+else
+  unset CHAINCOMPILER_AIOS_RECORD
+fi
+if [ -f "$made" ] && command -v chaincompiler >/dev/null 2>&1; then
+  chaincompiler agent record "$made" >/dev/null 2>&1
+fi
+exit $code

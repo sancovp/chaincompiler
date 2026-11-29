@@ -170,6 +170,16 @@
   ],
   "changelog": [
     {
+      "version": "v0.4.1",
+      "date": "2026-11-29",
+      "changes": [
+        "**Every agent a seated agent makes is on its user's record.** A seated agent's commands may write only in its own",
+        "**A record that cannot be written never fails a make.** `make_gba` reports whether its row was recorded",
+        "**The launcher outlives the agent it starts**, so that it can carry the record: an interrupt, a hang-up or a request",
+        "Suite: 365 passed in `pytest packages` \u2014 6 new, `packages/chainaios/tests/test_made_agents_reach_the_record.py`."
+      ]
+    },
+    {
       "version": "v0.4.0",
       "date": "2026-11-29",
       "changes": [

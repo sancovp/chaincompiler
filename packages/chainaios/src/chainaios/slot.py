@@ -32,6 +32,8 @@ import uuid
 from importlib import resources
 from pathlib import Path
 
+from .record import MADE, carry, _load as read_record
+
 BINDING = "chaincompiler-agents.json"
 PROJECT_ENV = "CHAINCOMPILER_PROJECT"
 TOOLS = ["Read", "Glob", "Grep",
@@ -178,9 +180,12 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
     transcript = runs / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}.jsonl"
     env = {k: os.environ[k] for k in (*BASE_ENV, *AUTH_ENV) if k in os.environ}
     env[PROJECT_ENV] = str(project)
+    if os.environ.get("CHAINCOMPILER_AIOS_RECORD"):    # where the caller keeps its record: the launcher carries to it
+        env["CHAINCOMPILER_AIOS_RECORD"] = os.environ["CHAINCOMPILER_AIOS_RECORD"]
 
     kb = folder / "kb"
     before, kb_before = _snapshot(project), _snapshot(kb) if kb.is_dir() else {}
+    made_before = {r["root"] for r in read_record(kb / MADE)}
     cmd = [str(launcher), "-p", task, "--output-format", "stream-json", "--verbose"]
     with transcript.open("x") as out:
         proc = subprocess.Popen(cmd, cwd=project, env=env, stdin=subprocess.DEVNULL, stdout=out,
@@ -192,13 +197,24 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
             for sig in (signal.SIGTERM, signal.SIGKILL):          # the agent and every process it started:
                 try:                                               # the whole group is asked to end, then killed,
                     os.killpg(proc.pid, sig)                       # whether or not its leader already ended
-                except ProcessLookupError:
+                except (ProcessLookupError, PermissionError):      # gone — or, on macOS, only ended processes left
                     break
                 try:
                     proc.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     pass
+            for _ in range(100):                                   # the launcher ends before the agent it started:
+                try:                                               # the call returns once the whole group is gone
+                    os.killpg(proc.pid, 0)
+                except (ProcessLookupError, PermissionError):
+                    break
+                time.sleep(0.05)
     after, kb_after = _snapshot(project), _snapshot(kb) if kb.is_dir() else {}
+    try:                                   # what the agent made, on the user's record (its launcher carries it too;
+        made = carry(kb / MADE)            # a row is kept once, by its folder)
+    except OSError:
+        made = []
+    made = [r for r in made if r["root"] not in made_before]       # this run's, never an earlier run's
 
     final = {}
     for line in transcript.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -214,6 +230,7 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
             "files_made": sorted(p for p in after if p not in before),
             "files_changed": sorted(p for p in after if p in before and after[p] != before[p]),
             "files_removed": sorted(p for p in before if p not in after),
-            "kb_notes": sorted(p for p in kb_after if kb_before.get(p) != kb_after[p]),
+            "kb_notes": sorted(p for p in kb_after if kb_before.get(p) != kb_after[p] and p != MADE),
+            "agents_made": sorted(r["root"] for r in made),
             "project": str(project), "binding": str(binding_file), "transcript": str(transcript),
             "cost_usd": final.get("total_cost_usd")}

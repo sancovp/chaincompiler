@@ -99,6 +99,8 @@ def gba_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
     click.echo(f"══ GBA '{domain}' → {g.root} ══")
     click.echo(f"  closed={g.closed}  ·  {g.report['indexed_skills']} skills indexed  ·  persona: CLAUDE.md")
     click.echo(f"  become it: cd {g.root} and run an agent there.")
+    if g.report.get("recorded") is False:
+        click.echo(f"  not on the record of made agents: {g.report.get('record_error')}")
 
 
 @gba.command("construct")
@@ -201,6 +203,15 @@ def agent_seat(folder: Path, scope: str, project: Path | None, make_default: boo
         click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
         raise SystemExit(1)
     click.echo(json.dumps(report, indent=2))
+
+
+@agent.command("record")
+@click.argument("source", type=click.Path(dir_okay=False, path_type=Path))
+def agent_record(source: Path) -> None:
+    """Carry the agents a seated agent recorded in SOURCE (its kb/made-agents.json) into the user's record."""
+    import json
+    from .record import carry
+    click.echo(json.dumps({"carried": [r["root"] for r in carry(source)]}, indent=2))
 
 
 @agent.command("call")
