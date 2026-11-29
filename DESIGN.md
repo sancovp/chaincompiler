@@ -343,6 +343,12 @@ inside the folder, with its `.<name>.src/` beside it, is checked on its own.
 directory and its next command fails until it starts afresh. Keep the root folder in place across a rebuild.
 
 > **END OF STATE FENCE**
+- **Named chains.** Every attention chain is made once, under the name given to it: an atom written `<name>=<chain>`
+  is the chain `<name>`, and one written alone is `<domain>-attention` (`-<n>` when several are unnamed).
+  `named_atoms` reads the names, for `make_gba`, for `construct_into` and for `chaincompiler gba new`, `gba hba`,
+  `cog new` and `gba construct`, the first three taking one `-a` per chain. A name given twice, or one the agent already
+  holds — its root, a reasoning chain, its loop, or any chain or persona an earlier make or construct wrote — is
+  refused, since every one of them is one folder beside the agent and two of one name would be one folder.
 - **Lords.** A sub-domain constructed with its own persona gets its own `CLAUDE.md`, scoped to its
   branch, with the way back up to the domain frame — reading into it seats that persona. A sub-domain
   without one stays in the root's region. Lords grow on warrant, never one per leaf.
@@ -839,6 +845,8 @@ A version is released whole, by the release flow, and holds everything its line 
   P11 and P4 hold its tasks.
 - **0.4.1 — what a seated agent makes reaches its user's record.** The record never fails a make; the slot's launcher
   and call carry a seated agent's makes into the user's record (§7 · §20).
+- **0.4.2 — every chain an agent starts with carries the name given to it.** `<name>=<chain>` names an attention
+  chain wherever chains are given: to `make_gba`, to `construct_into` and to the commands over them (§8).
 - **after 0.4.1** — each defect and each unbuilt part the sections above mark that 0.4.0 does not name (`BACKLOG.md`),
   staged when 0.4.0 is released.
 

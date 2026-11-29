@@ -242,3 +242,83 @@ def test_rebuild_refuses_a_clone_missing_one_source():
     with pytest.raises(FileNotFoundError, match="source"):
         construct_into(g, "repro", ["[Repro] ⇒ [Localize] ⇒ |Cause|"])
     assert (g.skills_root / "0-triage" / "SKILL.md").read_text() == root_body
+
+
+def _chains(g, node=0):
+    import json
+    return [c["name"] for c in json.loads(g.manifest.read_text())["children"][node]["children"]]
+
+
+def test_every_chain_is_made_under_the_name_given_to_it():
+    # `<name>=<chain>` names a chain, so an agent's first chains carry their own names and none is made twice
+    g = make_gba("wordtally", _root().parent / "agent", atoms=[
+        "read-change=[Diff] ⇒ [Intent] ⇒ [Risk] ⇒ |Understood|",
+        "test-change = [Behavior] ⇒ [Cases] ⇒ [Run] ⇒ |Green|",
+        "[Change] ⇒ [Usage] ⇒ |Documented|"])
+    assert g.closed is True
+    assert _chains(g) == ["read-change", "test-change", "wordtally-attention"]
+    for name, held in (("read-change", "Understood"), ("test-change", "Green"), ("wordtally-attention", "Documented")):
+        (body,) = [p for p in g.root.rglob("SKILL.md") if p.parent.name.split("-", 1)[-1] == name]
+        assert held in body.read_text()
+
+
+def test_unnamed_chains_keep_the_names_they_had():
+    g = make_gba("triage", _root(), atoms=["[Symptom] ⇒ [Scope] ⇒ |Severity|", "[Repro] ⇒ [Localize] ⇒ |Cause|"])
+    assert _chains(g) == ["triage-attention-1", "triage-attention-2"]
+
+
+def test_a_name_given_twice_or_already_in_the_tree_is_refused():
+    import pytest
+    from chainaios.gba import named_atoms
+    for unreadable in ("日本=[A] ⇒ |B|", "a= ", "a==[A] ⇒ |B|", "-=[A] ⇒ |B|"):
+        with pytest.raises(ValueError, match="cannot read the name"):
+            named_atoms("d", [unreadable])
+    with pytest.raises(ValueError, match="would be named 'triage-attention'"):
+        named_atoms("triage", ["triage-attention=[X] ⇒ |Y|", "[P] ⇒ |Q|"])
+    with pytest.raises(ValueError, match="two attention chains would be named 'a'"):
+        make_gba("triage", _root(), atoms=["a=[X] ⇒ |Y|", "A=[P] ⇒ |Q|"])
+    for taken in ("triage", "triage-loop", "triagebandit"):
+        with pytest.raises(ValueError, match="already has a node"):
+            make_gba("triage", _root(), atoms=[f"{taken}=[X] ⇒ |Y|"])
+    assert named_atoms("d", ["[A=B] ⇒ |C|"]) == ["[A=B] ⇒ |C|"]      # an `=` inside a bracket names nothing
+
+
+def test_construct_names_its_chains_the_same_way():
+    g = make_gba("triage", _root(), atoms=["first=[Symptom] ⇒ [Scope] ⇒ |Severity|"])
+    construct_into(g, "rollback", ["undo=[Change] ⇒ [Blast] ⇒ |Revert|"])
+    assert _chains(g, -1) == ["undo"]
+
+
+def test_a_construct_refuses_a_name_the_agent_already_holds():
+    # every chain of an agent is one folder beside it, so a second chain of one name would overwrite the first
+    import pytest
+    g = make_gba("triage", _root(), atoms=["sev=[Symptom] ⇒ |Severity|"])
+    construct_into(g, "rollback", ["undo=[Change] ⇒ [Blast] ⇒ |Revert|"])
+    for held in ("sev", "undo", "triagebandit", "rollbackbandit"):
+        with pytest.raises(ValueError, match="already has a node"):
+            construct_into(g, "other", [f"{held}=[Zed] ⇒ |Zz|"])
+    (sev,) = [p for p in g.root.rglob("SKILL.md") if p.parent.name.endswith("-sev")]
+    assert "Severity" in sev.read_text() and "Zz" not in sev.read_text()
+    assert not [p for p in g.root.rglob("*") if p.name.endswith("-other")]      # nothing of the refused construct stands
+
+
+def test_the_construct_command_refuses_a_held_name():
+    from click.testing import CliRunner
+    from chainaios.cli import main
+    root = _root()
+    make_gba("triage", root, atoms=["sev=[Symptom] ⇒ |Severity|"])
+    bad = CliRunner().invoke(main, ["gba", "construct", str(root), "rollback", "sev=[Change] ⇒ |Revert|"])
+    assert bad.exit_code == 2 and "already has a node" in bad.output
+
+
+def test_the_command_names_its_chains_and_refuses_a_repeated_name():
+    from click.testing import CliRunner
+    from chainaios.cli import main
+    root = _root()
+    ok = CliRunner().invoke(main, ["gba", "new", "triage", str(root), "-a", "sev=[Symptom] ⇒ |Severity|",
+                                   "-a", "cause=[Repro] ⇒ |Cause|"])
+    assert ok.exit_code == 0, ok.output
+    assert len(list(root.rglob("*-sev/SKILL.md"))) == 1 and len(list(root.rglob("*-cause/SKILL.md"))) == 1
+    assert not list(root.rglob("*triage-attention*"))
+    bad = CliRunner().invoke(main, ["gba", "new", "triage", str(_root()), "-a", "x=[A] ⇒ |B|", "-a", "x=[C] ⇒ |D|"])
+    assert bad.exit_code == 2 and "two attention chains would be named 'x'" in bad.output

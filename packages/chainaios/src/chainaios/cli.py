@@ -91,11 +91,17 @@ def gba() -> None:
 @click.argument("domain")
 @click.argument("root", type=click.Path(path_type=Path))
 @click.option("--atom", "-a", "atoms", multiple=True, required=True,
-              help="an attention chain, e.g. -a '[Symptom] ⇒ [Scope] ⇒ |Severity|'")
+              help="an attention chain, named: -a 'read-change=[Diff] ⇒ [Risk] ⇒ |Understood|'. Give -a once per "
+                   "chain, every chain the agent starts with. A chain written without a name is called "
+                   "<domain>-attention.")
 def gba_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
-    """Emit a persistent GBA AIOS at ROOT (CLAUDE.md + live tree + index + kb)."""
+    """Emit a persistent GBA AIOS at ROOT (CLAUDE.md + live tree + index + kb), holding every chain given with -a
+    under the name given to it."""
     from .gba import make_gba
-    g = make_gba(domain, root, atoms=list(atoms))
+    try:
+        g = make_gba(domain, root, atoms=list(atoms))
+    except ValueError as exc:
+        raise click.UsageError(str(exc))
     click.echo(f"══ GBA '{domain}' → {g.root} ══")
     click.echo(f"  closed={g.closed}  ·  {g.report['indexed_skills']} skills indexed  ·  persona: CLAUDE.md")
     click.echo(f"  become it: cd {g.root} and run an agent there.")
@@ -113,7 +119,8 @@ def gba_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
                    "SDNA_Synth places a character with its OWN persona, not the selector.")
 def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
                   persona_json: Path | None) -> None:
-    """Mint a new chain system NAME into the GBA at ROOT (persists into the tree + re-indexes).
+    """Mint a new chain system NAME into the GBA at ROOT (persists into the tree + re-indexes). Each of ATOMS is an
+    attention chain, named ('<name>=<chain>') or alone, when it is called NAME-attention.
 
     With --persona-json, the placed character gets a bespoke chain-of-reasoning seat (its own
     melt-gauge) rather than the generic ChainSelector — the operational half of SDNA_Synth."""
@@ -127,7 +134,10 @@ def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
                               moves=tuple(Move(m["name"], tuple(m.get("cues", [])))
                                           for m in spec["moves"]))
     g = load_gba(root)
-    sysd = construct_into(g, name, list(atoms), persona=persona)
+    try:
+        sysd = construct_into(g, name, list(atoms), persona=persona)
+    except ValueError as exc:
+        raise click.UsageError(str(exc))
     seat = persona.name if persona else "bandit (default selector)"
     click.echo(f"constructed '{name}' → {sysd.sc.parent.name}  (CoR seat: {seat}; "
                f"{g.report['indexed_skills']} skills now)")

@@ -170,6 +170,15 @@
   ],
   "changelog": [
     {
+      "version": "v0.4.2",
+      "date": "2026-11-29",
+      "changes": [
+        "**Every chain an agent starts with carries the name given to it.** `chaincompiler gba new` could not name the chains",
+        "A name given twice, a name the agent already holds \u2014 every chain and persona of an agent is one folder beside it,",
+        "Suite: 372 passed in `pytest packages` \u2014 7 new, in `packages/chainaios/tests/test_gba.py`."
+      ]
+    },
+    {
       "version": "v0.4.1",
       "date": "2026-11-29",
       "changes": [

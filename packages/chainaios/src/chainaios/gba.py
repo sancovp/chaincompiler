@@ -392,8 +392,48 @@ def _loop_flow(domain: str) -> str:
     ])
 
 
+_NAMED_ATOM = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9 _-]*?)\s*=\s*(.+)$", re.S)
+
+
+def named_atoms(domain: str, atoms: list[str], *, taken: tuple[str, ...] = ()) -> list[str] | dict[str, str]:
+    """Read the name each attention chain is given: `<name>=<chain>` names the chain `<name>`, and a chain written
+    alone keeps the name the roll-up gives it (`<domain>-attention`, or `<domain>-attention-<n>` when several are
+    unnamed). A list with no named chain is returned as it came. A chain's own text never holds `=` before its first
+    bracket, so the split is exact. Raises `ValueError` for a name given twice, and for a name the tree already uses
+    (`taken`): two nodes of one name would be one folder."""
+    parsed: list[tuple[str | None, str]] = []
+    for a in atoms:
+        head = a.split("[", 1)[0].split("|", 1)[0]          # what stands before the chain's first bracket or bar
+        if "=" not in head:
+            parsed.append((None, a))
+            continue
+        m = _NAMED_ATOM.match(a)
+        chain = m.group(2).strip() if m else ""
+        if not m or not chain or chain.startswith("=") or not slugify(m.group(1)):
+            raise ValueError(f"cannot read the name of the attention chain {a!r}: write <name>=<chain>, the name in "
+                             f"letters, digits, spaces, '-' and '_', the chain after one '='")
+        parsed.append((m.group(1), chain))
+    if not any(name for name, _ in parsed):
+        return atoms
+    unnamed = sum(1 for name, _ in parsed if name is None)
+    out: dict[str, str] = {}
+    n = 0
+    for name, chain in parsed:
+        if name is None:
+            n += 1
+            name = f"{domain}-attention" if unnamed == 1 else f"{domain}-attention-{n}"
+        name = slugify(name)
+        if name in out:
+            raise ValueError(f"two attention chains would be named '{name}': give each chain its own name")
+        if name in taken:
+            raise ValueError(f"an attention chain cannot be named '{name}': the agent already has a node of that "
+                             f"name, and two nodes of one name would be one folder")
+        out[name] = chain
+    return out
+
+
 # ── make a GBA (the keystone: a persistent AIOS, not /tmp) ───────────────────
-def make_gba(domain: str, root: str | Path, *, atoms: list[str], blurb: str = "",
+def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: str = "",
              role_block: str | None = None, rule_blocks: dict | None = None,
              persona=None) -> GBA:
     """Emit a persistent GBA AIOS dir: CLAUDE.md + live SkillTree + persisted index + KB.
@@ -401,7 +441,12 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str], blurb: str = ""
     in the manifest, so they survive every re-materialize (construct doesn't clobber identity).
     `persona` (a custom `corcc` `PersonaSpec`) seats a real chain-of-reasoning as the GBA's CoR
     instead of the generic domain bandit (the melt-gauge seam, chainaios cc3af4e); when given
-    without an explicit `role_block`, the CLAUDE.md role is derived from that persona's moves."""
+    without an explicit `role_block`, the CLAUDE.md role is derived from that persona's moves.
+    `atoms` is the agent's attention chains: a list, each `<name>=<chain>` to name it or a chain alone
+    (`named_atoms`), or a dict `name -> chain`."""
+    if isinstance(atoms, list):
+        atoms = named_atoms(domain, atoms, taken=(
+            slugify(domain), slugify(f"{domain}-loop"), slugify((persona or domain_bandit(domain)).name)))
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
     src = root.parent / f".{root.name}.src"           # gated bodies, OUTSIDE the indexed root
@@ -446,8 +491,15 @@ def construct_into(gba: GBA, name: str, atoms: list[str], *, blurb: str = "", pe
     The output PERSISTS into the agent's own directory (DESIGN.md §8). Returns the
     BanditChainSystem (so a Challenger can gate its `.report['sequence']`). `persona` seats a
     custom CoR for the constructed subsystem — e.g. a minted character's own reasoning (the
-    Aegis `SDNA_Synth` arm: each new character constructed carries its OWN persona, not the bandit)."""
+    Aegis `SDNA_Synth` arm: each new character constructed carries its OWN persona, not the bandit).
+    Each atom is `<name>=<chain>` to name its chain, or a chain alone (`named_atoms`)."""
     src = gba.root.parent / f".{gba.root.name}.src"
+    if isinstance(atoms, list):
+        # every chain and persona of the agent is one folder of `src/skills`, whichever make or construct wrote it,
+        # so a name any of them holds is taken
+        held = tuple(p.name for p in (src / "skills").iterdir() if p.is_dir()) if (src / "skills").is_dir() else ()
+        atoms = named_atoms(name, atoms, taken=(
+            slugify(name), slugify(f"{name}-cor"), slugify((persona or domain_bandit(name)).name), *held))
     tree_dict = _resolved(json.loads(gba.manifest.read_text()), gba.root)
     _refuse_missing_sources(gba, tree_dict)            # before minting anything into `src`
     sysd = roll_up_algebra(name, atoms, db=str(src / ".cc.db"),
