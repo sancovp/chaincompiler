@@ -1,0 +1,97 @@
+"""ChainCompiler's detectors: SkillTree finds an AIOS, a skillchain, a chain of reasoning, an attention chain and a
+syntax beside a node, shows each in its table, and reports what an AIOS lacks."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from skilltree import SkillTree, detectors, is_valid, validate
+from skilltree.cohere import emit
+
+from chainaios import make_gba
+from chainaios.detectors import Aios, all_detectors
+
+
+def _flat(root: Path) -> None:
+    for n in ("alpha", "beta"):
+        d = root / ".claude" / "skills" / n
+        d.mkdir(parents=True)
+        (d / "SKILL.md").write_text(f"---\nname: {n}\ndescription: {n}\n---\nbody\n")
+
+
+def test_the_five_are_installed_under_skilltrees_entry_point_group():
+    kinds = [d.kind for d in detectors() if getattr(d, "name", "") == "chaincompiler"]
+    assert kinds == ["ac", "aios", "cor", "skillchain", "syntax"]            # by entry-point name
+    assert [d.kind for d in all_detectors()] == ["aios", "skillchain", "cor", "ac", "syntax"]
+
+
+def test_a_plain_aios_is_found_and_told_what_it_lacks_and_a_made_agent_lacks_nothing(tmp_path: Path):
+    from skilltree import add_row
+    root = tmp_path / "home"
+    root.mkdir()
+    _flat(root)
+    (root / "plain").mkdir()
+    (root / "plain" / ".cave").mkdir()
+    (root / "plain" / "CLAUDE.md").write_text("# a plain project\n")
+    assert emit(root, root_forest=True)["ok"]
+    node = SkillTree.load(root / "skilltree.json").root
+    assert [(r["name"], r["devdirs"], r["what_for"]) for r in node.rows["aios"]] == [("plain", ".cave", "a plain project")]
+    assert node.row_meta["aios"]["heading"] == "AIOSes"
+    g = make_gba("triage", tmp_path / "agents" / "triage", atoms=["[Symptom] ⇒ [Repro] ⇒ |Localize|"])
+    assert g.closed                                    # an agent made here: its own tree, so added by name
+    assert add_row(g.root, into=node.name, tree_root=root, kind="aios", name="triage", devdirs=".claude")["ok"]
+    assert is_valid(root)                                                    # what an AIOS lacks is a warning
+    warns = [v.message for v in validate(root) if v.severity == "warning" and "(aios)" in v.message]
+    assert len(warns) == 3 and all("'plain'" in w for w in warns)            # the made agent lacks nothing
+    assert {w.split("(aios): ")[1].split(":")[0] for w in warns} == {
+        "no-chain-of-reasoning", "no-attention-chain", "no-skillchain"}
+    assert all("fix: `chaincompiler gba" in w for w in warns)
+
+
+def test_a_chain_of_each_kind_and_a_syntax_are_found_beside_a_node(tmp_path: Path):
+    root = tmp_path / "home"
+    root.mkdir()
+    _flat(root)
+    for name, kind in (("my-ac", "attention-chain"), ("my-cor", "chain-of-reasoning")):
+        (root / name).mkdir()
+        (root / name / "SKILL.md").write_text(
+            f"---\nname: {name}\ndescription: a {kind}\nkind: {kind}\n---\n```rune\n[A] ⇒ |B|\n```\n")
+    sc = root / "my-sc"
+    sc.mkdir()
+    (sc / "SKILL.md").write_text("---\nname: my-sc\ndescription: a rollup\n---\ncompiled\n")
+    (sc / "chain.json").write_text(json.dumps({"steps": [{"skill": "my-ac"}, {"skill": "my-cor"}]}))
+    syn = root / "my-syntax"
+    syn.mkdir()
+    (syn / "debug.ac").write_text("[Symptom] ⇒ [Repro] ⇒ |Localize|\nnot a chain\n")
+    assert emit(root, root_forest=True)["ok"]
+    node = SkillTree.load(root / "skilltree.json").root
+    assert {k: [r["name"] for r in v] for k, v in node.rows.items()} == {
+        "ac": ["my-ac"], "cor": ["my-cor"], "skillchain": ["my-sc"], "syntax": ["my-syntax"]}
+    assert node.rows["skillchain"][0]["steps"] == "2" and node.rows["syntax"][0]["chains"] == "2"
+    errs = [v.message for v in validate(root) if v.severity == "error"]
+    assert len(errs) == 1 and "not-a-chain" in errs[0] and "debug.ac" in errs[0]   # the one line that is no chain
+
+
+def test_an_aios_is_any_folder_that_carries_a_devdir():
+    import tempfile
+    t = Path(tempfile.mkdtemp())
+    assert Aios().detect(t) is None
+    (t / ".cave").mkdir()
+    assert Aios().detect(t)["devdirs"] == ".cave"
+
+
+def test_an_agent_lists_itself_and_its_chains_in_its_own_marketplace_and_keeps_a_given_trust(tmp_path: Path):
+    from ccmarket import load_registry, promote, validate_registry
+    from chainaios import construct_into
+    g = make_gba("triage", tmp_path / "triage", atoms=["[Symptom] ⇒ [Repro] ⇒ |Localize|"])
+    reg = g.root / "registry.json"
+    data = load_registry(reg)
+    assert validate_registry(data) == [] and data["name"] == "triage" and data["parent"] is None
+    kinds = sorted(e["kind"] for e in data["entries"])
+    assert kinds.count("aios") == 1 and "cor" in kinds and "ac" in kinds and "skillchain" in kinds
+    assert all((g.root / e["manifest"]).exists() for e in data["entries"])        # each entry points at what it lists
+    promote(reg, "triage", to="verified", by="m")
+    construct_into(g, "escalate", ["[Page] ⇒ [Brief] ⇒ |Handed|"])                 # the folder is written anew
+    after = load_registry(reg)
+    assert next(e for e in after["entries"] if e["name"] == "triage")["trust"] == "verified"
+    assert len(after["entries"]) > len(data["entries"]) and validate_registry(after) == []

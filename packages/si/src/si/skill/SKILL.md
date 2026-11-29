@@ -12,12 +12,18 @@ It defers to native Python for everything else.
 
 ## As an MCP
 
-Start it: `python -m si.server`. Tools:
+Two servers. The navigator, `python -m si.server` (the command `si-server`):
 
-- `si_interpret(source)` — run a chain-dialect program; returns `repr(result)`.
 - `si_walk(root_dir, root_name)` / `si_reachable(...)` — traverse a skill tree.
 - `si_read_skill(root_dir, skill)` — fetch a skill body by name.
+- `si_search(root_dir, query)` — search a tree.
+- `si_aioses()` — every agent made on this machine, so no folder has to be known beforehand.
+
+The build tool, `python -m si.build_server` (the command `si-build-server`), for the maker agent's own sessions:
+
+- `si_interpret(source)` — run a chain-dialect program; returns `repr(result)`.
 - `si_tree_to_mcp(root_dir, root_name, out)` — turn a tree/master into its own MCP.
+- `si_scaffold_repo(...)` — stamp an instance from a tree.
 
 ## Example program
 

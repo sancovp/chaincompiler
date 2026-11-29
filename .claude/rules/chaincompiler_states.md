@@ -11,7 +11,7 @@ states, `●` = reached · each phase's tasks are in `../../BACKLOG.md`, its des
 A roadmap phase. Phases: PLANNED (`roadmap.json` names it) → IN PROGRESS (work on it has started) → DONE (it
 shipped).
 
-| phase | PLANNED | IN PROGRESS | DONE |
+| part of the roadmap | PLANNED | IN PROGRESS | DONE |
 |---|:-:|:-:|:-:|
 | P0 · Foundation — `../../BACKLOG.md` | ● | ● | ● |
 | P1 · Project Surface — `../../BACKLOG.md` | ● | ● | ● |
@@ -22,5 +22,6 @@ shipped).
 | P6 · Skill OS — `../../BACKLOG.md` | ● | ● |   |
 | P7 · Plugin — `../../BACKLOG.md` | ● | ● |   |
 | P8 · GlyphSteer (research) — `../../BACKLOG.md` | ● | ● |   |
-| P9 · Tome (framework → volume → tome) — `../../BACKLOG.md` | ● | ● |   |
+| P9 · The chapter rung (SkillTome's) — `../../BACKLOG.md` | ● | ● | ● |
 | P10 · Distribution — `../../BACKLOG.md` | ● | ● | ● |
+| P11 · Replication — `../../BACKLOG.md` | ● | ● |   |

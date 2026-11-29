@@ -38,3 +38,43 @@ def test_validate_node_catches_a_broken_node(tmp_path: Path):
     (repo / "serve_mcp.py").unlink()                            # remove the MCP launcher
     issues = [v for v in validate_node(repo) if v.severity == "error"]
     assert any("serve_mcp.py" in v.message for v in issues)
+
+
+def test_a_stamped_instance_carries_chaincompiler_and_serves_its_tree_from_wherever_it_sits(tmp_path: Path):
+    import shutil
+    import subprocess
+    import sys
+    import si
+    repo = scaffold_repo("inst", _tree(), tmp_path / "a")
+    assert (repo / "requirements.txt").read_text() == f"chaincompiler-si=={si.__version__}\n"
+    servers = json.loads((repo / ".mcp.json").read_text())["mcpServers"]
+    assert servers["self-interpreter-build"]["args"][-1] == "si-build-server"      # the build tool, by the release
+    assert str(tmp_path) not in (repo / "serve_mcp.py").read_text()                # no place written into it
+    moved = tmp_path / "elsewhere" / "inst"
+    shutil.move(str(repo), str(moved))
+    probe = ("import runpy, sys; from si import mcp_tree; real = mcp_tree.build_tree_server\n"
+             "def seen(root_dir, root, **kw):\n"
+             "    s = real(root_dir, root, **kw); print('SERVES', root_dir); raise SystemExit(0)\n"
+             "mcp_tree.build_tree_server = seen\n"
+             "runpy.run_path(sys.argv[1], run_name='__main__')\n")
+    r = subprocess.run([sys.executable, "-c", probe, str(moved / "serve_mcp.py")], capture_output=True, text=True)
+    assert r.returncode == 0 and f"SERVES {moved}" in r.stdout                     # it found its tree where it now is
+    shutil.rmtree(moved / ".claude")
+    r = subprocess.run([sys.executable, str(moved / "serve_mcp.py")], capture_output=True, text=True)
+    assert r.returncode != 0 and "no skill tree here" in r.stderr                  # and fails with an error without it
+
+
+def test_an_instance_is_registered_with_a_parent_registry_on_disk(tmp_path: Path):
+    from ccmarket import flatten_federation, local_resolver, new_registry, validate_federation
+    parent = tmp_path / "parent" / "registry.json"
+    parent.parent.mkdir()
+    parent.write_text(json.dumps(new_registry("home")))
+    repo = scaffold_repo("child", _tree(), tmp_path, parent=str(parent))
+    scaffold_repo("child", _tree(), tmp_path, parent=str(parent))                  # stamped again: registered once
+    held = json.loads(parent.read_text())
+    assert [(e["name"], e["kind"]) for e in held["entries"]] == [("child", "registry")]
+    child = json.loads((repo / "registry.json").read_text())
+    assert child["parent"] == "home"
+    resolve = local_resolver({"child": child})
+    assert validate_federation(held, resolve) == []
+    assert [e["name"] for e in flatten_federation(held, resolve)] == ["cc-skill-tree"]

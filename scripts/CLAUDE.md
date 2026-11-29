@@ -16,6 +16,6 @@ What builds, checks and releases ChainCompiler, run from the repository root (`D
 | `release_check.py` | a release's own checks on its tip, before its PR: the generated files, the frontmatter sweep, the greps for every replaced reading and for a machine path, the publish dry run into a local bare copy, the tee probe of the plugin's launcher; exit 1 naming each finding |
 | `plugin_proof.py` · `plugin-proof-task.md` | the plugin proof: a signed-out install at a clean seat, then a headless session there given that task, graded |
 | `whereimport.py` | a pytest plugin that prints where each named package resolved inside a test session — the proof that a check ran against an install, never a clone's source |
-| `validate_registry.py` · `promote.py` | the marketplace registry's contribution gate and its promotion (§15) |
+| `validate_registry.py` · `promote.py` | the marketplace registry's contribution gate and its promotion, the registry read from the market package, `ccmarket` (§15) |
 
 Their tests are in `tests/` (`python3 -m pytest scripts/tests`).

@@ -83,3 +83,30 @@ def test_read_skill_finds_a_skill_in_a_coordinate_tree(tmp_path: Path):
     assert read_skill(out, "a") is not None
     assert read_skill(out, "missing") is None
 
+
+
+def test_the_navigator_and_the_build_tool_are_two_servers_with_no_tool_in_common():
+    import asyncio
+    from si import build_server, server
+    names = lambda m: {t.name for t in asyncio.run(m.list_tools())}
+    nav, build = names(server.mcp), names(build_server.mcp)
+    assert nav == {"si_walk", "si_reachable", "si_read_skill", "si_search", "si_aioses"}
+    assert build == {"si_interpret", "si_tree_to_mcp", "si_scaffold_repo"} and not nav & build
+    assert build_server.si_interpret("1 + 1") == "2"
+
+
+def test_the_navigator_lists_every_agent_made_here_from_the_record(tmp_path, monkeypatch):
+    from chainaios import make_gba
+    from si.server import si_aioses, si_reachable
+    monkeypatch.setenv("CHAINCOMPILER_AIOS_RECORD", str(tmp_path / "record.json"))
+    assert si_aioses() == []
+    g = make_gba("triage", tmp_path / "triage", atoms=["[Symptom] ⇒ [Repro] ⇒ |Localize|"])
+    make_gba("writing", tmp_path / "writing", atoms=["[Draft] ⇒ [Cut] ⇒ |Said|"])
+    rows = si_aioses()
+    assert [r["name"] for r in rows] == ["triage", "writing"] and rows[0]["root"] == str(g.root)
+    assert [r["name"] for r in si_aioses("writ")] == ["writing"]
+    import shutil
+    shutil.rmtree(tmp_path / "writing")
+    assert [r["name"] for r in si_aioses()] == ["triage"]            # an agent whose folder is gone is not listed
+    root = next((g.root / ".claude" / "skills").glob("0-*")).name
+    assert len(si_reachable(rows[0]["root"], root)) > 1              # and the record's folder is enough to walk it

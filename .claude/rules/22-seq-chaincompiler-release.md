@@ -2,7 +2,7 @@
 
 <docsys kind="dev-flow" role="instance"/>
 
-TRIGGER:[any change under the source home `base/chaincompiler` that will merge to the source home's default branch ·
+TRIGGER:[a change to ChainCompiler's program under the source home `base/chaincompiler` — its packages, skills, chains, scripts, server, plugin manifests, build files — that will merge to the source home's default branch; its `DESIGN.md`, its board, its `README.md` above the changelog and its notes are documents, rewritten on the default branch the turn their ruling changes, and the next release carries them out ·
 a change to the `chaincompiler` unit or a `chaincompiler-pkg-*` unit in the source home's
 `scalable-publishing/publish-manifest.json` · a change to the publish machinery those units run through] · a PROCEDURE
 flow: every stage runs every time
@@ -43,8 +43,8 @@ error, never dropped]
 | the public repository's gates | `.github/workflows/deploy.yml` · `scripts/check_changelog.py` · `.github/workflows/contribute.yml` · `scripts/validate_registry.py` |
 | the checks | `examples/_all/run_all.py` · `examples/_all/bandit_self.py` · `examples/_all/test_all.py` · `examples/nutrition/build.py` · `examples/nutrition/test_nutrition_aios.py` · `scripts/tests/` · `scripts/whereimport.py` · `.importlinter` |
 | the plugin proof | `scripts/plugin_proof.py` (`new`, `install`, `run`, `grade`, `remove`; `CAPABILITIES`, `KEEP_ENV`; the `<transcript>.env.json` sidecar `run` writes twice — before its pre-check, then `started_at` just before the session — and `grade` reads) · `scripts/plugin-proof-task.md` · `scripts/tests/test_plugin_proof.py` · the clean seat it keeps: CompiloApe's `DESIGN.md` §1 THE CLEAN SEAT |
-| the release check and the upload driver | `scripts/release_check.py` whole (`extract` · `tree_diff` · `part_generated` · `part_frontmatter` · `history_line` · `part_sentences` · `part_publish` · `WRAPPER` · `read_tee_log` · `part_tee`) · `scripts/tests/test_release_check.py` whole · `scripts/upload_release.py` whole (`fetch` · `max_age` · `uploaded_at` · `held` · `indexed` · `whole` · `run`) · `scripts/tests/test_upload_release.py` whole · and what each part stands in for, read beside it: the public repository's `.github/workflows/deploy.yml` (its staleness gate fails a generated file that differs AND one that is untracked) · `scalable-publishing/bin/publish_unit.sh` and `scalable-publishing/bin/generate_unit_readme.py` (the published README is the source README with a managed badge block) · `server/launch.py`'s `handle`, `pump_out`, `go` and `to_server` (the launcher swallows the client's `notifications/initialized` and sends its own only once the real server answered its `initialize`) · the README's section order (its history is `## Changelog` up to the next `## ` heading; `## Status` and `## License` come after it and are current text) |
-| the publish pipeline (in the source home's repository, outside this folder) | `scalable-publishing/publish-manifest.json` — the `chaincompiler` unit (its `release_per_publish`), the fifteen `chaincompiler-pkg-*` units and the `sancrev-marketplace` unit (its `watch_paths`) · `scalable-publishing/bin/absorb.py` whole (`run` · `_run` · `ledger_commit` · `unit_version` · `tag_runs` · `tag_held` · `make_tag`: the publish, the release guard and the tag), its job file `scalable-publishing/.cave/automations/absorber.json` and its state folder's `last_run.json` and `runs.jsonl` (scalable-publishing `DESIGN.md` §1 · §2) · `scalable-publishing/bin/select_units_for_paths.py` · `scalable-publishing/bin/publish_unit.sh` · `scalable-publishing/bin/publish_package.sh` (it builds a copy of one package folder in a fresh environment and refuses a version PyPI holds) · `scalable-publishing/bin/generate_unit_readme.py` · `scalable-publishing/bin/generate_marketplace.py` · `scalable-publishing/templates/readme-refresh.yml` · its edit flow, the skill `scalable-publishing/skills/edit-scalable-publishing` |
+| the release check and the upload driver | `scripts/release_check.py` whole (`extract` · `tree_diff` · `part_generated` · `part_frontmatter` · `history_line` · `part_sentences` · `part_publish` · `WRAPPER` · `read_tee_log` · `part_tee`) · `scripts/tests/test_release_check.py` whole · `scripts/upload_release.py` whole (`fetch` · `max_age` · `uploaded_at` · `held` · `indexed` · `whole` · `run`) · `scripts/tests/test_upload_release.py` whole · and what each part stands in for, read beside it: the public repository's `.github/workflows/deploy.yml` (its staleness gate fails a generated file that differs AND one that is untracked) · `scalable-publishing/bin/publish_unit.sh` and `scalable-publishing/bin/generate_unit_readme.py` (a unit whose entry names no template, as ChainCompiler's names none, publishes its folder's own README as it stands; one whose entry names its template has its README written whole from that template and its design) · `server/launch.py`'s `handle`, `pump_out`, `go` and `to_server` (the launcher swallows the client's `notifications/initialized` and sends its own only once the real server answered its `initialize`) · the README's section order (its history is `## Changelog` up to the next `## ` heading; `## Status` and `## License` come after it and are current text) |
+| the publish pipeline (in the source home's repository, outside this folder) | `scalable-publishing/publish-manifest.json` — the `chaincompiler` unit (its `release_per_publish`), the fifteen `chaincompiler-pkg-*` units and the `sancrev-marketplace` unit (its `watch_paths`) · `scalable-publishing/bin/absorb.py` whole (`run` · `_run` · `ledger_commit` · `unit_version` · `tag_runs` · `tag_held` · `make_tag`: the publish, the release guard and the tag), its job file `scalable-publishing/.cave/automations/absorber.json` and its state folder's `last_run.json` and `runs.jsonl` (scalable-publishing `DESIGN.md` §1 · §2) · `scalable-publishing/bin/select_units_for_paths.py` · `scalable-publishing/bin/publish_unit.sh` · `scalable-publishing/bin/publish_package.sh` (it builds a copy of one package folder in a fresh environment and refuses a version PyPI holds) · `scalable-publishing/bin/generate_unit_readme.py` · `scalable-publishing/bin/generate_marketplace.py` · `scalable-publishing/templates/readme/` (the README template library) · its edit flow, the skill `scalable-publishing/skills/edit-scalable-publishing` |
 | PyPI's state of the fifteen | `https://pypi.org/pypi/<name>/<version>/json` for whether PyPI holds a version (200 once it does, 404 before) and when its files were uploaded (`urls[].upload_time_iso_8601`) · `https://pypi.org/simple/<name>/`, which pip and uv read, in both its forms — the HTML page and the JSON form pip and uv ask for first (`Accept: application/vnd.pypi.simple.v1+json`) — for whether an install can find the version's files · `https://pypi.org/pypi/<name>/json` for which versions it holds and each held release's `requires_dist` — each served through a cache that can still answer as before an upload: the simple index for up to its `cache-control` max-age (600 s), its two forms cached apart, and a version's JSON 404 for up to 72 s after v0.3.3's uploads, so one reader can see a new version the next does not (scalable-publishing `DESIGN.md` §4) |
 | an agent built on this one | CompiloApe's forge flow `base/compiloape/.claude/rules/22-seq-forge-compiloape.md`, whenever the change touches `make_gba`, `construct_into`, `_apply_tree`, `default_rule_blocks`, `check_gba`, `roll_up_algebra` or the `bandit-chain-system` skill |
 | the records above the folder | the source home's project registry, section `base/chaincompiler` · the source home's root `CHANGELOG.md` tail · `scalable-publishing/CHANGELOG.md` tail · THE TOP-LEVEL DESIGN's publishing bridge (the list of published units) · every other project that installs or names the fifteen (the steward project's build file, stack and messages) |
@@ -53,8 +53,7 @@ error, never dropped]
 ## THE CHANGE (obligations, in order)
 
 1. EDIT ONLY THE SOURCE HOME. Never edit the public repository. A file that exists only there is deleted at the next
-   publish, except `CHANGELOG.md`, `.github/scripts/generate_unit_readme.py` and `.github/workflows/readme-refresh.yml`,
-   which the publisher owns. Never add a `CHANGELOG.md` to the source folder: the mirror excludes that name, so it would
+   publish, except `CHANGELOG.md`, which the publisher owns. Never add a `CHANGELOG.md` to the source folder: the mirror excludes that name, so it would
    never publish. The project's history is the README's `## Changelog`.
 2. CHANGE THE CODE AND THE GENERATOR, NEVER ONLY THE OUTPUT. When an instruction, a description or a skill body is
    wrong, fix the code that writes it — `gba.py`'s `default_rule_blocks`, `hba.py`, `cog.py`, `bandit.py`,
@@ -266,13 +265,13 @@ error, never dropped]
     `--strict-mcp-config --mcp-config <scratch config> --setting-sources project,local`, whose server is a scratch
     wrapper that loads this tree's `server/launch.py`, logs both of its streams and the real server's output with
     timestamps, and starts the real server (`python3 -m si.server` of the editable environment) after a sleep longer
-    than Claude Code's thirty seconds, asked to call `si_interpret` with `1+1`: the init event lists the server
+    than Claude Code's thirty seconds, asked to call `si_read_skill` for the seat's one skill, whose body is `2`: the init event lists the server
     `connected`; the log shows the first client message — a `server/discover`, when it is that message, refused with
     an error within one second of it — `initialize` answered within one second of that first message, `tools/list`
     answered from `server/tools.json`, the `tools/call` written to the real server only after the real server's own
     answer to the launcher's `initialize` appears in the log (so never before the sleep ends), and answered with
-    `{"result":"2"}`, and every client request id answered exactly once; the session's result, stripped, is the
-    tool's answer in either form the tool returns it — its text `2` or its structured content `{"result":"2"}`.
+    the skill's body, and every client request id answered exactly once; the session's result, stripped, is the
+    tool's answer in either form the tool returns it — its text or its structured content.
   - the grader (`scripts/tests/test_plugin_proof.py`): besides its controls, a passing session that also reads the
     plugin's `README.md` and `DESIGN.md` still passes, and a session whose server never came up behind the launcher
     (connected at the start, every call of its tools an error naming why) fails.
@@ -353,9 +352,9 @@ error, never dropped]
      (`--order` prints its order, `--dry-run` its plan), which uploads each of the fifteen through `publish_package.sh`
      in dependency order: a package only after every sibling its build file requires (its dependencies among the
      fifteen, not its extras) is on PyPI at the release. Three tiers, each in dependency order and then by name, exactly
-     as `--order` prints: the self-interpreter's closure first — `honeyc` · `rulecatcher` · `chaincompiler` ·
+     as `--order` prints: the self-interpreter's closure first — `chaincompiler-market` · `honeyc` · `rulecatcher` · `chaincompiler` ·
      `chaincompiler-accc` · `corcc` · `skillchain-compiler` · `sccc` · `chainaios` · `chaincompiler-si` — then the packages
-     the shipped skills run beside it, `glyphsteer` · `skill2framework`, then `chaincompiler-archetype` · `goldenreq` ·
+     the shipped skills run beside it, `glyphsteer`, then `chaincompiler-archetype` · `goldenreq` ·
      `personacc` · `personapack`; never the folders' alphabetical order. PyPI creates four new projects in any 86,400
      seconds for one account and one address, counted from the creations themselves (`429 Too many new projects
      created` past it, `q=4;w=86400` in its `RateLimit-Policy` header; a refused try counts for nothing), while a
@@ -379,16 +378,16 @@ error, never dropped]
      upload driver runs again (`publish_package.sh` refuses a version PyPI holds), or the name is treated as refused. A
      release is never called short from the project's JSON.
   2. THE INSTALL FROM PYPI: a fresh venv, checked, `pip install --no-cache-dir --report <file>` of `chaincompiler-si`,
-     `glyphsteer`, `skill2framework`, `personapack`, `chaincompiler-archetype` and `goldenreq` at `==<release>` with no index
+     `glyphsteer`, `chaincompiler-market`, `personapack`, `chaincompiler-archetype` and `goldenreq` at `==<release>` with no index
      but PyPI; the report shows every one of the fifteen downloaded from PyPI; `pip check` is clean; the source-tree
      proof's checks run from a clean clone at the publish commit against it, each with no failure, every module
      resolving into the venv.
   3. THE PLUGIN PROOF: `scripts/plugin_proof.py new <root>` (a scratch root outside the world dir), `install <seat>
      --version <release>` passing every check, `run <seat> --prompt-file scripts/plugin-proof-task.md --out <t>.jsonl
-     --allowed-tools Skill Read 'Bash(uv:*)' 'Bash(uvx:*)' mcp__plugin_chaincompiler_self-interpreter__si_interpret`
+     --allowed-tools Skill Read 'Bash(uv:*)' 'Bash(uvx:*)' mcp__plugin_chaincompiler_self-interpreter__si_reachable`
      exiting 0, `grade` passing every check, then `remove`; every proof names the seat `<seat>`. The seat's uv cache
      starts empty, so this is the cold start: the transcript's init event proves only that the launcher answered, the
-     `si_interpret` answer of `2` proves the real server, and the grade records the seconds from the session's start to
+     navigator tool's answer proves the real server, and the grade records the seconds from the session's start to
      that answer — uv's install of the server — as `seconds_from_session_start_to_server_answer`, the start being the
      `started_at` `run` writes into the transcript's `.env.json` sidecar just before the session (before: the sidecar's
      keys without it; after: with it), since the init event carries no timestamp. A transcript whose sidecar has none —

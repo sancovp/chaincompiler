@@ -22,7 +22,7 @@ flow sits on the boxes it runs through.
 ```mermaid
 flowchart TB
     subgraph AGENT["Agent tier"]
-        CA["chainaios<br/>construct_language · roll_up_algebra · GBA · COG · HBA<br/>(installs the chaincompiler CLI)"]
+        CA["chainaios<br/>construct_language · roll_up_algebra · GBA · COG · HBA · the detectors · the record of made agents · the agent slot<br/>(installs the chaincompiler CLI)"]
     end
     subgraph CHAIN["Chain tier — each PRODUCES a skill dir"]
         direction LR
@@ -39,15 +39,16 @@ flowchart TB
     subgraph DEP["From PyPI — their internals are not ours"]
         APE["agent-prompt-engineering · SEAM: prompt engine, grammar seam, write_skill"]
         PSC["pydantic-stack-core · SEAM: the blocks under APE"]
-        ST["agent-skilltree · SEAM: materialize · validate · search · exchange · federation · tome"]
+        ST["agent-skilltree, a program that names nothing built on it · SEAM: the tree, its gate, coherence and search, and its detectors, where ChainCompiler plugs in how an AIOS and its other kinds are recognized · DESIGN §10"]
+        BK["paia-base-kit, the base skill package for Claude Code · SEAM: its understanding, opened first by every maker"]
     end
     subgraph BESIDE["Beside the tiers"]
         PCC["personacc → personapack"]
         GR["goldenreq"]
         GS["glyphsteer"]
         ARC["archetype"]
-        FW["skill2framework"]
-        SI["si — MCP server + skill"]
+        MK["market (ccmarket) — the exchange, the reports queue, the registry and its federation · DESIGN §15"]
+        SI["si — two servers: si-build-server, the build tool, the maker agent's own; si-server, the navigator, at the user's own agent, which the plugin registers · DESIGN §14"]
     end
     subgraph SURFACE["The project surface — DESIGN §16 · §17 · §18 · §19"]
         PLUG["the plugin — plugin.json · marketplace.json · skills/ · .mcp.json; an agent ships as an install skill"]
@@ -77,9 +78,13 @@ flowchart TB
     CC --> HC
     APE --> PSC
     PCC --> CHAIN
-    FW --> ST
+    MK --> ST
+    CA --> MK
+    CA -.->|"registers its detectors"| ST
     SI --> CA
     SI --> ST
+    SI --> MK
+    PLUG -.->|"its capability skills open it first, where it is installed"| BK
     ARC --> CC
     GS -.-> CC
     CC -.-> GS
@@ -201,7 +206,9 @@ flowchart BT
     si -.-> accc
     si -.-> chaincompiler
     archetype -.-> chaincompiler
-    skill2framework --> ST
+    market --> ST
+    chainaios --> market
+    si --> market
     glyphsteer -.-> chaincompiler
     glyphsteer -.-> rulecatcher
     chaincompiler -.-> glyphsteer
@@ -335,7 +342,7 @@ sequenceDiagram
     participant NS as new / improved skill
     Ag->>RMS: "no skill for this" (or user: "you missed X, report it")
     RMS->>Store: report_missed / mark_problem  (status: open)
-    Imp->>Store: read open queue (skilltree reports)
+    Imp->>Store: read open queue (ccmarket reports)
     Imp->>NS: skill-improver / create the missing skill
     Imp->>Store: resolve(report)
     Note over NS: lands in the namespace → organized → observed → … (loop)

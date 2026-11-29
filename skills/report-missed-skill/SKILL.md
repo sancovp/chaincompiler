@@ -15,12 +15,12 @@ The Skill OS grows from its own gaps. When a skill that *should* exist doesn't,
 
 ## How
 
-**Run `skilltree`** from a plugin install as `uvx --from "agent-skilltree>=0.4.0" skilltree …`, and from a clone where `./install.sh` ran, as `skilltree …` in the environment it installed into.
+**Run `ccmarket`** from a plugin install as `uvx --from chaincompiler-market==0.4.0 ccmarket …`, and from a clone where `./install.sh` ran, as `ccmarket …` in the environment it installed into.
 
 Run:
 
 ```bash
-skilltree report-missed \
+ccmarket report-missed \
   --needed   "<the skill / capability that was needed>" \
   --happened "<what you did instead, or what went wrong>" \
   --suggests "<proposed skill name + one-line purpose>"
@@ -29,9 +29,9 @@ skilltree report-missed \
 For "expected a skill to fire but it didn't":
 
 ```bash
-skilltree mark-problem --skill "<skill>" --expected "<what you expected>" --happened "<what happened>"
+ccmarket mark-problem --skill "<skill>" --expected "<what you expected>" --happened "<what happened>"
 ```
 
 Reports accumulate in `~/.claude/skill-reports.json`. An improver agent later reads
-the open queue (`skilltree reports`), creates or improves the skills, and resolves them.
+the open queue (`ccmarket reports`), creates or improves the skills, and resolves them (`ccmarket resolve`).
 This is ring 3 of the Skill OS — the system improving itself from use.

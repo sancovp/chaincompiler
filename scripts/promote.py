@@ -11,8 +11,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# canonical logic lives in the installed package (agent-skilltree, import `skilltree`)
-from skilltree.registry import promote
+# canonical logic lives in the installed package (chaincompiler-market, import `ccmarket`)
+from ccmarket import promote
 
 ROOT = Path(__file__).resolve().parent.parent
 

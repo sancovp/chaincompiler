@@ -180,6 +180,54 @@ def gba_hba(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
 
 
 @main.group()
+def agent() -> None:
+    """The agent slot: seat an agent made here, and hand a seated agent a task."""
+
+
+@agent.command("seat")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--scope", type=click.Choice(["user", "project"]), default="user",
+              help="where its binding is recorded: the user's configuration folder, or a project's .claude/")
+@click.option("--project", type=click.Path(file_okay=False, path_type=Path), default=None,
+              help="the project, for --scope project (default: here)")
+@click.option("--make-default", is_flag=True, default=False, help="make this agent the binding's default")
+def agent_seat(folder: Path, scope: str, project: Path | None, make_default: bool) -> None:
+    """Write an agent's launcher and settings beside its FOLDER and record its binding."""
+    import json
+    from .slot import Refused, seat
+    try:
+        report = seat(folder, scope=scope, project=project, make_default=make_default)
+    except Refused as exc:
+        click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
+        raise SystemExit(1)
+    click.echo(json.dumps(report, indent=2))
+
+
+@agent.command("call")
+@click.argument("task", required=False)
+@click.option("--task-file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--project", type=click.Path(file_okay=False, path_type=Path), default=None,
+              help="the folder the agent makes things in (default: here)")
+@click.option("--name", default=None, help="which bound agent, when the binding holds more than one")
+@click.option("--timeout", type=int, default=3600, help="seconds before the call is stopped")
+def agent_call(task: str | None, task_file: Path | None, project: Path | None, name: str | None,
+               timeout: int) -> None:
+    """Hand a bound agent a TASK and print what it made; exits 1 when the call is refused or did not succeed."""
+    import json
+    from .slot import Refused, call
+    text = task_file.read_text() if task_file else task
+    if not text:
+        raise click.UsageError("give the task, or --task-file")
+    try:
+        report = call(text, project=project, name=name, timeout=timeout)
+    except Refused as exc:
+        click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
+        raise SystemExit(1)
+    click.echo(json.dumps(report, indent=2))
+    raise SystemExit(0 if report["ok"] else 1)
+
+
+@main.group()
 def cog() -> None:
     """COG — a Challenger·Observer·Generator whose three seats are each a GBA."""
 

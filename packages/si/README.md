@@ -10,8 +10,10 @@ injected as names — `forge_ac`, `forge_cor`, `forge_sc`, `construct_language`,
   anywhere in a tree;
 - `tree_to_mcp` turns a tree into an MCP server launcher, and `scaffold_repo` stamps a federated node repository from a
   tree;
-- `si.server` is the MCP server the ChainCompiler plugin registers, with the tools `si_interpret`, `si_walk`,
-  `si_reachable`, `si_read_skill`, `si_tree_to_mcp` and `si_search`, run by the console command `si-server`.
+- `si.server` is the navigator, the MCP server the ChainCompiler plugin registers, with the tools `si_walk`,
+  `si_reachable`, `si_read_skill`, `si_search` and `si_aioses`, run by the console command `si-server`.
+- `si.build_server` is the build tool, for the maker agent's own sessions, with the tools `si_interpret`,
+  `si_tree_to_mcp` and `si_scaffold_repo`, run by the console command `si-build-server`.
 
 **`si_interpret` executes arbitrary Python with the permissions of the process running the server.** It is an execution
 surface: run only programs you trust.

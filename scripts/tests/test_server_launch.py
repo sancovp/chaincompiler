@@ -93,7 +93,7 @@ class Client:
         return init, tools, time.time() - self.t0
 
     def call(self, mid, args: dict) -> None:
-        self.send({"jsonrpc": "2.0", "id": mid, "method": "tools/call", "params": {"name": "si_interpret", "arguments": args}})
+        self.send({"jsonrpc": "2.0", "id": mid, "method": "tools/call", "params": {"name": "si_read_skill", "arguments": args}})
 
     def logged(self) -> list[dict]:
         return [json.loads(l) for l in self.log.read_text(encoding="utf-8").splitlines()] if self.log.exists() else []

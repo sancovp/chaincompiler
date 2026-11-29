@@ -26,8 +26,8 @@ def test_the_order_puts_every_package_after_its_siblings_and_the_server_closure_
         assert all(order.index(r) < order.index(n) for r in PKGS[n]["requires"]), n
     server_closure = order[: order.index("chaincompiler-si") + 1]
     assert set(server_closure) == {"rulecatcher", "honeyc", "skillchain-compiler", "chaincompiler", "chaincompiler-accc",
-                                   "corcc", "sccc", "chainaios", "chaincompiler-si"}
-    assert order.index("glyphsteer") < order.index("personacc") and order.index("skill2framework") < order.index("goldenreq")
+                                   "corcc", "sccc", "chainaios", "chaincompiler-market", "chaincompiler-si"}
+    assert order.index("glyphsteer") < order.index("personacc") and order.index("chaincompiler-market") < order.index("chaincompiler-si")
 
 
 class FakePyPI:
@@ -63,12 +63,12 @@ def test_day_one_alphabetical_state_resumes_in_order_within_the_quota(capsys):
     pypi = FakePyPI({"chaincompiler-accc", "chaincompiler-archetype", "chainaios", "chaincompiler", "rulecatcher"}, quota=4)
     code, out = go(pypi, capsys)
     assert code == 3
-    assert pypi.uploads == ["honeyc", "corcc", "skillchain-compiler", "sccc"]
+    assert pypi.uploads == ["chaincompiler-market", "honeyc", "corcc", "skillchain-compiler"]
     assert "chaincompiler-si" in out.split("waiting:")[1]
 
 
 def test_a_package_waits_until_every_sibling_it_requires_is_held(capsys):
-    pypi = FakePyPI(set(), quota=1)
+    pypi = FakePyPI({"chaincompiler-market"}, quota=1)     # the one package no sibling waits on, held already
     code, out = go(pypi, capsys)
     assert code == 3 and pypi.uploads == ["honeyc"]
     assert "chaincompiler" in out and "waits: PyPI does not hold rulecatcher" in out

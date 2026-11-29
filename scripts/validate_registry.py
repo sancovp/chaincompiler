@@ -3,7 +3,7 @@
 
 SELF-CONTAINED (stdlib only) so CI can run the BASE (trusted) copy of this file
 against a PR's data — a fork PR must not be able to swap out its own gate. The
-canonical, unit-tested logic lives in `skilltree.registry`; this mirrors it.
+canonical, unit-tested logic lives in `ccmarket.registry` (`packages/market`); this mirrors it.
 
 Policy (locked): a contribution may only ADD `unverified` entries with provenance.
 It may not change another entry's trust, remove others' entries, or rename/
@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-KINDS = ("skill", "tree", "exchange", "mcp", "registry")
+KINDS = ("skill", "tree", "exchange", "mcp", "registry", "aios", "skillchain", "cor", "ac", "syntax")
 TRUST = ("unverified", "verified", "featured")
 _REQUIRED = ("name", "kind", "repo")
 

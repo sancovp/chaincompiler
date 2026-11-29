@@ -28,6 +28,7 @@ from pathlib import Path
 from skilltree import SkillTree, TreeNode, materialize, validate, build_index, search as _tree_search
 
 from .bandit import roll_up_algebra, domain_bandit
+from .record import record_aios
 from chaincompiler import skill_markdown, slugify   # the CC base
 
 # the skill that teaches the loop, shipped as this package's data (DESIGN.md §8) — the one copy every GBA receives,
@@ -191,6 +192,9 @@ def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
             shutil.rmtree(agents_bak)
         shutil.copytree(agents_dir, agents_bak)
 
+    registry = gba.root / "registry.json"
+    old_registry = registry.read_text(encoding="utf-8") if registry.is_file() else None
+
     # 2. materialize the live tree into the AIOS root (nukes + rewrites root).
     #    coords=True ADDRESSES every node (root 0, children 0.1/0.2, …): the coord is baked into the
     #    name/desc, so the index carries it and search can be SCOPED to a subtree — "where you are
@@ -228,9 +232,42 @@ def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
     #    personas. Written after materialize because materialize rmtree's the root.
     lords = _write_lords(tree_dict, gba.root, gba.root)
 
-    # 5. the persisted, rebuildable index
+    # 5. the instance's own marketplace: it lists itself and every chain it holds (DESIGN.md §15)
+    _publish_own(gba, old_registry)
+
+    # 6. the persisted, rebuildable index
     n = _reindex(gba)
     return len(viol), n, lords
+
+
+def _publish_own(gba: GBA, old_registry: str | None) -> None:
+    """Write the instance's own `registry.json`: the AIOS itself and each chain of its materialized tree, by kind.
+    The folder is written anew on every rebuild, so the registry is too; an entry keeps the trust and the
+    provenance it had."""
+    from ccmarket import publish
+    reg = gba.root / "registry.json"
+    if old_registry is not None:
+        reg.write_text(old_registry, encoding="utf-8")
+    kinds = {"sc": "skillchain", "cor": "cor", "ac": "ac"}
+    listed = {gba.root.name}
+    publish(reg, gba.root.name, ".", kind="aios", repo=".", by=gba.domain, registry_name=gba.root.name,
+            now="made")
+    tree = json.loads((gba.root / "skilltree.json").read_text(encoding="utf-8"))["skilltree"]
+
+    def walk(node: dict, node_dir: Path) -> None:
+        kind = kinds.get(node.get("kind"))
+        if kind:
+            name = f"{node['coord']}-{node['name']}"
+            where = (node_dir / ".claude" / "skills" / name).relative_to(gba.root).as_posix()
+            publish(reg, name, where, kind=kind, repo=".", by=gba.domain, now="made")
+            listed.add(name)
+        for c in node.get("children", []):
+            walk(c, node_dir / c["name"])
+
+    walk(tree, gba.root)
+    data = json.loads(reg.read_text(encoding="utf-8"))
+    data["entries"] = [e for e in data["entries"] if e["name"] in listed]     # a chain no longer held is not listed
+    reg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def _persona_role_block(domain: str, persona) -> str:
@@ -395,6 +432,7 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str], blurb: str = ""
     gba.report.update({"violations": viol, "indexed_skills": n, "lords": lords,
                        "persistent": True, "root": str(root)})
     gba.closed = sysd.closed and viol == 0
+    record_aios(root, domain=domain)            # the navigator's record of every AIOS made here
     return gba
 
 

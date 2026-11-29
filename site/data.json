@@ -58,10 +58,13 @@
       "id": "P4",
       "title": "Marketplace",
       "status": "in_progress",
-      "blurb": "Programmatic publish; opt-in public; notify + grow.",
+      "blurb": "ChainCompiler's own marketplace: it lists what an instance makes and holds, and an instance publishes to it by itself.",
       "items": [
         "Registry + publish/search \u2713 (local)",
         "Opt-in public + notify hook \u2713",
+        "The registry lists an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax, beside a skill, a tree, an exchange, a tool server and a child registry \u2713",
+        "The marketplace's code lives in a ChainCompiler package of its own, chaincompiler-market \u2713",
+        "An instance publishes what it makes by itself \u2713",
         "Hosted endpoint (aspirational)",
         "Cross-user discovery (aspirational)"
       ]
@@ -70,7 +73,7 @@
       "id": "P5",
       "title": "Federation",
       "status": "done",
-      "blurb": "Each emitted MCP becomes a repo; marketplaces federate. Plan: FEDERATION.md.",
+      "blurb": "A stamped instance's registry joins under its parent's, so the registries of replicated instances form a tree. Plan: FEDERATION.md.",
       "items": [
         "Repo scaffolder (MCP \u2192 node repo) \u2713",
         "Marketplace IS a git repo (registry.json) \u2713",
@@ -121,15 +124,12 @@
     },
     {
       "id": "P9",
-      "title": "Tome (framework \u2192 volume \u2192 tome)",
-      "status": "in_progress",
-      "blurb": "The chapter rung: skill2framework as a skillchain (2 blog stages + deterministic chapter/plugin ops) whose terminal stage folds the framework into the author's SkillTome via skilltree's bind op (agent-skilltree \u22650.3.0). SkillVolume = the per-AIOS pattern book (was {aios}-nomicon); SkillTome = the author's overall corpus.",
+      "title": "The chapter rung (SkillTome's)",
+      "status": "done",
+      "blurb": "A layer knows itself and what is beneath it, never what is above: a chapter is SkillTome's. The chapter rung's package, chain and skills were built here and left this folder in v0.4.0; SkillTome takes them from this repository's history.",
       "items": [
-        "packages/skill2framework: JourneyCore + render_blog1, assemble_chapter, package_plugin, fold_into_tome (delegates to skilltree.tome.fold) \u2713",
-        "skills/skill2framework/*: the 6 stage prompt-skills (DIY port of the proven doc-mirror set) \u2713",
-        "chains/skill2framework.chain + the compiled rollup skill \u2713",
-        "Deterministic spine E2E: blog \u2192 chapter \u2192 plugin \u2192 fold \u2192 skilltree validate green \u2713",
-        "First real chapter through the full chain: dogfood on the skilltree unit PASS 2026-07-10 (scratch, all 6 stages, tome validate green) \u2713 \u2014 publishable chapters = v1"
+        "The chapter rung's package, its chain and its six stage skills \u2713 (built here, through v0.3.6)",
+        "The package, the chain and the skills removed from this folder \u2713 (v0.4.0)"
       ]
     },
     {
@@ -148,9 +148,43 @@
         "the install from PyPI waits until no cache can still serve pip or uv a copy from before the upload (done, v0.3.4)",
         "a release published only by the absorber, its publish commit tagged v<version>, and listed in the sancrev-marketplace catalog (done, v0.3.5)"
       ]
+    },
+    {
+      "id": "P11",
+      "title": "Replication",
+      "status": "in_progress",
+      "blurb": "What ChainCompiler is for: it specializes itself and puts out an instance of itself \u2014 its library, its build tool and its agent, with a registry of what that instance holds \u2014 which another person fills and runs as their own.",
+      "items": [
+        "Repo scaffolder: a tree, a registry naming its parent and a served tree \u2713",
+        "ChainCompiler's detector for SkillTree: how an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax are each recognized in a folder, with its row and its check \u2713",
+        "The stamped instance carries ChainCompiler itself: the library, the build tool, the agent's binding, its launcher and its call \u2713",
+        "A stamped instance finds its tree from where its folder sits, and fails with an error when it cannot \u2713",
+        "A stamped instance is registered with its parent \u2713",
+        "The self-interpreter split: its building half the maker agent's own tool, its moving half the navigator at the user's own agent \u2713",
+        "The agent slot: the binding, the launcher, the call and the install wizard general for any agent make_gba makes, CompiloApe its default filling \u2713",
+        "The navigator: a record of every AIOS a person has made, and the four moving tools over it \u2713",
+        "Every maker opens the base skill package's understanding first, then ChainCompiler's own context, then makes \u2713",
+        "The plugin installs the base skill package as a dependency (waits on the base skill package being published)"
+      ]
     }
   ],
   "changelog": [
+    {
+      "version": "v0.4.0",
+      "date": "2026-11-29",
+      "changes": [
+        "**The code brought to the design** (`DESIGN.md` \u00a721): everything the design states that the program did not yet do, in",
+        "**The marketplace's code is ChainCompiler's own.** A new package, `chaincompiler-market` (import `ccmarket`, command",
+        "**ChainCompiler teaches SkillTree its kinds.** `chainaios` registers five detectors under SkillTree's entry-point",
+        "**The self-interpreter is two tools.** `si-server`, which the plugin registers, is the navigator: walk, list, read",
+        "**A stamped instance carries ChainCompiler.** `scaffold_repo` pins `chaincompiler-si` at the release, registers both",
+        "**An instance publishes what it makes.** Every agent `make_gba` makes keeps a `registry.json` of its own, listing",
+        "**The agent slot is general.** `chaincompiler agent seat <folder>` writes any made agent's launcher and settings",
+        "**Every maker opens the base first.** The eight capability skills open the base skill package's",
+        "**The chapter rung is gone.** `packages/skill2framework`, its chain and its six skills leave this folder for",
+        "Suite: 359 passed in `pytest packages`, 112 in `scripts/tests`, 2 in `examples/nutrition`; `run_all.py` and"
+      ]
+    },
     {
       "version": "v0.3.6",
       "date": "2026-11-10",

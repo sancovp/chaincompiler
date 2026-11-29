@@ -3,7 +3,9 @@ name: forge-skillchain
 description: SCCC — forge a skill-chain language — resolve [ac|cor|skill] steps to packages and roll them up.
 ---
 
-**Run its Python** from a plugin install with `uv run --no-project --with sccc==0.3.6 --with chaincompiler-accc==0.3.6 --with corcc==0.3.6 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`.
+**Open the base first.** Before making anything with this skill, open the `understand-something` skill of the base skill package for Claude Code (the plugin `paia-base-kit`), when it is installed, and read what the thing you are about to make is; then follow this skill, which makes it with ChainCompiler; what it makes is a native skill folder.
+
+**Run its Python** from a plugin install with `uv run --no-project --with sccc==0.4.0 --with chaincompiler-accc==0.4.0 --with corcc==0.4.0 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`.
 
 An SC chains forged AC/CoR/skill steps toward a goal. SCCC is made FROM CORCC+ACCC+chaincompiler. Every step must already be a skill dir in `skills_dir` (or your skills), so this makes its two steps first.
 

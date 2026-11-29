@@ -1,0 +1,258 @@
+{
+  "name": "chainforge",
+  "parent": null,
+  "entries": [
+    {
+      "name": "chainforge",
+      "kind": "aios",
+      "repo": ".",
+      "manifest": ".",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0-diagram-construction",
+      "kind": "skillchain",
+      "repo": ".",
+      "manifest": ".claude/skills/0-diagram-construction",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.1-chainforge",
+      "kind": "cor",
+      "repo": ".",
+      "manifest": "chainforge/.claude/skills/0.1-chainforge",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.1.1-diagram-compilation",
+      "kind": "ac",
+      "repo": ".",
+      "manifest": "chainforge/diagram-compilation/.claude/skills/0.1.1-diagram-compilation",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.1.2-never-begin-by-drawing",
+      "kind": "ac",
+      "repo": ".",
+      "manifest": "chainforge/never-begin-by-drawing/.claude/skills/0.1.2-never-begin-by-drawing",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.2-diagram-construction-loop",
+      "kind": "skillchain",
+      "repo": ".",
+      "manifest": "diagram-construction-loop/.claude/skills/0.2-diagram-construction-loop",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.3-entity-extraction-cor",
+      "kind": "cor",
+      "repo": ".",
+      "manifest": "entity-extraction-cor/.claude/skills/0.3-entity-extraction-cor",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.3.1-entity-extraction-pass",
+      "kind": "ac",
+      "repo": ".",
+      "manifest": "entity-extraction-cor/entity-extraction-pass/.claude/skills/0.3.1-entity-extraction-pass",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.4-edge-typing-cor",
+      "kind": "cor",
+      "repo": ".",
+      "manifest": "edge-typing-cor/.claude/skills/0.4-edge-typing-cor",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.4.1-edge-typing-pass",
+      "kind": "ac",
+      "repo": ".",
+      "manifest": "edge-typing-cor/edge-typing-pass/.claude/skills/0.4.1-edge-typing-pass",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.5-boundary-abstraction-cor",
+      "kind": "cor",
+      "repo": ".",
+      "manifest": "boundary-abstraction-cor/.claude/skills/0.5-boundary-abstraction-cor",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.5.1-boundary-abstraction-pass",
+      "kind": "ac",
+      "repo": ".",
+      "manifest": "boundary-abstraction-cor/boundary-abstraction-pass/.claude/skills/0.5.1-boundary-abstraction-pass",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.6-topology-selection-cor",
+      "kind": "cor",
+      "repo": ".",
+      "manifest": "topology-selection-cor/.claude/skills/0.6-topology-selection-cor",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.6.1-topology-selection-pass",
+      "kind": "ac",
+      "repo": ".",
+      "manifest": "topology-selection-cor/topology-selection-pass/.claude/skills/0.6.1-topology-selection-pass",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.7-graph-validation-cor",
+      "kind": "cor",
+      "repo": ".",
+      "manifest": "graph-validation-cor/.claude/skills/0.7-graph-validation-cor",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.7.1-graph-validation-pass",
+      "kind": "ac",
+      "repo": ".",
+      "manifest": "graph-validation-cor/graph-validation-pass/.claude/skills/0.7.1-graph-validation-pass",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.8-legibility-render-cor",
+      "kind": "cor",
+      "repo": ".",
+      "manifest": "legibility-render-cor/.claude/skills/0.8-legibility-render-cor",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    },
+    {
+      "name": "0.8.1-legibility-render-pass",
+      "kind": "ac",
+      "repo": ".",
+      "manifest": "legibility-render-cor/legibility-render-pass/.claude/skills/0.8.1-legibility-render-pass",
+      "version": "0.1.0",
+      "trust": "unverified",
+      "public": false,
+      "tags": [],
+      "provenance": {
+        "by": "diagram-construction",
+        "published_at": "made"
+      }
+    }
+  ]
+}

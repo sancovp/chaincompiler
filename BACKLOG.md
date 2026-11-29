@@ -8,13 +8,23 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 ---
 
+## P11 — Replication, and the design's layer law  `▸`
+
+- [x] (v0.4.0) Make the stamped instance carry ChainCompiler itself — the library, the build tool, the agent's binding, its launcher and its call — find its tree from where its folder sits, fail with an error when it cannot, and register with its parent (`DESIGN.md` §0 · §14).
+- [x] (v0.4.0) Split the self-interpreter: its building half (`si_interpret`, `si_tree_to_mcp`, `scaffold_repo`) the maker agent's own tool, loaded in its sessions and in no host's; its moving half (`si_walk`, `si_reachable`, `si_read_skill`, `si_search`) the navigator at the user's own agent (`DESIGN.md` §14 · §16).
+- [x] (v0.4.0) The navigator's record of every AIOS a person has made.
+- [x] (v0.4.0) The agent slot: the binding, the launcher, the call and the install wizard general for any agent `make_gba` makes, CompiloApe its default filling (`DESIGN.md` §20).
+- [x] (v0.4.0) Every maker opens the base skill package's understanding first, then ChainCompiler's own context, then makes (`DESIGN.md` §0).
+- [ ] The plugin installs the base skill package as a dependency (`DESIGN.md` §16). It waits on the base skill package being in an install list this plugin's installer holds — publishing it is the author's call; a dependency no list supplies stops the plugin loading (measured at v0.4.0).
+- [x] (v0.4.0) Move `packages/skill2framework`, `chains/skill2framework.chain` and `skills/skill2framework/` to SkillTome, and remove every mention of a tome or a volume from this folder (`DESIGN.md` §13).
+
 ## P6 — Skill OS  `▸`
 
 - [x] `report-missed-skill` + reports store (`skilltree.reports`, CLI, shipped skill, installed live)
 - [x] Coordinate addressing (`assign_coords`, `materialize(coords=True)`, coord-named symlinks)
 - [ ] **Analytics** — a Claude Code hook (PostToolUse on the Skill tool) that logs each skill invocation into the reports store → usage counts + powers "expected but not used"
 - [ ] **Frontend** — a dashboard (reuse the site infra) showing the tree + usage analytics + open reports, with problem-marking; launched from the canonical root skill
-- [ ] **Improve loop** — an agent that reads the open report queue (`skilltree reports`), runs Anthropic's skill-improver or creates the missing skill, then `resolve`s the report
+- [ ] **Improve loop** — an agent that reads the open report queue (`ccmarket reports`), runs Anthropic's skill-improver or creates the missing skill, then `resolve`s the report
 - [x] **Discover ⇄ cohere ⇄ emit** (`skilltree.cohere`) — the filesystem→tree inverse of `materialize` + the decoherence gate. `discover` reads the live `.claude` dirs back into a tree; `cohere` reports drift (bare_forest/stale_breadcrumb/coord_drift/stray/missing); `emit` re-coheres in place (and `--root-forest` relocates flat leaves into a nested tree). CLI exits non-zero on drift → cron-notifiable. The operational form of rule 01. (`test_cohere.py`, 4 metaformal)
 - [x] **Auto-load mechanism VERIFIED + skilltree fixed to it** (rule `02-the-autoload-mechanism`) — proved against the live runtime: Read-into-a-project-dir injects its `CLAUDE.md`+rules+skills (one layer; descendants don't load; the trigger is the Read TOOL, not `cat`). Fixes: **(1)** breadcrumbs say `Read` not `cat` (emitter + all parsers: materialize/cohere/forest/exchange/validate/si); **(2)** `emit` lossless + journaled + **symlink-aware** (de-symlink → copy resolved content + journal; `unemit` = exact byte-identical undo); **(3)** descent-trigger pinned (nested `SKILL.md` fires on Read). Dogfooded on the real 8-skill dev forest (4 real + 4 symlinks) → only the root remains, COHERENT, round-trip identical. Caught a real symlink bug the sandboxes missed. (`test_cohere.py` now 8 metaformal)
 - [x] **Decoherence cron (capability)** — `write_notifications`/`watch` + CLI `skilltree notify|watch` rewrite a self-managed top-level rule `00-system-notifications` (`~/.claude/rules`): nominal ⇄ 🔴/🟡 + "To fix → run the `skilltree` skill". Read-only on the tree; leaks the verdict into every session. Home-installable `skilltree` skill = the fix target. (`test_notifications.py`, 4 metaformal)
@@ -93,7 +103,12 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 - [ ] Dense Q4 on a real corpus, and the short paper on it (aspirational — `roadmap.json` P8's last item)
 
-## P4 — Marketplace  `▸`  (aspirational tails)
+## P4 — Marketplace  `▸`
+
+- [x] (v0.4.0) Add the five kinds to the registry — an AIOS, a skillchain, a chain of reasoning, an attention chain, a syntax — beside the kinds it takes (`DESIGN.md` §15).
+- [x] (v0.4.0) Write ChainCompiler's detector for SkillTree — an AIOS, a skillchain, a chain of reasoning, an attention chain, a syntax: how each is recognized in a folder, its row and its check; an AIOS is the one kind OM already detects (a folder that carries a devdir), to which this detector adds ChainCompiler's requirements, a chain of reasoning, attention chains and a skillchain (`DESIGN.md` §10); it needs SkillTree 0.5.0. Read OM's explorer first, which already shows AIOSes it finds (`../onionmorph/explorer/src/components/Aios*.tsx`, and the onion and morph system).
+- [x] (v0.4.0) Bring the marketplace's code here from SkillTree, into a package of its own (`registry.py`, `federation.py`, `marketplace.py`), with the two faults found in it fixed as it lands: one registry, not a second local list beside it; the parent checked by name.
+- [x] (v0.4.0) An instance publishes what it makes to its own marketplace by itself.
 
 - [ ] Hosted marketplace endpoint (needs a backend; repo-as-registry covers the rest)
 - [ ] Cross-user discovery
@@ -228,7 +243,9 @@ P0 Foundation · P1 Project Surface (live site) · P2 Exchange · P3 Self-Hostin
 P5 Federation · the public repo + CI + Pages · coordinate addressing · the
 `report-missed-skill` keystone.
 
-## P9 — Tome: the chapter rung (`skill2framework`, the chain and its package)  (2026-07-10)
+## P9 — The chapter rung (`skill2framework`, the chain and its package), built here and SkillTome's since v0.4.0  (2026-07-10)
+
+A chapter, a volume and a tome are SkillTome's (`DESIGN.md` §13); the rung left this folder in v0.4.0, and what follows is the record of what was built here.
 
 - [x] **`packages/skill2framework`** — the deterministic glue: `JourneyCore`+`render_blog1` (fill,
   never hand-write), `assemble_chapter`, `package_plugin`, `fold_into_tome` (delegates to
@@ -243,4 +260,3 @@ P5 Federation · the public repo + CI + Pages · coordinate addressing · the
   blog1 grounded (authored hook, IS-only), plugin `dead_refs == []`, scratch-tome
   `skilltree validate` green. Surfaced + fixed: the chapter links block now uses
   `## Chapter links` (blog1 already carries `## Links` when the core has URLs).
-- [ ] Wire the tome into the marketplace/federation render (P4/P5 reconcile — Move 3).

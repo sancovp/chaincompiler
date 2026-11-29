@@ -40,15 +40,18 @@ skill**, able to turn **trees and masters into MCPs** — and ChainCompiler **co
 
 ## P4 — Marketplace &nbsp;`▸ in progress`
 
-A **publisher marketplace** for the exchange. **Local registry + publish/search ✓** and **opt-in
-public + notify hook ✓**. *Aspirational:* a hosted endpoint and cross-user discovery (need a backend).
+ChainCompiler's own marketplace: it lists what an instance of ChainCompiler makes and holds — an AIOS, a skillchain, a
+chain of reasoning, an attention chain and a syntax — beside a skill, a tree, an exchange, a tool server and a child
+registry, and an instance publishes to it by itself. **Local registry + publish/search ✓** and **opt-in public + notify
+hook ✓**. The five kinds are in the registry ✓, the marketplace's code is the package `chaincompiler-market` ✓, and an
+instance publishes what it makes by itself ✓ (v0.4.0). *Aspirational:* a hosted endpoint and cross-user discovery.
 
 ## P5 — Federation &nbsp;`✓ done`
 
-Each emitted MCP becomes a repo; marketplaces federate. **Repo scaffolder (MCP → node repo) ✓**, the
-**marketplace IS a git repo** (`registry.json`) ✓, a **contribution gate** (validate + queue + gated,
-maintainer-only promote; untrusted-by-default, fork-safe CI, provenance) ✓, and **child marketplaces
-federate under a parent** ✓. *Aspirational tail:* reputation / hosted discovery.
+A stamped instance's registry joins under its parent's, so the registries of replicated instances form a tree. **Repo
+scaffolder (MCP → node repo) ✓**, the **marketplace IS a git repo** (`registry.json`) ✓, a **contribution gate**
+(validate + queue + gated, maintainer-only promote; untrusted-by-default, fork-safe CI, provenance) ✓, and **child
+marketplaces federate under a parent** ✓. *Aspirational tail:* reputation / hosted discovery.
 
 ## P6 — Skill OS &nbsp;`▸ in progress`
 
@@ -77,14 +80,11 @@ corpus) ✓, the **bilinear anchor reshape** (pure numpy) ✓, the **ONNX/fastem
 torch, `/embed` over HTTP) ✓, and **dense Q1–Q3 measured** (emoji-direction real but model-dependent —
 `bge-en` collapses, XLM-R doesn't) ✓. *Aspirational:* dense Q4 on a real corpus + an arXiv short paper.
 
-## P9 — Tome (framework → volume → tome) &nbsp;`▸ in progress`
+## P9 — The chapter rung (SkillTome's) &nbsp;`✓ done`
 
-The chapter rung: `skill2framework` as a skill chain — two blog stages, then deterministic chapter and plugin
-operations — whose last stage folds the framework into its author's SkillTome through SkillTree's bind operation.
-Shipped: `packages/skill2framework` (`JourneyCore` + `render_blog1`, `assemble_chapter`, `package_plugin`, `fold_into_tome`)
-✓, the six stage skills under `skills/skill2framework/` ✓, `chains/skill2framework.chain` and its compiled rollup ✓,
-the deterministic spine end to end (blog → chapter → plugin → fold → `skilltree validate` green) ✓, and a first real
-chapter through the whole chain, on the SkillTree unit ✓.
+A layer knows itself and what is beneath it, never what is above: a chapter is SkillTome's (`DESIGN.md` §13). The
+chapter rung's package, its chain and its six stage skills were built here through v0.3.6 and left this folder in
+v0.4.0; SkillTome takes them from this repository's history.
 
 ## P10 — Distribution &nbsp;`✓ done`
 
@@ -102,6 +102,12 @@ a copy from before the upload — both forms of the simple index listing the rel
 life. In v0.3.5: the release published only by the source home's absorber, which tags its publish commit `v<version>`
 and publishes nothing for a merge that is not a release, and the plugin listed in the `sancrev-marketplace` catalog.
 
----
+## P11 — Replication &nbsp;`▸ in progress`
 
-*See the [changelog](README.md#changelog) for what shipped when.*
+What ChainCompiler is for (`DESIGN.md` §0 · §14 · §20): it specializes itself and puts out an instance of itself — its
+library, its build tool and its agent, with a registry of what that instance holds — which another person fills with
+their own syntaxes, chains and agents and runs as their own. A fork is the same instance with another filling. In
+v0.4.0: ChainCompiler's detectors for SkillTree ✓; the stamped instance carrying ChainCompiler itself, finding its tree
+from where it sits and registering with its parent ✓; the self-interpreter as two servers, the navigator with its
+record of every agent made ✓; the agent slot general for any made agent ✓; every maker opening the base skill package
+first ✓. *Next:* the plugin installing the base skill package as a dependency, once that package is published.

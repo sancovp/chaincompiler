@@ -6,7 +6,7 @@ code block, in these words. The skill generators (`build_meta_ape_skills.py`, `s
 here, the hand-written skills carry the same sentence, and `check_versions.py` parses the commands inside it.
 
     python_line(["chaincompiler-accc==0.3.0"])
-    command_line("agent-skilltree>=0.4.0", "skilltree")
+    command_line("agent-skilltree>=0.5.0", "skilltree")
 """
 from __future__ import annotations
 

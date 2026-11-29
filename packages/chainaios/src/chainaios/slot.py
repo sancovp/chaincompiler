@@ -1,0 +1,219 @@
+"""slot.py — the agent slot: how any agent `make_gba` makes is seated, started and called (DESIGN.md §20).
+
+An agent made here is a folder. The slot is what turns that folder into an agent a host can use, general for every
+such agent, CompiloApe its default filling:
+
+  - THE LAUNCHER `run-<name>`, beside the folder: it starts Claude Code in the folder, the user's settings left out,
+    the folder a host started it from added as the project it works in.
+  - THE SETTINGS `<name>.settings.json`, beside the folder: they keep out every `CLAUDE.md` and every `.claude/rules/`
+    file of the folders above it, run every Bash command in Claude Code's sandbox, and grant the agent its tools.
+  - THE BINDING `chaincompiler-agents.json`: which agents an installing project (its `.claude/`, paths relative to
+    it) or a user (the configuration folder) has, and which is the default.
+  - THE CALL: a host hands a bound agent a task and gets back what it made, never reading into the agent's folder,
+    so none of the agent's role or rules enters the host's context.
+
+`seat` refuses before it changes anything; `call` runs one call at a time per agent, in an environment carrying the
+user's login and none of the host session's own variables.
+"""
+from __future__ import annotations
+
+try:
+    import fcntl                     # POSIX only: a call takes a file lock, and the launcher is a shell script
+except ImportError:                  # the package still imports where there is none; only `call` needs it
+    fcntl = None
+import hashlib
+import json
+import os
+import re
+import signal
+import subprocess
+import time
+import uuid
+from importlib import resources
+from pathlib import Path
+
+BINDING = "chaincompiler-agents.json"
+PROJECT_ENV = "CHAINCOMPILER_PROJECT"
+TOOLS = ["Read", "Glob", "Grep",
+         "Bash(chaincompiler:*)", "Bash(skilltree:*)", "Bash(ccmarket:*)", "Bash(python3:*)", "Bash(python:*)",
+         "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(wc:*)", "Bash(find:*)", "Bash(grep:*)",
+         "Bash(diff:*)", "Bash(pwd)", "Bash(cd:*)", "Bash(echo:*)", "Bash(sort:*)", "Bash(uniq:*)", "Bash(test:*)",
+         "Bash(which:*)"]
+# every Bash command runs sandboxed — it may write only in the session's working folders and Claude Code's own
+# temporary folder — and none may ask to leave the sandbox
+SANDBOX = {"enabled": True, "autoAllowBashIfSandboxed": True, "allowUnsandboxedCommands": False}
+SKIP = {".git", "node_modules", "__pycache__", ".venv"}
+BASE_ENV = ("HOME", "USER", "LOGNAME", "PATH", "LANG", "TERM", "TMPDIR")
+# the user's login and network settings, so the agent signs in as the host's user does
+AUTH_ENV = ("CLAUDE_CONFIG_DIR", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
+            "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
+            "ANTHROPIC_VERTEX_PROJECT_ID", "CLOUD_ML_REGION", "GOOGLE_APPLICATION_CREDENTIALS", "AWS_PROFILE",
+            "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+            "AWS_BEARER_TOKEN_BEDROCK", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy",
+            "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE")
+_LAUNCHER = resources.files("chainaios") / "data" / "agent-slot" / "launcher.sh"
+
+
+class Refused(Exception):
+    """A seat or a call that cannot be made, with the reason; nothing was changed."""
+
+
+def config_dir() -> Path:
+    """The user's Claude Code configuration folder: CLAUDE_CONFIG_DIR, else the home's `.claude`."""
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+
+
+def excludes_above(folder: Path) -> list[str]:
+    """What a session started in `folder` loads from every folder above it, as `claudeMdExcludes` entries."""
+    out = []
+    for d in folder.parents:
+        out += [str(d / "CLAUDE.md"), str(d / "CLAUDE.local.md"), str(d / ".claude" / "CLAUDE.md"),
+                str(d / ".claude" / "rules" / "**")]
+    return out
+
+
+def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None = None,
+         make_default: bool = False) -> dict:
+    """Seat the agent whose folder is `folder` (a folder `make_gba` made): write its launcher and its settings beside
+    it and record its binding — in `project`'s `.claude/` (scope `project`) or the user's configuration folder (scope
+    `user`). Refuses, changing nothing: a folder that is no agent of ours, a name that is not lower-case letters,
+    digits and dashes, a folder inside the project whose sessions would call it."""
+    folder = Path(folder).expanduser().resolve()
+    if not (folder / "gba.json").is_file():
+        raise Refused(f"{folder} is not an agent made here: it holds no gba.json")
+    name, place = folder.name, folder.parent
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+        raise Refused(f"the agent's folder name {name!r} must be lower-case letters, digits and dashes")
+    if scope not in ("user", "project"):
+        raise Refused(f"scope must be user or project, not {scope!r}")
+    where = config_dir()
+    if scope == "project":
+        project = Path(project or os.getcwd()).expanduser().resolve()
+        if place == project or project in place.parents:
+            raise Refused(f"the agent's place {place} is inside the project {project}, whose sessions would call "
+                          f"it — give the agent a folder of its own")
+        where = project / ".claude"
+    launcher, settings = place / f"run-{name}", place / f"{name}.settings.json"
+    agent_def = folder / ".claude" / "agents" / f"{name}.md"
+    launcher.write_text(_LAUNCHER.read_text(encoding="utf-8").replace("{{NAME}}", name).replace(
+        "{{AGENT}}", f'--agent "$name" ' if agent_def.is_file() else ""), encoding="utf-8")
+    launcher.chmod(0o755)
+    settings.write_text(json.dumps({
+        "claudeMdExcludes": excludes_above(folder),
+        "permissions": {"defaultMode": "acceptEdits", "allow": TOOLS},
+        "sandbox": SANDBOX,
+    }, indent=2) + "\n", encoding="utf-8")
+    where.mkdir(parents=True, exist_ok=True)
+    binding_file = where / BINDING
+    binding = json.loads(binding_file.read_text(encoding="utf-8")) if binding_file.is_file() else {}
+    at = (lambda p: os.path.relpath(p, where)) if scope == "project" else str
+    binding.setdefault("agents", {})[name] = {"launcher": at(launcher), "folder": at(folder)}
+    if make_default or binding.get("default") not in binding["agents"]:
+        binding["default"] = name
+    binding_file.write_text(json.dumps(binding, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "name": name, "folder": str(folder), "launcher": str(launcher), "settings": str(settings),
+            "binding": str(binding_file), "default": binding["default"]}
+
+
+def find_binding(*starts: Path) -> Path | None:
+    """The binding a call uses: the first `.claude/chaincompiler-agents.json` in a start folder or a folder above
+    it, else the one in the user's configuration folder."""
+    for start in starts:
+        for d in (start, *start.parents):
+            f = d / ".claude" / BINDING
+            if f.is_file():
+                return f
+    f = config_dir() / BINDING
+    return f if f.is_file() else None
+
+
+def _snapshot(root: Path) -> dict[str, str]:
+    out = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP]
+        for fn in filenames:
+            p = Path(dirpath) / fn
+            try:
+                out[str(p.relative_to(root))] = hashlib.sha256(p.read_bytes()).hexdigest()
+            except OSError:
+                pass
+    return out
+
+
+def call(task: str, *, project: str | Path | None = None, name: str | None = None, timeout: int = 3600) -> dict:
+    """Hand a bound agent a task and return what it made: `ok` (its last result event, a success), its result, the
+    files made, changed and removed in the project, the notes it wrote in its own `kb/`, the binding used and its
+    transcript, kept beside the agent. Refuses a project that holds the agent's place or lies inside its folder."""
+    project = Path(project or os.getcwd()).expanduser().resolve()
+    if project.exists() and not project.is_dir():
+        raise Refused(f"the project {project} is not a folder")
+    if not project.exists() and not project.parent.is_dir():
+        raise Refused(f"there is no folder {project.parent} to make the project {project.name} in")
+    binding_file = find_binding(Path.cwd().resolve(), project)
+    if binding_file is None:
+        raise Refused("no agent is bound — seat one first (`chaincompiler agent seat <its folder>`)")
+    binding = json.loads(binding_file.read_text(encoding="utf-8"))
+    name = name or binding.get("default")
+    agent = (binding.get("agents") or {}).get(name)
+    at = lambda p: (binding_file.parent / p).resolve() if not Path(p).is_absolute() else Path(p)
+    if not agent or not at(agent["launcher"]).is_file():
+        raise Refused(f"the binding {binding_file} holds no launcher for {name!r}")
+    launcher, folder = at(agent["launcher"]), at(agent.get("folder", ""))
+    place = launcher.parent
+    if project == place or project in place.parents:
+        raise Refused(f"the project {project} holds the agent's own place {place} — give a folder that does not")
+    if project == folder or folder in project.parents:
+        raise Refused(f"the project {project} is inside the agent's own folder {folder}")
+    project.mkdir(exist_ok=True)
+
+    if fcntl is None:
+        raise Refused("calling a seated agent needs a POSIX system: its launcher is a shell script")
+    runs = place / f".{name}.calls"
+    runs.mkdir(exist_ok=True)
+    lock = (runs / ".lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise Refused(f"another call to {name} is running — one call at a time per agent") from None
+    transcript = runs / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}.jsonl"
+    env = {k: os.environ[k] for k in (*BASE_ENV, *AUTH_ENV) if k in os.environ}
+    env[PROJECT_ENV] = str(project)
+
+    kb = folder / "kb"
+    before, kb_before = _snapshot(project), _snapshot(kb) if kb.is_dir() else {}
+    cmd = [str(launcher), "-p", task, "--output-format", "stream-json", "--verbose"]
+    with transcript.open("x") as out:
+        proc = subprocess.Popen(cmd, cwd=project, env=env, stdin=subprocess.DEVNULL, stdout=out,
+                                stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            code = "timeout"
+            for sig in (signal.SIGTERM, signal.SIGKILL):          # the agent and every process it started:
+                try:                                               # the whole group is asked to end, then killed,
+                    os.killpg(proc.pid, sig)                       # whether or not its leader already ended
+                except ProcessLookupError:
+                    break
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    pass
+    after, kb_after = _snapshot(project), _snapshot(kb) if kb.is_dir() else {}
+
+    final = {}
+    for line in transcript.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(ev, dict) and ev.get("type") == "result":
+            final = ev                                            # the last result event is the session's own
+    ok = (code == 0 and final.get("subtype") == "success" and not final.get("is_error")
+          and final.get("result") is not None)
+    return {"ok": ok, "agent": name, "exit": code, "result": final.get("result"),
+            "files_made": sorted(p for p in after if p not in before),
+            "files_changed": sorted(p for p in after if p in before and after[p] != before[p]),
+            "files_removed": sorted(p for p in before if p not in after),
+            "kb_notes": sorted(p for p in kb_after if kb_before.get(p) != kb_after[p]),
+            "project": str(project), "binding": str(binding_file), "transcript": str(transcript),
+            "cost_usd": final.get("total_cost_usd")}

@@ -50,7 +50,7 @@ CAPABILITIES = {"forge-attention-chain": "chaincompiler-accc", "forge-cor": "cor
                 "make-persona": "agent-prompt-engineering", "big-generator": "agent-prompt-engineering",
                 "persona-generator": "agent-prompt-engineering"}
 MODULES = ("rulecatcher", "honeyc", "dietc", "skillchain", "chaincompiler", "accc", "corcc", "sccc", "chainaios", "si",
-           "archetype", "skill2framework", "glyphsteer", "personacc", "personapack", "goldenreq")
+           "archetype", "ccmarket", "glyphsteer", "personacc", "personapack", "goldenreq")
 SKILL_WRITE = re.compile(r">>?\s*[\"']?[^\s\"'<>|;&]*SKILL\.md|\btee\s+(?:-a\s+)?[\"']?[^\s\"']*SKILL\.md|"
                          r"\b(?:cp|mv|install)\s+.*\S*SKILL\.md[\"']?\s*$")
 # a write from Python in a command that names a SKILL.md: open() in a write mode, write_text/write_bytes, a copy or a move

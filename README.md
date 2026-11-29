@@ -2,16 +2,6 @@
 
 # ChainCompiler
 
-<!-- SCALABLE-PUBLISHING:AUTOGEN START (managed block — do not edit between these markers) -->
-
-![License](https://img.shields.io/badge/license-MIT_License-blue.svg) ![Stars](https://img.shields.io/github/stars/sancovp/chaincompiler.svg?style=social) ![Updated](https://img.shields.io/badge/updated-2026_11_12-lightgrey.svg)
-
-⭐ 0 stars • 🕑 Updated 2026-11-12
-
-📦 Auto-published from the monorepo • [CHANGELOG](./CHANGELOG.md) • [sancovp/chaincompiler](https://github.com/sancovp/chaincompiler)
-
-<!-- SCALABLE-PUBLISHING:AUTOGEN END -->
-
 ### A compiler-compiler for cognition.
 
 *Define a notation. Gate it so the model never malforms it. Compile it into a universally-loadable skill. Compose those skills. Organize them into a navigable tree. Code validates every step.*
@@ -22,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-325%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-359%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -37,6 +27,16 @@
 LLMs learn **in-context** — give the model a notation and it thinks in that notation. The hard part was never running one notation; it was *minting, checking, composing, and organizing* them reliably. ChainCompiler is the machine for that. The point isn't any single notation — it's the factory that produces them, with a linter at every seam so the model can't drift out of its own syntax.
 
 > **It is all syntax, by design.** Nothing here judges whether a chain's *content* is good. The compilers guarantee **well-formed, composable, organized** artifacts. Correctness of thought is not their job — and that boundary is load-bearing.
+
+---
+
+## What it is for: it replicates itself
+
+ChainCompiler is built to specialize itself and put out an instance of itself — its library, its build tool and its
+agent, with a registry of what that instance holds — which another person fills with their own syntaxes, chains and
+agents and runs as their own, without changing what makes it ChainCompiler. A fork is the same instance with another
+filling. It stands on the base skill package for Claude Code and on SkillTree, adds to the native skill system without
+replacing it, and holds nothing of what is built on it. How far that is built is the roadmap's P11.
 
 ---
 
@@ -68,7 +68,7 @@ The `*CC`s are *constructors*, `skillchain` is the *composition operator*, `Skil
 <img src="assets/roadmap.svg" alt="ChainCompiler roadmap" width="900"/>
 </div>
 
-**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `▸` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `▸` · **P7 Plugin** `▸` · **P8 GlyphSteer** `▸` · **P9 Tome** `▸` · **P10 Distribution** `▸`
+**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `▸` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `▸` · **P7 Plugin** `▸` · **P8 GlyphSteer** `▸` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `▸`
 
 Full detail in **[ROADMAP.md](ROADMAP.md)** (live on the **[site](site/)**); concrete tasks in **[BACKLOG.md](BACKLOG.md)**. The image and the site are *generated* from [`roadmap.json`](roadmap.json) by [`scripts/update_site.py`](scripts/update_site.py) — edit the data, run the script, everything updates.
 
@@ -284,7 +284,7 @@ claude plugin marketplace add sancovp/chaincompiler
 claude plugin install chaincompiler@chaincompiler
 ```
 
-Every session then carries the plugin's skills and its self-interpreter MCP server. Claude Code starts the plugin's
+Every session then carries the plugin's skills and the navigator half of its self-interpreter MCP server. Claude Code starts the plugin's
 small launcher (`server/launch.py`, through `uv run`), which answers at once and starts the server itself —
 `si-server` from `chaincompiler-si==<release>` — behind it, so the first session connects even while uv is still
 installing the server's packages; each skill that runs package code says, before its first code block, the `uv run`
@@ -295,7 +295,7 @@ package brings the rest of its release:
 
 ```bash
 pip install chaincompiler-si     # the self-interpreter, with the agent tier and the three chain compilers
-pip install glyphsteer skill2framework personapack chaincompiler-archetype goldenreq   # the packages beside the tiers
+pip install glyphsteer chaincompiler-market personapack chaincompiler-archetype goldenreq   # the packages beside the tiers
 ```
 
 **From a clone, to work on ChainCompiler itself:**
@@ -346,7 +346,7 @@ chaincompiler/                 # the monorepo (this repo)
     chaincompiler/                                 # the base
     accc/   corcc/   sccc/                         # the chain tier
     chainaios/                                     # the agent tier (owns the `chaincompiler` CLI)
-    personacc/   personapack/   goldenreq/   glyphsteer/   archetype/   skill2framework/   si/
+    personacc/   personapack/   goldenreq/   glyphsteer/   archetype/   market/   si/
 ```
 
 `./install.sh` wires every package editable. **SkillTree** is published standalone on PyPI as
@@ -375,6 +375,40 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.4.0 — 2026-11-29
+- **The code brought to the design** (`DESIGN.md` §21): everything the design states that the program did not yet do, in
+  one version.
+- **The marketplace's code is ChainCompiler's own.** A new package, `chaincompiler-market` (import `ccmarket`, command
+  `ccmarket`), holds the exchange, the reports queue, the registry and its federation, which SkillTree held until its
+  0.5.0. Four faults are fixed as they land: publishing writes the one registry document, never a second local list;
+  a child registry's parent is checked by name; `ccmarket exchange validate` exits 1 on an error; a YAML manifest's
+  PyYAML is declared. The registry takes the five kinds an instance makes — an AIOS, a skillchain, a chain of
+  reasoning, an attention chain, a syntax (§15).
+- **ChainCompiler teaches SkillTree its kinds.** `chainaios` registers five detectors under SkillTree's entry-point
+  group, so a tree beside an AIOS, a skillchain, a chain of reasoning, an attention chain or a folder of example chains
+  lists each in a table of its own, and an AIOS that lacks a chain of reasoning, an attention chain or a skillchain is
+  told what is missing and how it is made. Every package requires `agent-skilltree>=0.5.0` (§10).
+- **The self-interpreter is two tools.** `si-server`, which the plugin registers, is the navigator: walk, list, read
+  and search a tree, and `si_aioses`, the record of every agent made on the machine, which `make_gba` writes.
+  `si-build-server` is the build tool — `si_interpret`, `si_tree_to_mcp`, `si_scaffold_repo` — for the maker agent's
+  sessions; the plugin no longer registers it for its installer (§14 · §16).
+- **A stamped instance carries ChainCompiler.** `scaffold_repo` pins `chaincompiler-si` at the release, registers both
+  servers through uv, writes a launcher that finds its tree from where the folder sits and fails with an error when
+  the tree is gone, and registers the instance in a parent registry on disk (§14).
+- **An instance publishes what it makes.** Every agent `make_gba` makes keeps a `registry.json` of its own, listing
+  itself and each chain it holds, an entry keeping its trust across rebuilds (§15).
+- **The agent slot is general.** `chaincompiler agent seat <folder>` writes any made agent's launcher and settings
+  beside it and records its binding; `chaincompiler agent call "<task>"` hands a bound agent a task and returns what
+  it made (§20).
+- **Every maker opens the base first.** The eight capability skills open the base skill package's
+  `understand-something` before they make anything, where that package is installed (§0). The plugin names no
+  dependency on it yet: Claude Code refuses to load a plugin whose dependency no install list supplies, and the base
+  skill package is in none.
+- **The chapter rung is gone.** `packages/skill2framework`, its chain and its six skills leave this folder for
+  SkillTome, which takes them from this repository's history (§13).
+- Suite: 359 passed in `pytest packages`, 112 in `scripts/tests`, 2 in `examples/nutrition`; `run_all.py` and
+  `bandit_self.py` all ✓; `lint-imports` kept.
 
 ### v0.3.6 — 2026-11-10
 - **The self-interpreter states the release as its version.** With no version of its own, the server answered
@@ -920,16 +954,16 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 | `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 84 |
 | `chaincompiler` | the base | 14 |
 | `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 6 |
-| `chainaios` | the agent tier (GBA · COG · HBA) | 28 |
+| `chainaios` | the agent tier (GBA · COG · HBA), the detectors, the agent slot | 39 |
 | `personacc` / `personapack` | personas | 14 / 29 |
 | `goldenreq` | the acceptance gate | 9 |
 | `glyphsteer` | retrieval steering | 53 |
 | `archetype` | archetype-as-state-machine compiler | 11 |
-| `skill2framework` | the chapter rung | 6 |
-| `si` | the self-interpreter | 13 |
-| `agent-skilltree` | the organization (published on PyPI, ≥0.4.0; import `skilltree`) | — (its own suite) |
+| `market` (`ccmarket`) | the exchange, the reports queue, the registry and its federation | 25 |
+| `si` | the self-interpreter: the navigator and the build tool | 17 |
+| `agent-skilltree` | the organization (published on PyPI, ≥0.5.0; import `skilltree`) | — (its own suite) |
 
-**325 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**359 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 

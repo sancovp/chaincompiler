@@ -1,5 +1,29 @@
 # ChainCompiler — DESIGN
 
+## READ ORDER
+
+This level is ChainCompiler: one design, no child design beneath it. ChainCompiler is the layer that makes cognition
+skills and agents and replicates itself as an instance another person fills. It stands on the base skill package for
+Claude Code (`../paia-base-kit/DESIGN.md`) and on SkillTree (`../skilltree/DESIGN.md`), and it holds nothing of what is
+built on it: SkillTome encloses it, and CompiloApe (`../compiloape/DESIGN.md`) is its maker agent.
+
+- for what ChainCompiler is, what it is for, the three parts of its layer and the law of its layer → §0
+- for the one type and the layers → §1 · §2
+- for the engine, the base and the three chain compilers → §3 · §4 · §5
+- for personas, the agent tier and the agent shapes → §6 · §7 · §8
+- for goldenization, organization on SkillTree, retrieval steering and the archetype compiler → §9 · §10 · §11 · §12
+- for the chapter rung, which is SkillTome's and is no part of this project → §13
+- for the self-interpreter — the maker's build tool and the navigator — and the stamped instance → §14
+- for its marketplace: what it lists, and that its code is its own → §15
+- for the plugin, the project surface, the home, versions and publishing, and the tests → §16 · §17 · §18 · §19
+- for its maker agent and the agent slot → §20
+- for its versions, and what the next one holds → §21
+- for releasing a version → the dev flow `.claude/rules/22-seq-chaincompiler-release.md`; the design, the board, the
+  README above its changelog, the roadmap and the notes are documents, rewritten the turn a ruling changes
+- for the tasks under each phase → `BACKLOG.md`; the notes of undone work →
+  `workspace/chaincompiler_scratchpad.md`; where the phases stand → the board, `.claude/rules/chaincompiler_states.md`
+- ARCHIVE AND PROGRAM FOLDERS: `skills/` · `personas/` · `examples/` · `site/` · `packages/` · `workspace/` · `.claude/skills/`
+
 ## §0 What ChainCompiler is
 
 ChainCompiler is a compiler-compiler for cognition. A language model thinks in whatever notation it is
@@ -9,15 +33,39 @@ loads, composes those skills, organizes them into a tree an agent walks, and bui
 Every check it makes is about syntax and structure. It never judges whether a thought is good — that
 boundary is deliberate, and every section below keeps it.
 
+**What it is for: it replicates itself.** ChainCompiler specializes itself and puts out an instance of itself — its
+library, its build tool and its agent, with a registry of what that instance holds — which another person fills with
+their own syntaxes, chains and agents and runs as their own, without changing what makes it ChainCompiler. A fork is
+the same instance with another filling.
+
+**A layer has three parts, and this is ChainCompiler's layer.** A maker agent; the maker's own build tool, used inside
+the thing being made; and a navigator at the user's own agent, over everything made at that layer. Here the maker is
+CompiloApe (§20), the build tool is the building half of the self-interpreter (§14), and the navigator moves among
+every AIOS a person has made.
+
+**A layer knows itself and what is beneath it, never what is above.** ChainCompiler stands on the base skill package
+for Claude Code (`../paia-base-kit/DESIGN.md`) and on SkillTree, and adds to the native skill system without replacing
+it: every maker opens the base kit's understanding first, then ChainCompiler's own context, then makes the thing with
+ChainCompiler's system, and what it makes is a native skill folder. It holds no name, file, import or step of
+SkillTome, which encloses it (`../skilltome/DESIGN.md` §3).
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 **What it ends as: a PLUGIN.** The public repository `github.com/sancovp/chaincompiler` carries a Claude
-Code plugin (`.claude-plugin/`): the skills under `skills/` and the self-interpreter MCP server
+Code plugin (`.claude-plugin/`): the skills under `skills/` and the navigator half of the self-interpreter
 (`.mcp.json`). The plugin's program is the fifteen Python packages under `packages/`, at one version: a plugin
 install runs them from PyPI through uv, with nothing installed by hand (§16), and a clone installs them editable
 with `./install.sh`. The repository and the packages are published on every release (§18).
 
+> **END OF STATE FENCE**
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 **How to read this document.** One section per part, in dependency order; §2 is the map of the whole.
 `ASPIRATIONAL:` marks what is designed and not built. `⚠ OWED:` marks a known defect in what is built,
 with its task in `BACKLOG.md`.
+
+> **END OF STATE FENCE**
 
 **How to change it.** Rewrite the section a change touches in the same commit as the change, so this
 document always states the current design and nothing else. What changed, what it replaced and why go in
@@ -77,19 +125,21 @@ engine (here)       rulecatcher · honeyc (+ dietc) · skillchain
 organization (PyPI) agent-skilltree                SkillTree (§10)
 base                chaincompiler                  imports APE · rulecatcher · honeyc (glyphsteer lazily)
 chain tier          accc → corcc → sccc            each imports the ones below it and the base
-agent tier          chainaios                      imports the chain tier, the base, SkillTree (glyphsteer if present)
+agent tier          chainaios                      imports the chain tier, the base, SkillTree, market (glyphsteer if present)
 beside the tiers    personacc → personapack        persona bundles (§6)
                     goldenreq                      the acceptance gate, stdlib only (§9)
                     glyphsteer                     retrieval steering (§11)
-                    archetype · skill2framework · si §12 · §13 · §14
+                    archetype · market · si        §12 · §15 · §14
 ```
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 `.importlinter` enforces the six-layer chain `chainaios > sccc > corcc > accc > chaincompiler >
 prompt_engineering`; `lint-imports` keeps it. The base never imports a chain compiler, and no chain
 compiler imports the agent tier — that is what lets each tier be made from the one below it. sccc
 imports accc and corcc inside its functions only. Beside the tiers, personacc imports the chain tier and the base,
-personapack imports personacc and corcc, archetype imports the base inside its functions, skill2framework imports
-SkillTree, si imports SkillTree and its server library at its top and the agent tier, the chain tier and the base
+personapack imports personacc and corcc, archetype imports the base inside its functions, market imports SkillTree,
+si imports SkillTree, market and its server library at its top and the agent tier, the chain tier and the base
 inside its functions,
 and goldenreq imports nothing; the stack's §4 draws every edge, from the AST walk `scripts/check_versions.py` makes of
 each package's `src/`. The packages beside the tiers are not under the contract (ASPIRATIONAL: widen it to cover them).
@@ -97,10 +147,14 @@ each package's `src/`. The packages beside the tiers are not under the contract 
 its functions, and glyphsteer's grammar imports the base inside its own. Break it, so the base imports
 nothing from beside the tiers.
 
+> **END OF STATE FENCE**
+
 The rebuild that produced this layering is recorded in `REBUILD-SPEC.md`; the prompt engine's own account
 of it is `META-APE-ARCHITECTURE.md` in `github.com/sancovp/prompt-engineering`.
 
 ## §3 The engine — rulecatcher and honeyc
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 **rulecatcher** (`packages/rulecatcher`, no dependencies) is the gate. It learns rules from examples into
 named scopes in a SQLite store — `next_kind` rules for shape, `next_token` rules for vocabulary — and
@@ -114,6 +168,8 @@ the target's own status for a rule both scopes hold while it imports the snapsho
 rule's history can say it was adopted while its status is pending. Which status a merge keeps for such a rule — the
 target's, the snapshot's, or its latest decision's — is not stated; state it, then make the status and the history
 agree (BACKLOG).
+
+> **END OF STATE FENCE**
 
 **honeyc** (`packages/honeyc`) compiles the Dense Rune-Chain notation (`[Entity]`, `|Bounded|`, `⇒`, `⇔`,
 relation markers, scopes, placeholders): a Lark grammar parses it to an AST, `normalize` flattens it to
@@ -149,6 +205,8 @@ The base is the machine the chain compilers are made from. It imports APE, rulec
 - **bridge** — `compile_chain` (a chain through honeyc into its lenses) and the grammar seam
   (`learn`, `gate`, `grammar_lines`, `foreign_tokens`), which lives in APE and is re-exported here.
 - **prime** — `build_prime(scope, adopted_rows, example_chain)`, the re-injectable block of §1.
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 - **skillpack** — APE's `write_skill`, `skill_markdown` and `slugify`, re-exported.
   ⚠ OWED: `write_skill` writes the description unquoted, so a description containing `": "` makes
   unparseable frontmatter (SkillTree writes tree descriptions the same way); every description
@@ -156,6 +214,8 @@ The base is the machine the chain compilers are made from. It imports APE, rulec
 - **persona** — the front end for a glyph-persona program: its `[VarDefs]` become a GlyphSteer legend
   (`legend.json`), its numbered `⚙️` steps a workflow list, its `[ROLE]` header a `SKILL.md`, and a legend
   chain is gated through GlyphSteer's grammar. ASPIRATIONAL: executing the `⚙️` workflow.
+
+> **END OF STATE FENCE**
 
 The console command named `chaincompiler` is installed by the agent tier (§7).
 
@@ -178,6 +238,8 @@ skeleton (rendered through APE's `cor_skeleton`) and its inner attention chain. 
 or explores by constructing one; the default CoR everywhere), **EINSTEIN** and **FEYNMAN** (flavours: each
 one proven chain).
 
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 **SCCC** (`packages/sccc`) compiles **skill chains**: `[ac:x] ⇒ [cor:y] ⇒ [skill:z] ⇒ |Result|` — a
 sequence of attention chains, CoRs and ordinary skills, rolled up into one `SKILL.md`. It forges the
 sequence grammar (scope `sc:<name>`), lints a sequence, resolves every step to a skill dir on disk (the
@@ -190,9 +252,13 @@ roll-up writes there included, so a system minted again into a folder that holds
 tree's node copy and describe it by the node's placeholder (agent-rts's WoomEngineer rollup: steps 4 and 5 read
 "attend (woom)"). Resolve to the package itself, never a tree's node copy (BACKLOG).
 
+> **END OF STATE FENCE**
+
 Minting a chain through these doors, never by hand, follows `.claude/rules/22-seq-mint-attention-chain.md`.
 
 ## §6 Personas — personacc and personapack
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 **personacc** (`packages/personacc`) compiles a whole persona. A `PersonaBundle` is description blocks + a
 set of attention chains + at least one CoR that uses them. A `Block` is a kind (any string), a language
@@ -202,6 +268,10 @@ CoR's moves appear as foci in the bundle's chains (warnings by default, violatio
 `package` writes one `SKILL.md`, and `seat` returns the keyword arguments `make_gba` takes (§8).
 ASPIRATIONAL: seating more than the first CoR.
 
+> **END OF STATE FENCE**
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 **personapack** (`packages/personapack`) is a library of ready bundles. Each `PackEntry` carries the
 bundle, its invocation terms, provenance, an activation grade — `seed` < `proven-in-forge` <
 `tested-with-receipt` — the receipt behind the grade, and its domain. It holds ten: the three seed
@@ -210,10 +280,12 @@ tested with a live model (Bodhisattva, SamayaReviewer, ParamitaReader).
 ⚠ OWED: the forge script and the receipts behind the two upper grades live in the author's private
 repositories, not in this repository, so a reader of a release cannot check them.
 
+> **END OF STATE FENCE**
+
 ## §7 The agent tier — `chainaios`
 
 `packages/chainaios` builds on the chain compilers and installs the `chaincompiler` command (`layers`,
-`demo`, `persona`, `gba new|construct|search|check|hba`, `cog new|flow`).
+`demo`, `persona`, `gba new|construct|search|check|hba`, `cog new|flow`, `agent seat|call`).
 
 - **`construct_language(domain, ac_chain=, cor_persona=)`** mints a domain's attention chain, its CoR (the
   BANDIT unless one is given) and a skill chain over both — three skill dirs in one call.
@@ -227,12 +299,24 @@ repositories, not in this repository, so a reader of a release cannot check them
 - **`hierarchicalize(workdir=)`** applies that roll-up to every component the system is made of — accc,
   corcc, sccc, glyphsteer, skilltree, si, honeyc, rulecatcher — and assembles one master tree: the
   system's own granular view of itself.
+- **`chainaios.detectors`** registers five detectors under SkillTree's entry-point group `skilltree.detectors` — an
+  AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax (§10).
+- **`chainaios.record`** keeps the record of every agent `make_gba` makes on a machine — one JSON file under Claude
+  Code's configuration folder, or the path the environment variable `CHAINCOMPILER_AIOS_RECORD` names — which the
+  navigator reads (§14).
+- **`chainaios.slot`** is the agent slot: the binding, the launcher and the call (§20).
 
 ## §8 The agent shapes — GBA, COG, HBA and the lattice
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 An agent shape is a folder an agent goes to and becomes: reading a file inside it makes Claude Code inject
 that folder's `CLAUDE.md`, rules and skills (`.claude/rules/02-the-autoload-mechanism.md`). The shapes
 were built in four stages.
+
+> **END OF STATE FENCE**
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 **Stage 1 — the GBA** (General BanditAgent, `chainaios.gba`). `make_gba(domain, root, atoms=, persona=,
 role_block=, rule_blocks=)` writes a persistent folder: `CLAUDE.md` (the role), `.claude/rules/` (the
@@ -255,6 +339,8 @@ inside the folder, with its `.<name>.src/` beside it, is checked on its own.
 ⚠ OWED: it does not compare a materialized body with its source, so a body edited by hand inside the tree passes.
 ⚠ OWED: a rebuild deletes the root folder and writes a new one, so a shell standing in it loses its working
 directory and its next command fails until it starts afresh. Keep the root folder in place across a rebuild.
+
+> **END OF STATE FENCE**
 - **Lords.** A sub-domain constructed with its own persona gets its own `CLAUDE.md`, scoped to its
   branch, with the way back up to the domain frame — reading into it seats that persona. A sub-domain
   without one stays in the root's region. Lords grow on warrant, never one per leaf.
@@ -280,12 +366,18 @@ does the delegation at run time.
 **Stage 4 — the lattice.** `make_cog(seats=)` makes any of the three seats an HBA — the eight `PATTERNS`,
 from all GBAs to all HBAs.
 
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 **Worked agents.** `personas/chainforge` (diagram construction: a root persona and six branch lords) and
 `personas/systemic-archive-narrator` (a root and five) were built through these doors, their bodies kept beside them in
 `personas/.<name>.src/`; `examples/nutrition`
 rebuilds the dietc compiler as a GBA whose chains call dietc's Python tools (`DIETC-AIOS-REBUILD.md`).
 
+> **END OF STATE FENCE**
+
 ## §9 Goldenization — goldenreq
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 A gauge may detect quality; it may never certify itself. **goldenreq** (`packages/goldenreq`, stdlib only)
 is the gate between them. A gauge files a request — kind `chain-golden`, `rule-adopt`, `template-promote`
@@ -296,14 +388,30 @@ fires an effect: `chain-golden` appends an `ACCEPTED-BY` line to the knowledge-b
 returns the next grade. ASPIRATIONAL: the `rule-adopt` and `template-promote` effects raise
 `NotImplementedError` until there is a real target to call.
 
+> **END OF STATE FENCE**
+
 ## §10 Organization — SkillTree and the tree law
 
-SkillTree is its own package and project (`agent-skilltree` ≥ 0.4.0 on PyPI, import `skilltree`).
+SkillTree is its own package and project (`agent-skilltree` ≥ 0.5.0 on PyPI, import `skilltree`).
 ChainCompiler uses it to materialize trees, validate them, address every node with a coordinate (`0` →
-`0.1` → `0.1.1`), search them (scoped by coordinate), build exchanges, walk federations and fold
-frameworks into a tome. A tree is portable: each breadcrumb names its child relative to the node's own
+`0.1` → `0.1.1`) and search them (scoped by coordinate). SkillTree is a program
+beneath ChainCompiler: it holds what its papers describe, lists nothing and names nothing built on it
+(`../skilltree/DESIGN.md` §10). **ChainCompiler teaches SkillTree its own kinds by
+plugging in a detector** (`../skilltree/DESIGN.md` §4): an AIOS is one kind everywhere — "a folder that carries a devdir
+(`.claude` · `.heaven` · `.agents` · `.cave` · `.onionmorph` · `.starsystem`) is an AIOS: a program its harness runs
+by reading it" (`../onionmorph/explorer/src/aios.ts`, lines 1–2) — and ChainCompiler's detector adds to that kind
+what ChainCompiler requires of one: that it holds a chain of reasoning, attention chains and a skillchain, each a
+check whose finding says what is missing and how it is made. Its detector also teaches SkillTree a skillchain, a
+chain of reasoning, an attention chain and a syntax — a skillchain by its `chain.json`, a chain of reasoning and an
+attention chain by the kind its frontmatter states, a syntax by a folder of example chains. The detectors are
+`chainaios.detectors`, registered under SkillTree's entry-point group, so installing ChainCompiler is what teaches a
+SkillTree on the same machine. That detector is how ChainCompiler is linked into code for AIOSes and trees: one
+SkillTree serves every layer, each layer adds its own detector, and SkillTome adds its own beside ChainCompiler's
+(§15). A tree is portable: each breadcrumb names its child relative to the node's own
 folder, and the manifest names its sources relative to itself; `skilltree relink --localize` writes
 absolute paths after an install.
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 The law is `.claude/rules/01-everything-is-a-tree.md`: no bare forest — every set is rooted and every
 region reachable from every other. The substrate fact it rests on is `.claude/rules/02-the-autoload-mechanism.md`:
@@ -315,7 +423,11 @@ in it (`"` gives `unterminated string`) and on an operator word (`NOT` gives `sy
 doors to it, `si_search` and `chaincompiler gba search`, send it the query's words alone, lowercased, and answer a query
 with no word with nothing. The fix belongs in SkillTree (BACKLOG).
 
+> **END OF STATE FENCE**
+
 ## §11 Retrieval steering — glyphsteer
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 **glyphsteer** (`packages/glyphsteer`, roadmap P8, research) annotates a corpus with a compiled glyph
 vocabulary that steers retrieval twice over — lexically, as a rare ASCII tag that becomes an exact facet,
@@ -330,7 +442,11 @@ merging legends keeps the last author on a clash of name, glyph or derived tag a
 nothing; the grammar's `lint` refuses whatever in a code is neither a vocabulary glyph nor
 the separator before it builds the tag chain rulecatcher reads; and a search query with no word finds nothing.
 
+> **END OF STATE FENCE**
+
 ## §12 The archetype compiler
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 **archetype** (`packages/archetype`) compiles an archetype as a state machine rather than a name: Persona,
 Shadow (the persona's denied inverse), Self (holding both), Odyssey (a succession of journeys, one per
@@ -340,54 +456,95 @@ triples, Prolog, Cypher, JSON or a `SKILL.md`.
 ⚠ OWED: its specification, `ARCHETYPE-COMPILER.md` (cited throughout the package), and its companion
 correspondence map are not in this repository.
 
-## §13 The chapter rung — skill2framework
+> **END OF STATE FENCE**
 
-Roadmap P9 turns a finished agent into a chapter of its author's SkillTome. `chains/skill2framework.chain`
-compiles to the `skills/skill2framework/` rollup: two prompt stages write the narrative post and the
-deep-dive post, then deterministic operations in the package **skill2framework** (`packages/skill2framework`)
-assemble the chapter (`assemble_chapter`), write the volume skill, package a plugin (`package_plugin`, which repaths
-the chapter links into the bundle and checks they resolve) and fold the framework into the tome
-(`fold_into_tome`, SkillTree's `tome.fold`). The chain and the package carry one name: the package's folder, its
-distribution on PyPI and its import name are all `skill2framework`. The SkillTome is its own project, built on
-ChainCompiler.
+## §13 The chapter rung — SkillTome's
+
+A chapter, a volume and a tome are SkillTome's things, and a layer holds nothing of the layer above it. The chapter
+rung — the package `skill2framework`, its chain and its six stage skills — is SkillTome's (`../skilltome/DESIGN.md`),
+which takes them from this repository's history. This folder holds none of it: no package, chain or skill of the
+rung, and the plugin carries nothing of it.
 
 ## §14 The self-interpreter — si
 
 **si** (`packages/si`) runs the chain dialect: Python with ChainCompiler's operations injected as names
 (`forge_ac`, `forge_cor`, `forge_sc`, `construct_language`, `SkillTree`, `materialize`, `walk`,
-`build_exchange`, `tree_to_mcp`, …). `walk` and `reachable` traverse a materialized tree by its
+`build_exchange` — the market package's — `tree_to_mcp`, …). `walk` and `reachable` traverse a materialized tree by its
 breadcrumbs, resolving each relative breadcrumb at its node's folder; `read_skill` finds a skill by name
 anywhere in the tree, with or without its coordinate prefix. `tree_to_mcp` turns a tree into
-an MCP server launcher, and `scaffold_repo` stamps a federated node repository from a tree. `si.server` is
-the MCP server the plugin registers — `si_interpret`, `si_walk`, `si_reachable`, `si_read_skill`,
-`si_tree_to_mcp`, `si_search` — and the console command `si-server` (`chaincompiler-si`) runs it, the command the
-plugin's launcher starts through uv (§16).
+an MCP server launcher, and `scaffold_repo` stamps a federated node repository from a tree.
+**The self-interpreter is two tools, held by two different agents.** Its building half — `si_interpret`,
+`si_tree_to_mcp` and `si_scaffold_repo`, the server `si.build_server`, console command `si-build-server` — is the
+maker's own build tool: it is loaded in CompiloApe's sessions and in no host's, since it builds skillchains and below
+inside an AIOS that is being made. Its moving half — `si_walk`, `si_reachable`, `si_read_skill`, `si_search` and
+`si_aioses`, the server `si.server`, console command `si-server`, which the plugin's launcher starts through uv (§16)
+— is the navigator at the user's own agent. `si_aioses` lists the record of every AIOS that person has made (§7), so
+the caller never has to know a tree's folder beforehand. The stamper `scaffold_repo` is a tool of the building half.
+What it stamps carries ChainCompiler itself: a `requirements.txt` pinning `chaincompiler-si` at the release, which
+brings the library; a `.mcp.json` registering both servers through uv; and a launcher, `serve_mcp.py`, that finds its
+tree from where the folder sits and fails with an error naming what is missing when the tree is gone. It writes the
+instance's own registry and, given a parent registry on disk, registers the instance there. An agent in the instance
+is bound, launched and called through the agent slot (§20).
 ⚠ `si_interpret` executes arbitrary Python with the permissions of the process running the server. It is
 an execution surface: run only programs you trust.
 
 ## §15 Exchange, marketplace and federation
 
-An exchange holds several skill trees under one master (SkillTree's exchange format). The marketplace is a
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
+An exchange holds several skill trees under one master (the market package's exchange format). The marketplace is a
 git repository: `registry.json` lists entries that point at trees, each `unverified` or `verified`. A
 contribution is a pull request that adds an entry; `contribute.yml` runs the base branch's
 `scripts/validate_registry.py` against the PR's data, read-only and without secrets, and admits a valid
 entry as `unverified`. Only a maintainer promotes one (`scripts/promote.py`). A registry entry can itself
-be a child registry, so marketplaces federate into a tree (SkillTree's `walk_federation`); the plan is
+be a child registry, so marketplaces federate into a tree (the market package's `walk_federation`); the plan is
 `FEDERATION.md`. ASPIRATIONAL: a hosted endpoint, cross-user discovery and a reputation tier.
 
+> **END OF STATE FENCE**
+
+**What ChainCompiler's marketplace lists.** Each layer keeps the marketplace of its own kinds. ChainCompiler's lists
+what an instance of it makes and holds — an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax —
+beside the kinds its registry already takes (a skill, a tree, an exchange, a tool server, a child registry), each of
+them part of the same system. An instance publishes what it makes to its own marketplace by itself, and a stamped
+instance's registry joins under its parent's. SkillTome's platform encloses this marketplace and shows it as one filter
+of its own; ChainCompiler's never knows it is enclosed. The marketplace's code — the local list, the registry with its
+trust levels and its gate, the walk from a registry to its children — is ChainCompiler's, in a package of its own,
+and so are the exchange (several trees in one repository under one master) and the reports queue (the record of a
+skill that was needed and missing, or should have been used, which whoever improves a tree reads and closes). That package is
+`chaincompiler-market` (`packages/market`, import `ccmarket`, command `ccmarket`): its five modules — `exchange`,
+`reports`, `registry`, `federation`, `marketplace` — came from SkillTree's history with their tests, and
+`scripts/promote.py` imports the registry from it. Publishing writes the one registry document and never a second
+local list; a child registry's parent is checked by name; `ccmarket exchange validate` exits 1 on an error. Every
+agent `make_gba` makes keeps a `registry.json` of its own beside its `gba.json`, listing itself and each chain it
+holds, an entry keeping its trust level across rebuilds. SkillTree, a
+program with nothing to list, keeps only what its papers describe (`../skilltree/DESIGN.md` §6).
+
 ## §16 The plugin
+
+**What the plugin carries, in the design.** The plugin delivers ChainCompiler to whoever installs it: its capability
+skills and its library. It registers no build tool for its installer: the building half of the self-interpreter is
+registered in the maker agent's sessions and in no host's (§14 · §20). It carries nothing of the chapter rung, which is
+SkillTome's (§13).
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 `.claude-plugin/plugin.json` and `marketplace.json` make the repository its own one-plugin marketplace.
 The payload is `skills/`: the eight capability skills generated from the compiler build-functions by
 `scripts/build_meta_ape_skills.py` (APE's four and the four `*CC`), `bandit-chain-system`, `glyphsteer`
 and `glyphsteer-dense`, `report-missed-skill`, the two style chain systems minted through the doors
 (`adam-curtis-narration-style`, `explain-something-fractally`, each with its parts and its tree),
-`bigdog`, and the `skill2framework` set; `.mcp.json` registers the self-interpreter (below). The plugin's
+and `bigdog`; `.mcp.json` registers the navigator (below). Each capability skill opens the base skill package's
+`understand-something` before it makes anything, where that package is installed. `plugin.json` names the package as
+a dependency, so installing the plugin installs it, from the release in which an install list this plugin's installer
+holds carries the base skill package; until then the manifest names no dependency, since Claude Code refuses to load
+a plugin whose dependency no install list it holds can supply. The plugin's
 version (`plugin.json`, `marketplace.json`) is the release version (§18), so it moves on every release: an installed
 plugin updates only when it does.
 ⚠ OWED: `skills/bigdog/build.py` exports rulecatcher's scope with each decision's `created_at`, so two builds of the
 same inputs differ in those stamps alone; the export should carry none, as a compiled skillchain carries no compile
 date (BACKLOG).
+
+> **END OF STATE FENCE**
 
 The plugin carries no `CLAUDE.md` at its root — a plugin install does not load one. An agent the plugin delivers
 (an AIOS — an agent in its own folder) ships as an **install skill**: the agent's `CLAUDE.md` is one of the skill's
@@ -504,6 +661,8 @@ entry, regenerate the site and the board and fail if either is stale, then publi
 branch of the public repository is never merged there: its work is ported to the source home, and the branch is then
 closed.
 
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 The folder holds only what publishes. What the author keeps out of the public repository lives in the source home
 outside this folder and is never published: the steward package, which the public repository's release pass removed,
 is its own project, `not-unified/steward`; the internal design that pass relocated, the public repository's history
@@ -516,17 +675,25 @@ whole history of all three, as git bundles, and the files of the backup held in 
 `not-unified/chaincompiler-internal`; each pull request is closed with a comment naming the merge and the publish that
 carry its work, and the branches are deleted. The public repository holds `main` alone.
 
+> **END OF STATE FENCE**
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 Each package's distribution is named for its folder, save four whose bare names belong to other projects on PyPI:
 `accc`, `archetype` and `si` publish as `chaincompiler-accc`, `chaincompiler-archetype` and `chaincompiler-si`, and
 `skillchain` as `skillchain-compiler`; import names do not change. `rulecatcher` is held on PyPI already, as this
 project's. In a clone, `install.sh` installs the fifteen editable with `--no-deps` and their outside dependencies —
-`pydantic-stack-core`, `agent-prompt-engineering` ≥ 0.2.0, `agent-skilltree` ≥ 0.4.0 — from PyPI. A release is proven
+`pydantic-stack-core`, `agent-prompt-engineering` ≥ 0.2.0, `agent-skilltree` ≥ 0.5.0 — from PyPI. A release is proven
 by its release flow (`.claude/rules/22-seq-chaincompiler-release.md`): a clean clone of what publishes with
 `./install.sh`, the wheel proof before the merge, and after it the install from PyPI and the plugin proof (§16, §19).
 PyPI holds all fifteen names as this project's, every one at v0.3.1, the first whole version of the line, and at each
 release merged after it, each uploaded whole after its merge, since the next release merges only once the one before
 it is whole; v0.3.0 holds fourteen, short of `framework`, a name PyPI does not allow, which v0.3.1 carries as
-`skill2framework` (§13).
+`skill2framework`. From v0.4.0 the fifteen hold `chaincompiler-market` in place of `skill2framework` (§13 · §15).
+
+> **END OF STATE FENCE**
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 **One version line.** A release's version, its README changelog entry, is every package's `version`,
 every `__version__` a package defines, the plugin's version in `plugin.json` and `marketplace.json`, and the pin in
@@ -535,7 +702,7 @@ among them, the release re-applying every GBA under `personas/` so each carries 
 among the fifteen, an optional extra's included, is pinned to it exactly (`==`), so one pinned distribution brings the
 whole release and nothing newer. Every build file declares every distribution its source imports — a lazy import as an
 optional extra — and a build file that declares `agent-prompt-engineering` or `agent-skilltree` declares it at the
-lower bound `install.sh` states (`>=0.2.0`, `>=0.4.0`); every other outside dependency keeps the bound its own build
+lower bound `install.sh` states (`>=0.2.0`, `>=0.5.0`); every other outside dependency keeps the bound its own build
 file gives it. `scripts/set_version.py <version>` writes the version into every one of those places, and
 `scripts/check_versions.py` refuses a tree in which any of them differs from the newest changelog entry, a dependency
 among the fifteen is not pinned to it, a build file leaves an import of its source undeclared (an AST walk of each
@@ -546,6 +713,10 @@ requirement of at least 77, the first that reads a license written that way), a 
 differs; `scripts/tests/test_check_versions.py` plants each refusal. The
 line starts at v0.3.0, the first version above everything the three lines held before it (the plugin was at 0.2.4), so
 an installed plugin moves forward. Every release moves the whole line, whether or not a package changed.
+
+> **END OF STATE FENCE**
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 **Publishing to PyPI.** Each of the fifteen is a unit of the publishing manifest — `chaincompiler-pkg-<folder>`, its
 folder as `subdir`, `pypi` set, no public repository of its own, `auto_publish` off (scalable-publishing's `DESIGN.md`
@@ -564,7 +735,7 @@ release that brings names PyPI does not hold yet takes as many runs of the drive
 at least a day after the last creation of the run before and reading PyPI's state afresh, and reading a refusal of a
 version PyPI holds at the release's own version as that package uploaded. PyPI also refuses some names outright — a
 `400 Bad Request` on a new project whose build passed `twine check` — as it refused `framework`; no run uploads such a
-name, so the package is renamed in the next release (§13). A failed upload is reported by the error lines twine and the
+name, so the package is renamed in the next release. A failed upload is reported by the error lines twine and the
 publish script printed — PyPI's own words after an `HTTPError` — never by the output's last line, which is the build's
 progress. The next release merges only once PyPI holds this one whole, or holds every package of it but one whose name
 PyPI refuses, that package renamed in the next release, which is then the line's next whole version: v0.3.0 is short
@@ -587,6 +758,8 @@ fifteen are installed non-editable from those wheels with the outside dependenci
 from that clone against them. So a packaging defect, such as a file a package reads
 that its wheel lacks, is found before PyPI is asked to hold it.
 
+> **END OF STATE FENCE**
+
 ## §19 Tests and proofs
 
 | check | proves |
@@ -598,6 +771,8 @@ that its wheel lacks, is found before PyPI is asked to hold it.
 | `pytest scripts/tests` | the version gate's planted refusals, the plugin grader's negative controls, the server launcher against a fake `uv` and its tool list against the real server, every Python block of the eight capability skills and `bandit-chain-system` run alone in an empty folder, the upload driver against a stand-in PyPI, and the release check's planted findings |
 | `python3 scripts/check_versions.py` | the one version line, the build files' declarations, the skills' uv lines and every copy (§16, §18) |
 | `lint-imports` | the layer contract of §2 |
+
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
 `examples/` sits outside `packages/`, so `pytest packages` alone does not run the examples; the nutrition example finds
 its fixtures from its own file, so it runs against an installed dietc as against an editable one. A test reaches the
@@ -612,6 +787,8 @@ plugin proof**, `scripts/plugin_proof.py`, follows the install from PyPI: the in
 headless session there, graded from its transcript and files.
 ⚠ OWED: the public repository's workflows run none of these; a release is checked by its release flow, run from the
 source home.
+
+> **END OF STATE FENCE**
 
 ## §20 The agent that knows ChainCompiler
 
@@ -628,5 +805,31 @@ so whoever installs it gets their own folder of the agent, filled out by their c
 of it through a skill the same plugin carries, which hands the installed agent a task and returns what it made, never
 seating its persona in the host; the agent checks what it made with `chaincompiler gba check` and `skilltree validate`.
 Its worked example is AEGIS, an agent made this way that mints further agents, whose personas personapack carries (§6).
+CompiloApe is this layer's maker agent and holds its build tool, the building half of the self-interpreter (§14).
+**The agent slot** is ChainCompiler's own, general for any agent `make_gba` makes, and CompiloApe is its default
+filling. `chaincompiler agent seat <folder>` (`chainaios.slot`) is the install: it refuses a folder that is no made
+agent, writes the launcher and the settings beside the agent, and records the binding — which agent an instance uses,
+and where — in `chaincompiler-agents.json`, in the project's folder or the user's configuration folder.
+`chaincompiler agent call "<task>"` finds the binding from the project it is called in, hands the bound agent the
+task through its launcher with the caller's environment left out, and returns what it made.
 An agent working in this repository gets the orientation skill `.claude/skills/chaincompiler` and the
 `bandit-chain-system` skill.
+
+## §21 Its versions
+
+A version is released whole, by the release flow, and holds everything its line below names.
+
+- **0.4.0 — the code brought to this design.** Everything the sections above state that the program does not yet do,
+  in one version: the base skill package opened first by every maker, the plugin installing it and carrying no copy
+  (§0); the detector that teaches SkillTree an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax,
+  and SkillTree 0.5.0 required by every package (§10); the chapter rung gone from this folder, with every mention of a
+  tome or a volume (§13); the self-interpreter as two tools, the plugin registering the navigator alone, the navigator's
+  record of every AIOS a person has made, and the stamper stamping an instance that carries ChainCompiler itself, finds
+  its tree from where it sits and registers with its parent (§14 · §16); the exchange, the reports queue and the
+  marketplace's code in a package of ChainCompiler's own, their known faults fixed, the registry taking the five kinds
+  an instance makes, and an instance publishing what it makes to its own marketplace (§15); the agent slot — the
+  binding, the launcher, the call and the install wizard — general for any agent `make_gba` makes (§20). `BACKLOG.md`
+  P11 and P4 hold its tasks.
+- **after 0.4.0** — each defect and each unbuilt part the sections above mark that 0.4.0 does not name (`BACKLOG.md`),
+  staged when 0.4.0 is released.
+

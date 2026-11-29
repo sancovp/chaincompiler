@@ -10,7 +10,7 @@ The `chaincompiler` console command lives here (entry `chainaios.cli:main`), so 
 """
 from __future__ import annotations
 
-__version__ = "0.3.6"
+__version__ = "0.4.0"
 
 from .construct import construct_language, LanguageBundle
 from .bandit import (
@@ -19,6 +19,8 @@ from .bandit import (
 from .gba import GBA, make_gba, construct_into, search, load_gba, check_gba, default_rule_blocks
 from .hba import HBA, make_hba
 from .cog import COG, make_cog, load_cog, PATTERNS, SEATS
+from .record import list_aioses, record_aios
+from .slot import Refused, call as call_agent, seat as seat_agent
 
 __all__ = [
     "construct_language", "LanguageBundle",
@@ -26,5 +28,6 @@ __all__ = [
     "GBA", "make_gba", "construct_into", "search", "load_gba", "check_gba", "default_rule_blocks",
     "HBA", "make_hba",
     "COG", "make_cog", "load_cog", "PATTERNS", "SEATS",
+    "list_aioses", "record_aios", "seat_agent", "call_agent", "Refused",
     "__version__",
 ]

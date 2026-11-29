@@ -1,5 +1,5 @@
-<svg viewBox="0 0 2812 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
-<rect x="0" y="0" width="2812" height="436" rx="14" fill="#ffffff"/>
+<svg viewBox="0 0 3062 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<rect x="0" y="0" width="3062" height="436" rx="14" fill="#ffffff"/>
 <text x="40" y="44" font-size="22" font-weight="800" fill="#15151a">ChainCompiler — roadmap</text>
 <text x="40" y="68" font-size="13" fill="#5e5e66">A compiler-compiler for cognition.  ·  updated 2026-06-16</text>
 <rect x="40" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
@@ -58,26 +58,34 @@
 <rect x="1168" y="112" width="88" height="20" rx="10" fill="#3b6fd4"/>
 <text x="1212" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">▸ in progress</text>
 <text x="1056" y="154" font-size="16" font-weight="800" fill="#15151a">Marketplace</text>
-<text x="1056" y="176" font-size="11.5" fill="#5e5e66">Programmatic publish; opt-in</text>
-<text x="1056" y="192" font-size="11.5" fill="#5e5e66">public; notify + grow.</text>
-<text x="1056" y="218" font-size="11" fill="#15151a">•  Registry + publish/search ✓ (loca…</text>
-<text x="1056" y="238" font-size="11" fill="#15151a">•  Opt-in public + notify hook ✓</text>
-<text x="1056" y="258" font-size="11" fill="#15151a">•  Hosted endpoint (aspirational)</text>
-<text x="1056" y="278" font-size="11" fill="#15151a">•  Cross-user discovery (aspirationa…</text>
+<text x="1056" y="176" font-size="11.5" fill="#5e5e66">ChainCompiler's own</text>
+<text x="1056" y="192" font-size="11.5" fill="#5e5e66">marketplace: it lists what an</text>
+<text x="1056" y="208" font-size="11.5" fill="#5e5e66">instance makes and holds, and</text>
+<text x="1056" y="224" font-size="11.5" fill="#5e5e66">an instance publishes to it by</text>
+<text x="1056" y="240" font-size="11.5" fill="#5e5e66">itself.</text>
+<text x="1056" y="266" font-size="11" fill="#15151a">•  Registry + publish/search ✓ (loca…</text>
+<text x="1056" y="286" font-size="11" fill="#15151a">•  Opt-in public + notify hook ✓</text>
+<text x="1056" y="306" font-size="11" fill="#15151a">•  The registry lists an AIOS, a ski…</text>
+<text x="1056" y="326" font-size="11" fill="#15151a">•  The marketplace's code lives in a…</text>
+<text x="1056" y="346" font-size="11" fill="#15151a">•  An instance publishes what it mak…</text>
+<text x="1056" y="366" font-size="11" fill="#15151a">•  Hosted endpoint (aspirational)</text>
+<text x="1056" y="386" font-size="11" fill="#15151a">•  Cross-user discovery (aspirationa…</text>
 <path d="M1270 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
 <rect x="1290" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="1306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P5</text>
 <rect x="1418" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
 <text x="1462" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
 <text x="1306" y="154" font-size="16" font-weight="800" fill="#15151a">Federation</text>
-<text x="1306" y="176" font-size="11.5" fill="#5e5e66">Each emitted MCP becomes a</text>
-<text x="1306" y="192" font-size="11.5" fill="#5e5e66">repo; marketplaces federate.</text>
-<text x="1306" y="208" font-size="11.5" fill="#5e5e66">Plan: FEDERATION.md.</text>
-<text x="1306" y="234" font-size="11" fill="#15151a">•  Repo scaffolder (MCP → node repo)…</text>
-<text x="1306" y="254" font-size="11" fill="#15151a">•  Marketplace IS a git repo (regist…</text>
-<text x="1306" y="274" font-size="11" fill="#15151a">•  Contribution gate: validate + que…</text>
-<text x="1306" y="294" font-size="11" fill="#15151a">•  Untrusted-by-default; sandboxed C…</text>
-<text x="1306" y="314" font-size="11" fill="#15151a">•  Child marketplaces federate under…</text>
+<text x="1306" y="176" font-size="11.5" fill="#5e5e66">A stamped instance's registry</text>
+<text x="1306" y="192" font-size="11.5" fill="#5e5e66">joins under its parent's, so</text>
+<text x="1306" y="208" font-size="11.5" fill="#5e5e66">the registries of replicated</text>
+<text x="1306" y="224" font-size="11.5" fill="#5e5e66">instances form a tree. Plan:</text>
+<text x="1306" y="240" font-size="11.5" fill="#5e5e66">FEDERATION.md.</text>
+<text x="1306" y="266" font-size="11" fill="#15151a">•  Repo scaffolder (MCP → node repo)…</text>
+<text x="1306" y="286" font-size="11" fill="#15151a">•  Marketplace IS a git repo (regist…</text>
+<text x="1306" y="306" font-size="11" fill="#15151a">•  Contribution gate: validate + que…</text>
+<text x="1306" y="326" font-size="11" fill="#15151a">•  Untrusted-by-default; sandboxed C…</text>
+<text x="1306" y="346" font-size="11" fill="#15151a">•  Child marketplaces federate under…</text>
 <path d="M1520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
 <rect x="1540" y="96" width="232" height="300" rx="11" fill="#eef4ff" stroke="#3b6fd4" stroke-width="1.6"/>
 <text x="1556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#3b6fd4">P6</text>
@@ -125,28 +133,21 @@
 <text x="2056" y="398" font-size="11" fill="#15151a">•  Dense Q1-Q3 measured: emoji-direc…</text>
 <text x="2056" y="418" font-size="11" fill="#15151a">•  Dense Q4 on a real corpus + arXiv…</text>
 <path d="M2270 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
-<rect x="2290" y="96" width="232" height="300" rx="11" fill="#eef4ff" stroke="#3b6fd4" stroke-width="1.6"/>
-<text x="2306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#3b6fd4">P9</text>
-<rect x="2418" y="112" width="88" height="20" rx="10" fill="#3b6fd4"/>
-<text x="2462" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">▸ in progress</text>
-<text x="2306" y="154" font-size="16" font-weight="800" fill="#15151a">Tome (framework → volume → tome)</text>
-<text x="2306" y="176" font-size="11.5" fill="#5e5e66">The chapter rung:</text>
-<text x="2306" y="192" font-size="11.5" fill="#5e5e66">skill2framework as a skillchain</text>
-<text x="2306" y="208" font-size="11.5" fill="#5e5e66">(2 blog stages + deterministic</text>
-<text x="2306" y="224" font-size="11.5" fill="#5e5e66">chapter/plugin ops) whose</text>
-<text x="2306" y="240" font-size="11.5" fill="#5e5e66">terminal stage folds the</text>
-<text x="2306" y="256" font-size="11.5" fill="#5e5e66">framework into the author's</text>
-<text x="2306" y="272" font-size="11.5" fill="#5e5e66">SkillTome via skilltree's bind</text>
-<text x="2306" y="288" font-size="11.5" fill="#5e5e66">op (agent-skilltree ≥0.3.0).</text>
-<text x="2306" y="304" font-size="11.5" fill="#5e5e66">SkillVolume = the per-AIOS</text>
-<text x="2306" y="320" font-size="11.5" fill="#5e5e66">pattern book (was</text>
-<text x="2306" y="336" font-size="11.5" fill="#5e5e66">{aios}-nomicon); SkillTome =</text>
-<text x="2306" y="352" font-size="11.5" fill="#5e5e66">the author's overall corpus.</text>
-<text x="2306" y="378" font-size="11" fill="#15151a">•  packages/skill2framework: Journey…</text>
-<text x="2306" y="398" font-size="11" fill="#15151a">•  skills/skill2framework/*: the 6 s…</text>
-<text x="2306" y="418" font-size="11" fill="#15151a">•  chains/skill2framework.chain + th…</text>
-<text x="2306" y="438" font-size="11" fill="#15151a">•  Deterministic spine E2E: blog → c…</text>
-<text x="2306" y="458" font-size="11" fill="#15151a">•  First real chapter through the fu…</text>
+<rect x="2290" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="2306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P9</text>
+<rect x="2418" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="2462" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
+<text x="2306" y="154" font-size="16" font-weight="800" fill="#15151a">The chapter rung (SkillTome's)</text>
+<text x="2306" y="176" font-size="11.5" fill="#5e5e66">A layer knows itself and what</text>
+<text x="2306" y="192" font-size="11.5" fill="#5e5e66">is beneath it, never what is</text>
+<text x="2306" y="208" font-size="11.5" fill="#5e5e66">above: a chapter is</text>
+<text x="2306" y="224" font-size="11.5" fill="#5e5e66">SkillTome's. The chapter rung's</text>
+<text x="2306" y="240" font-size="11.5" fill="#5e5e66">package, chain and skills were</text>
+<text x="2306" y="256" font-size="11.5" fill="#5e5e66">built here and left this folder</text>
+<text x="2306" y="272" font-size="11.5" fill="#5e5e66">in v0.4.0; SkillTome takes them</text>
+<text x="2306" y="288" font-size="11.5" fill="#5e5e66">from this repository's history.</text>
+<text x="2306" y="314" font-size="11" fill="#15151a">•  The chapter rung's package, its c…</text>
+<text x="2306" y="334" font-size="11" fill="#15151a">•  The package, the chain and the sk…</text>
 <path d="M2520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
 <rect x="2540" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="2556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P10</text>
@@ -167,5 +168,29 @@
 <text x="2556" y="386" font-size="11" fill="#15151a">•  a release's own checks in one com…</text>
 <text x="2556" y="406" font-size="11" fill="#15151a">•  the install from PyPI waits until…</text>
 <text x="2556" y="426" font-size="11" fill="#15151a">•  a release published only by the a…</text>
+<path d="M2770 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="2790" y="96" width="232" height="300" rx="11" fill="#eef4ff" stroke="#3b6fd4" stroke-width="1.6"/>
+<text x="2806" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#3b6fd4">P11</text>
+<rect x="2918" y="112" width="88" height="20" rx="10" fill="#3b6fd4"/>
+<text x="2962" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">▸ in progress</text>
+<text x="2806" y="154" font-size="16" font-weight="800" fill="#15151a">Replication</text>
+<text x="2806" y="176" font-size="11.5" fill="#5e5e66">What ChainCompiler is for: it</text>
+<text x="2806" y="192" font-size="11.5" fill="#5e5e66">specializes itself and puts out</text>
+<text x="2806" y="208" font-size="11.5" fill="#5e5e66">an instance of itself — its</text>
+<text x="2806" y="224" font-size="11.5" fill="#5e5e66">library, its build tool and its</text>
+<text x="2806" y="240" font-size="11.5" fill="#5e5e66">agent, with a registry of what</text>
+<text x="2806" y="256" font-size="11.5" fill="#5e5e66">that instance holds — which</text>
+<text x="2806" y="272" font-size="11.5" fill="#5e5e66">another person fills and runs</text>
+<text x="2806" y="288" font-size="11.5" fill="#5e5e66">as their own.</text>
+<text x="2806" y="314" font-size="11" fill="#15151a">•  Repo scaffolder: a tree, a regist…</text>
+<text x="2806" y="334" font-size="11" fill="#15151a">•  ChainCompiler's detector for Skil…</text>
+<text x="2806" y="354" font-size="11" fill="#15151a">•  The stamped instance carries Chai…</text>
+<text x="2806" y="374" font-size="11" fill="#15151a">•  A stamped instance finds its tree…</text>
+<text x="2806" y="394" font-size="11" fill="#15151a">•  A stamped instance is registered …</text>
+<text x="2806" y="414" font-size="11" fill="#15151a">•  The self-interpreter split: its b…</text>
+<text x="2806" y="434" font-size="11" fill="#15151a">•  The agent slot: the binding, the …</text>
+<text x="2806" y="454" font-size="11" fill="#15151a">•  The navigator: a record of every …</text>
+<text x="2806" y="474" font-size="11" fill="#15151a">•  Every maker opens the base skill …</text>
+<text x="2806" y="494" font-size="11" fill="#15151a">•  The plugin installs the base skil…</text>
 <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c4c4bf"/></marker></defs>
 </svg>

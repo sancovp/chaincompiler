@@ -119,7 +119,7 @@ def render_board(data: dict) -> str:
         "A roadmap phase. Phases: PLANNED (`roadmap.json` names it) → IN PROGRESS (work on it has started) → DONE (it",
         "shipped).",
         "",
-        "| phase | PLANNED | IN PROGRESS | DONE |",
+        "| part of the roadmap | PLANNED | IN PROGRESS | DONE |",
         "|---|:-:|:-:|:-:|",
     ]
     for ph in data["phases"]:

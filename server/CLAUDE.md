@@ -1,6 +1,6 @@
 # server/ — the plugin's tool-server launcher
 
-What the plugin's `.mcp.json` runs to start the self-interpreter (`DESIGN.md` §16):
+What the plugin's `.mcp.json` runs to start the navigator, the self-interpreter's `si-server` (`DESIGN.md` §14 · §16):
 
 | file | what it is |
 |---|---|

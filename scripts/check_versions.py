@@ -42,7 +42,7 @@ sys.path.insert(0, str(HERE))
 from update_site import parse_changelog  # noqa: E402
 from uvline import server_launch  # noqa: E402
 
-LOWER = {"agent-prompt-engineering": "0.2.0", "agent-skilltree": "0.4.0"}
+LOWER = {"agent-prompt-engineering": "0.2.0", "agent-skilltree": "0.5.0"}
 LICENSE = "MIT"         # the repository's LICENSE, as every package's metadata states it
 SETUPTOOLS = 77         # the first setuptools that reads `license = "MIT"` (an SPDX expression)
 

@@ -58,10 +58,13 @@
       "id": "P4",
       "title": "Marketplace",
       "status": "in_progress",
-      "blurb": "Programmatic publish; opt-in public; notify + grow.",
+      "blurb": "ChainCompiler's own marketplace: it lists what an instance makes and holds, and an instance publishes to it by itself.",
       "items": [
         "Registry + publish/search ✓ (local)",
         "Opt-in public + notify hook ✓",
+        "The registry lists an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax, beside a skill, a tree, an exchange, a tool server and a child registry ✓",
+        "The marketplace's code lives in a ChainCompiler package of its own, chaincompiler-market ✓",
+        "An instance publishes what it makes by itself ✓",
         "Hosted endpoint (aspirational)",
         "Cross-user discovery (aspirational)"
       ]
@@ -70,7 +73,7 @@
       "id": "P5",
       "title": "Federation",
       "status": "done",
-      "blurb": "Each emitted MCP becomes a repo; marketplaces federate. Plan: FEDERATION.md.",
+      "blurb": "A stamped instance's registry joins under its parent's, so the registries of replicated instances form a tree. Plan: FEDERATION.md.",
       "items": [
         "Repo scaffolder (MCP → node repo) ✓",
         "Marketplace IS a git repo (registry.json) ✓",
@@ -121,15 +124,12 @@
     },
     {
       "id": "P9",
-      "title": "Tome (framework → volume → tome)",
-      "status": "in_progress",
-      "blurb": "The chapter rung: skill2framework as a skillchain (2 blog stages + deterministic chapter/plugin ops) whose terminal stage folds the framework into the author's SkillTome via skilltree's bind op (agent-skilltree ≥0.3.0). SkillVolume = the per-AIOS pattern book (was {aios}-nomicon); SkillTome = the author's overall corpus.",
+      "title": "The chapter rung (SkillTome's)",
+      "status": "done",
+      "blurb": "A layer knows itself and what is beneath it, never what is above: a chapter is SkillTome's. The chapter rung's package, chain and skills were built here and left this folder in v0.4.0; SkillTome takes them from this repository's history.",
       "items": [
-        "packages/skill2framework: JourneyCore + render_blog1, assemble_chapter, package_plugin, fold_into_tome (delegates to skilltree.tome.fold) ✓",
-        "skills/skill2framework/*: the 6 stage prompt-skills (DIY port of the proven doc-mirror set) ✓",
-        "chains/skill2framework.chain + the compiled rollup skill ✓",
-        "Deterministic spine E2E: blog → chapter → plugin → fold → skilltree validate green ✓",
-        "First real chapter through the full chain: dogfood on the skilltree unit PASS 2026-07-10 (scratch, all 6 stages, tome validate green) ✓ — publishable chapters = v1"
+        "The chapter rung's package, its chain and its six stage skills ✓ (built here, through v0.3.6)",
+        "The package, the chain and the skills removed from this folder ✓ (v0.4.0)"
       ]
     },
     {
@@ -147,6 +147,24 @@
         "a release's own checks in one command before its PR, and PyPI's state read from each version's JSON and the simple index (done, v0.3.3)",
         "the install from PyPI waits until no cache can still serve pip or uv a copy from before the upload (done, v0.3.4)",
         "a release published only by the absorber, its publish commit tagged v<version>, and listed in the sancrev-marketplace catalog (done, v0.3.5)"
+      ]
+    },
+    {
+      "id": "P11",
+      "title": "Replication",
+      "status": "in_progress",
+      "blurb": "What ChainCompiler is for: it specializes itself and puts out an instance of itself — its library, its build tool and its agent, with a registry of what that instance holds — which another person fills and runs as their own.",
+      "items": [
+        "Repo scaffolder: a tree, a registry naming its parent and a served tree ✓",
+        "ChainCompiler's detector for SkillTree: how an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax are each recognized in a folder, with its row and its check ✓",
+        "The stamped instance carries ChainCompiler itself: the library, the build tool, the agent's binding, its launcher and its call ✓",
+        "A stamped instance finds its tree from where its folder sits, and fails with an error when it cannot ✓",
+        "A stamped instance is registered with its parent ✓",
+        "The self-interpreter split: its building half the maker agent's own tool, its moving half the navigator at the user's own agent ✓",
+        "The agent slot: the binding, the launcher, the call and the install wizard general for any agent make_gba makes, CompiloApe its default filling ✓",
+        "The navigator: a record of every AIOS a person has made, and the four moving tools over it ✓",
+        "Every maker opens the base skill package's understanding first, then ChainCompiler's own context, then makes ✓",
+        "The plugin installs the base skill package as a dependency (waits on the base skill package being published)"
       ]
     }
   ]

@@ -20,6 +20,7 @@ def make_env(extra: dict[str, Any] | None = None) -> dict[str, Any]:
     import chaincompiler
     import chainaios
     import corcc
+    import ccmarket
     import sccc
     import skilltree
 
@@ -36,7 +37,7 @@ def make_env(extra: dict[str, Any] | None = None) -> dict[str, Any]:
         # organize
         "SkillTree": skilltree.SkillTree, "TreeNode": skilltree.TreeNode,
         "materialize": skilltree.materialize, "validate_tree": skilltree.validate,
-        "build_exchange": skilltree.build_exchange, "load_exchange": skilltree.load_exchange,
+        "build_exchange": ccmarket.build_exchange, "load_exchange": ccmarket.load_exchange,
         # execute / search / emit
         "walk": runtime.walk, "reachable": runtime.reachable, "read_skill": runtime.read_skill,
         "tree_to_mcp": tree_to_mcp,

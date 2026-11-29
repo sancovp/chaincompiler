@@ -1,0 +1,50 @@
+"""record.py — the record of every AIOS made on this machine (DESIGN.md §14).
+
+The navigator works over it, so a caller never has to know a tree's folder beforehand. `make_gba` writes an entry
+when it makes an agent; an entry whose folder is gone is left out of what a read returns. The record is one
+JSON file in the user's Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else the home's `.claude`), or wherever
+`CHAINCOMPILER_AIOS_RECORD` names; inside a test run it is a scratch file.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+
+def record_path() -> Path:
+    named = os.environ.get("CHAINCOMPILER_AIOS_RECORD")
+    if named:
+        return Path(named)
+    if "PYTEST_CURRENT_TEST" in os.environ:        # a test run never writes the user's own record
+        import tempfile
+        return Path(tempfile.gettempdir()) / f"chaincompiler-aioses-test-{os.getppid()}.json"
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "chaincompiler-aioses.json"
+
+
+def _load(path: Path) -> list[dict]:
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [r for r in rows if isinstance(r, dict) and r.get("root")]
+
+
+def record_aios(root: str | Path, *, domain: str, name: str | None = None, path: Path | None = None) -> dict:
+    """Add (or update, by folder) the entry of one AIOS. Returns the entry."""
+    path = path or record_path()
+    root = Path(root).resolve()
+    entry = {"name": name or root.name, "domain": domain, "root": str(root)}
+    rows = [r for r in _load(path) if r["root"] != entry["root"]] + [entry]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sorted(rows, key=lambda r: r["name"]), indent=2) + "\n", encoding="utf-8")
+    return entry
+
+
+def list_aioses(query: str | None = None, *, path: Path | None = None) -> list[dict]:
+    """The AIOSes the record holds whose folder still carries its manifest, by name; `query` filters."""
+    rows = [r for r in _load(path or record_path()) if (Path(r["root"]) / "gba.json").is_file()]
+    if query:
+        q = query.lower()
+        rows = [r for r in rows if q in r["name"].lower() or q in str(r.get("domain", "")).lower()]
+    return sorted(rows, key=lambda r: r["name"])

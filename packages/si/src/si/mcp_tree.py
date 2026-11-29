@@ -12,9 +12,14 @@ from . import runtime
 
 
 def build_tree_server(root_dir: str | Path, root_name: str, *, name: str | None = None):
-    """A FastMCP server exposing the tree's skills. (Run with .run() for stdio.)"""
+    """A FastMCP server exposing the tree's skills. (Run with .run() for stdio.) Fails with an error naming the
+    folder when no tree's root is there, so a moved copy never serves an empty tree in silence."""
     from fastmcp import FastMCP
 
+    root_md = runtime._skill_md(Path(root_dir), root_name)
+    if not root_md.is_file():
+        raise FileNotFoundError(f"no skill tree here: {root_md} is missing — this launcher serves the tree in the "
+                                f"folder it sits in")
     root_dir = str(root_dir)
     server = FastMCP(name or f"skilltree:{root_name}")
 
@@ -38,7 +43,8 @@ def build_tree_server(root_dir: str | Path, root_name: str, *, name: str | None 
 
 
 _LAUNCHER = '''#!/usr/bin/env python3
-"""Auto-generated MCP launcher for skill tree {name!r} (root {root!r})."""
+# skill tree {name!r}, root {root!r} — the names sit in this comment as their repr, never inside a string literal
+"""Auto-generated MCP launcher for one skill tree."""
 from si.mcp_tree import build_tree_server
 
 if __name__ == "__main__":
@@ -46,12 +52,30 @@ if __name__ == "__main__":
 '''
 
 
+_LAUNCHER_HERE = '''#!/usr/bin/env python3
+# skill tree {name!r}, root {root!r} — the names sit in this comment as their repr, never inside a string literal
+"""Auto-generated MCP launcher for one skill tree: it serves the tree in the folder it sits in."""
+from pathlib import Path
+
+from si.mcp_tree import build_tree_server
+
+if __name__ == "__main__":
+    build_tree_server(Path(__file__).resolve().parent / {rel!r}, {root!r}, name={name!r}).run()
+'''
+
+
 def tree_to_mcp(root_dir: str | Path, root_name: str, out_path: str | Path,
-                *, name: str | None = None) -> Path:
-    """Write a runnable MCP launcher that serves this tree/master. Returns its path."""
+                *, name: str | None = None, relative: bool = False) -> Path:
+    """Write a runnable MCP launcher that serves this tree/master. Returns its path. With `relative`, the launcher
+    finds the tree from where its own file sits, so the folder holding both can be moved or cloned."""
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(_LAUNCHER.format(root_dir=str(Path(root_dir).resolve()),
-                                    root=root_name, name=name or f"skilltree:{root_name}"),
-                   encoding="utf-8")
+    label = name or f"skilltree:{root_name}"
+    if relative:
+        import os
+        rel = os.path.relpath(Path(root_dir).resolve(), out.resolve().parent)
+        out.write_text(_LAUNCHER_HERE.format(rel=rel, root=root_name, name=label), encoding="utf-8")
+    else:
+        out.write_text(_LAUNCHER.format(root_dir=str(Path(root_dir).resolve()), root=root_name, name=label),
+                       encoding="utf-8")
     return out

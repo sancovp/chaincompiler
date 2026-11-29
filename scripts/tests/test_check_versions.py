@@ -98,8 +98,8 @@ def test_an_extra_sibling_not_pinned_exactly_is_refused(tree):
 
 
 def test_an_outside_dependency_without_its_lower_bound_is_refused(tree):
-    sub(tree / "packages/skill2framework/pyproject.toml", '"agent-skilltree>=0.4.0"', '"agent-skilltree"')
-    refused(tree, "packages/skill2framework/pyproject.toml", "lower bound >=0.4.0")
+    sub(tree / "packages/market/pyproject.toml", '"agent-skilltree>=0.5.0"', '"agent-skilltree"')
+    refused(tree, "packages/market/pyproject.toml", "lower bound >=0.5.0")
 
 
 def test_a_build_file_without_its_readme_is_refused(tree):
@@ -181,7 +181,7 @@ def test_a_uv_line_pinned_to_another_version_is_refused(tree):
 
 def test_a_command_without_its_uvx_line_is_refused(tree):
     p = tree / "skills/report-missed-skill/SKILL.md"
-    p.write_text(re.sub(r"(?m)^\*\*Run `skilltree`\*\*.*\n\n", "", p.read_text(encoding="utf-8")), encoding="utf-8")
+    p.write_text(re.sub(r"(?m)^\*\*Run `ccmarket`\*\*.*\n\n", "", p.read_text(encoding="utf-8")), encoding="utf-8")
     refused(tree, "skills/report-missed-skill/SKILL.md", "states no `uvx --from")
 
 

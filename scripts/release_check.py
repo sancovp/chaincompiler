@@ -29,7 +29,7 @@ installed packages, so only a clean tree with its own packages imported is the t
                changes are printed for the reader
   tee          the tee probe: a headless `claude -p` at a marked seat whose one server is this tip's `server/launch.py`
                behind a wrapper that logs both its streams and the real server's output, whole, and starts the real
-               server after Claude Code's thirty seconds, asked to call `si_interpret` with `1+1` — or, given
+               server after Claude Code's thirty seconds, asked to call `si_read_skill` on a skill in its seat whose body is `2` — or, given
                `--tee-log`, a log that wrapper wrote — read for: a first client message, a `server/discover` that opens
                it refused within one second, `initialize` answered within one second of that first message, `tools/list`
                answered with `server/tools.json`, the `tools/call` written to the real server only after the real
@@ -418,8 +418,8 @@ tools = json.loads((here / "tools.json").read_text(encoding="utf-8"))
 init = json.loads((here / "initialize.json").read_text(encoding="utf-8"))
 sys.exit(launch.Launcher(sys.argv[1:], tools, init, inp=Tee(sys.stdin.buffer, "C->L"), out=TeeOut(sys.stdout.buffer)).run())
 '''
-TEE_TASK = ("Call the tool si_interpret of the self-interpreter server with the source 1+1, then reply with exactly "
-            "what it returned and nothing else.")
+TEE_TASK = ("Call the tool si_read_skill of the self-interpreter server with root_dir {seat} and skill two, then reply "
+            "with exactly what it returned and nothing else.")
 
 
 def read_tee_log(text: str, tools: dict, delay: float | None = None) -> list[str]:
@@ -540,6 +540,8 @@ def part_tee(root: Path, py: str, log: str | None = None) -> list[str]:
             return [f"no clean seat could be made: {buf.getvalue().strip()}"]
         wrapper, logf, cfg = seat / "tee_launch.py", seat / "tee.log", seat / "mcp.json"
         wrapper.write_text(WRAPPER, encoding="utf-8")
+        (seat / "two").mkdir()                       # the skill the probe reads: its body is the answer, `2`
+        (seat / "two" / "SKILL.md").write_text("---\nname: two\ndescription: the probe's skill\n---\n2\n", encoding="utf-8")
         cfg.write_text(json.dumps({"mcpServers": {"self-interpreter": {
             "command": sys.executable, "args": [str(wrapper), "--from", "chaincompiler-si==0", "si-server"],
             "env": {"PROBE_LOG": str(logf), "PROBE_DELAY": str(TEE_DELAY), "PROBE_PY": py,
@@ -547,9 +549,9 @@ def part_tee(root: Path, py: str, log: str | None = None) -> list[str]:
         env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
         found = []
         try:
-            r = run(["claude", "-p", TEE_TASK, "--output-format", "stream-json", "--verbose", "--model", "haiku",
+            r = run(["claude", "-p", TEE_TASK.format(seat=seat), "--output-format", "stream-json", "--verbose", "--model", "haiku",
                      "--strict-mcp-config", "--mcp-config", str(cfg), "--setting-sources", "project,local",
-                     "--allowedTools", "mcp__self-interpreter__si_interpret"], seat, env=env, timeout=600)
+                     "--allowedTools", "mcp__self-interpreter__si_read_skill"], seat, env=env, timeout=600)
             out = r.stdout
         except subprocess.TimeoutExpired as e:
             found.append("the probe's session did not end within 600 s")

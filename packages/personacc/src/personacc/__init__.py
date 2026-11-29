@@ -8,7 +8,7 @@ attention chains) + CORCC (the chains of reasoning). ACCC → CORCC → PersonaC
 """
 from __future__ import annotations
 
-__version__ = "0.3.6"
+__version__ = "0.4.0"
 
 from .notation import Block, PersonaBundle
 from .forge import (

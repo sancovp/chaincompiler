@@ -260,7 +260,7 @@ def tee_log(discover_answered: float = 0.0, init_answered: float = 0.03, server_
             line(0.06, "C->L", {"jsonrpc": "2.0", "method": "notifications/initialized"}),
             line(0.06, "C->L", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
             line(0.07, "L->C", {"jsonrpc": "2.0", "id": 1, "result": tools}),
-            line(3.40, "C->L", {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "si_interpret"}})]
+            line(3.40, "C->L", {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "si_read_skill"}})]
     if server_up is not None:
         rows.append(line(server_up, "S->L", {"jsonrpc": "2.0", "id": rc.OWN_INIT, "result": {"protocolVersion": "x"}}))
     rows += [line(46.88, "L->S", {"jsonrpc": "2.0", "method": "notifications/initialized"}),

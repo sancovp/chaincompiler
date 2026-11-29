@@ -29,9 +29,16 @@ CC_RUN = {"forge-attention-chain": [f"chaincompiler-accc=={RELEASE}"], "forge-co
           "construct-language": [f"chainaios=={RELEASE}"]}
 
 
+# every maker opens the base skill package first, then ChainCompiler's own context, then makes (DESIGN.md §0)
+BASE_FIRST = ("**Open the base first.** Before making anything with this skill, open the `understand-something` skill "
+              "of the base skill package for Claude Code (the plugin `paia-base-kit`), when it is installed, "
+              "and read what the thing you are about to make is; then follow this skill, which makes it with "
+              "ChainCompiler; what it makes is a native skill folder.")
+
+
 def with_run_line(cap: Capability, specs: list[str]) -> Capability:
     """The capability with its uv line stated before its body, so the skill says how a plugin install runs it."""
-    return Capability(cap.name, cap.description, python_line(specs) + "\n\n" + cap.body)
+    return Capability(cap.name, cap.description, BASE_FIRST + "\n\n" + python_line(specs) + "\n\n" + cap.body)
 
 
 # ── the *CC build-function catalog (made of CC/*CC objects: accc / corcc / sccc / chainaios) ──────────
