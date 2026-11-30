@@ -34,10 +34,12 @@ def _load(path: Path) -> list[dict]:
 
 
 def record_aios(root: str | Path, *, domain: str, name: str | None = None, path: Path | None = None) -> dict:
-    """Add (or update, by folder) the entry of one AIOS. Returns the entry."""
+    """Add (or update, by folder) the entry of one AIOS. Returns the entry. An agent is named by its domain — what
+    it was made to be — and by its folder's name only when it has no domain: a folder is where it was put, and an
+    agent made at `<project>/agent` is not named `agent`."""
     path = path or record_path()
     root = Path(root).resolve()
-    entry = {"name": name or root.name, "domain": domain, "root": str(root)}
+    entry = {"name": name or domain or root.name, "domain": domain, "root": str(root)}
     rows = [r for r in _load(path) if r["root"] != entry["root"]] + [entry]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(sorted(rows, key=lambda r: r["name"]), indent=2) + "\n", encoding="utf-8")

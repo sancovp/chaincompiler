@@ -57,10 +57,28 @@ def parse_sequence(sequence: str) -> tuple[list[StepRef], str | None]:
     return steps, (held.group(1).strip() if held else None)
 
 
+class _Packages:
+    """A skills folder read as its packages alone. A roll-up writes its organizing tree into the same folder
+    (`<domain>-tree/`, a `skilltree.json` at its root), and every node of that tree is a copy of a package under the
+    package's own name; a step resolves to the package, never to a node's copy, so every `SKILL.md` under a folder
+    that holds a `skilltree.json` is left out. The folder itself may be a tree's root — then its nodes are its
+    packages."""
+
+    def __init__(self, root: Path):
+        self.root = root
+
+    def exists(self) -> bool:
+        return self.root.exists()
+
+    def rglob(self, pattern: str):
+        trees = [p.parent for p in self.root.rglob("skilltree.json") if p.parent != self.root]
+        return (p for p in sorted(self.root.rglob(pattern)) if not any(t in p.parents for t in trees))
+
+
 def _index(skills_dir: str | None):
     roots = list(sc.SKILL_ROOTS)
     if skills_dir:
-        roots.insert(0, Path(skills_dir))
+        roots.insert(0, _Packages(Path(skills_dir)))
     return sc.index_skills(roots=roots)
 
 

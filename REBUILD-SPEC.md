@@ -284,7 +284,7 @@ gate.
    and the `*CC` depend on the single `packages/rulecatcher` leaf.
 2. **Base PyPI dist-name** — `prompt-engineering` likely taken; dev uses path-install so this only bites at
    publish. Candidate prefixes mirror the ecosystem (`sancovp-…` / `gnosys-…`). Deferred to P4.
-3. **`persona.py` overlap** — `chaincompiler.persona` (glyphsteer DSL) vs skill `persona.py` (block
+3. **`persona.py` overlap** — `chainaios.persona` (glyphsteer DSL) vs skill `persona.py` (block
    composer). Kept separate here; merge only if it turns out trivial.
 4. **skill `cognition.py` is currently *simpler* than the `*CC`** — P3 makes it the **superset**. Its own
    four tests must still pass after the feature-adds (no silent narrowing).

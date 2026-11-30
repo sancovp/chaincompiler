@@ -17,7 +17,7 @@ python3 examples/_all/run_all.py     # → 7 stages, 9 packages
 
 | # | stage | package(s) | what it proves |
 |---|-------|-----------|----------------|
-| 1 | **persona → AIOS** | `chaincompiler.persona` | a glyph-persona program compiles to a legend (5 axes) + a gated chain + a `SKILL.md` |
+| 1 | **persona → AIOS** | `chainaios.persona` | a glyph-persona program compiles to a legend (5 axes) + a gated chain + a `SKILL.md` |
 | 2 | **honeyc** | `honeyc` | a dense-rune chain parses into normalized statements |
 | 3 | **gate** | `rulecatcher` (via `chaincompiler.bridge`) | a learned grammar admits a valid chain (0 violations) and flags a malformed one (≥1) |
 | 4 | **construct** | `accc` · `corcc` · `sccc` | `construct_language` mints the reviewer **AC + CoR + SC** in one call |

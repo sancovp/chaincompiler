@@ -34,7 +34,9 @@ print(is_valid(hero))                     # True
 print(emit(hero, "readable"))             # "# Hero — a recursive individuation circuit" …
 ```
 
-Its specification, cited in its code as `ARCHETYPE-COMPILER.md`, is not yet in the repository.
+Its specification is [`ARCHETYPE-COMPILER.md`](ARCHETYPE-COMPILER.md), beside this file — the code cites it by
+section — and the grade of each of its music correspondences is in
+[`ARCHETYPE-MUSIC-CORRESPONDENCE-MAP.md`](ARCHETYPE-MUSIC-CORRESPONDENCE-MAP.md).
 
 ## Its design
 

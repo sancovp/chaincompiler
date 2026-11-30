@@ -22,6 +22,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("request_id")
     ap.add_argument("--by", required=True, help="ruling actor (human:<who> / model:<id>)")
     ap.add_argument("--reason", default="")
+    ap.add_argument("--db", default=None, help="rule-adopt: the rulecatcher store, when the candidate names ids alone")
+    ap.add_argument("--canonical", default=None,
+                    help="template-promote: the canonical set's folder ($GOLDENREQ_CANONICAL)")
 
     rp = sub.add_parser("reject", help="reject a request (reason = hard negative)")
     rp.add_argument("request_id")
@@ -46,10 +49,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.cmd == "accept":
-            v = accept(args.request_id, args.by, args.reason, queue_path=args.queue)
+            targets = {k: v for k, v in (("db", args.db), ("canonical", args.canonical)) if v}
+            v = accept(args.request_id, args.by, args.reason, queue_path=args.queue, effect_kwargs=targets)
         else:
             v = reject(args.request_id, args.by, args.reason, queue_path=args.queue)
-    except (ValueError, FileNotFoundError, NotImplementedError) as e:
+    except (ValueError, FileNotFoundError, ImportError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     print(json.dumps(v, sort_keys=True, indent=2))

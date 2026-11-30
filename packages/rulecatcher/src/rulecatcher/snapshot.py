@@ -26,6 +26,11 @@ from .models import CandidateRule, RuleEvidence
 
 SNAPSHOT_FORMAT = "rulecatcher-scope-v1"
 
+# the stamp a decision takes when its snapshot carries none (a snapshot built to be the same bytes on every build
+# leaves the stamps out): it sorts before every real stamp, so an undated decision is the oldest, and it is the
+# same on every import, so importing a snapshot twice records each decision once
+UNDATED = "0000-00-00 00:00:00"
+
 
 def export_scope_snapshot(connection: Connection, *, scope: str) -> dict[str, Any]:
     artifacts = fetch_artifacts(connection, scope=scope)
@@ -204,8 +209,25 @@ def import_scope_snapshot(
             actor=None if item.get("actor") is None else str(item["actor"]),
             source=None if item.get("source") is None else str(item["source"]),
             reason=None if item.get("reason") is None else str(item["reason"]),
-            created_at=str(item["created_at"]),
+            created_at=str(item.get("created_at") or UNDATED),
         )
+
+    # A merge keeps, for every rule the snapshot names, the status its latest decision gave it — latest by time
+    # across the target's own decisions and the snapshot's, the later-recorded one on a tie. `upsert_candidate_rule`
+    # leaves a stored rule's status alone (right for a rule learned again), so without this a rule adopted in the
+    # snapshot and pending in the target stays pending under a history that says it was adopted. A rule nothing ever
+    # decided keeps the status it has.
+    for rule_id in set(rule_key_to_id.values()):
+        latest = connection.execute(
+            "SELECT new_status FROM rule_decisions WHERE rule_id = ? AND scope = ? "
+            "ORDER BY created_at DESC, id DESC LIMIT 1",
+            (rule_id, target_scope),
+        ).fetchone()
+        if latest is not None:
+            connection.execute(
+                "UPDATE candidate_rules SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status != ?",
+                (str(latest["new_status"]), rule_id, str(latest["new_status"])),
+            )
 
     return {
         "source_scope": snapshot_scope,

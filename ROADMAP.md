@@ -57,16 +57,18 @@ marketplaces federate under a parent** ✓. *Aspirational tail:* reputation / ho
 
 Organize → observe → improve the global skill namespace; one shared human/agent interface.
 **Coordinate addressing over `~/.claude/skills` ✓**, **`report-missed-skill` + the reports store ✓**,
-and the **FTS5/BM25 + coord-scoped search arm ✓**. *Next:* usage-tracking analytics (a hook), a
-frontend (tree + analytics + problem-marking, launched from the root skill), and the improve loop
-(reports → agent → skill-improver / create).
+the **FTS5/BM25 + coord-scoped search arm ✓**, the **usage hook and `ccmarket usage` ✓**, the **dashboard
+(`ccmarket dashboard`) ✓**, the **metadata gate (`ccmarket check-metadata`) ✓** and the **improve loop — the
+`skill-improver` agent working the report queue ✓**. *Open, the author's call:* the live watch on the user's own
+skills folder, and treeing that library.
 
 ## P7 — Plugin &nbsp;`▸ in progress`
 
 Bundle the whole thing as **ONE installable Claude Code plugin**. Done: `.claude-plugin/plugin.json` +
 `.claude-plugin/marketplace.json`, the capability skills under `skills/`, and the SI MCP in `.mcp.json` (the plugin's
 launcher `server/launch.py`, which answers Claude Code at once and starts `si-server` from
-`chaincompiler-si==<release>` behind it). Pending: slash `commands/` + `agents/`. Installing and verifying it from its marketplace is
+`chaincompiler-si==<release>` behind it), two slash commands, the `skill-improver` agent and the usage hook. Pending:
+an icon for its listing. Installing and verifying it from its marketplace is
 P10.
 
 ## P8 — GlyphSteer (research) &nbsp;`▸ in progress`

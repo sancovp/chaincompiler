@@ -172,19 +172,56 @@ def _refuse_missing_sources(gba: GBA, tree_dict: dict) -> None:
             f"A GBA rebuilds only together with its sibling `.{gba.root.name}.src/` folder.")
 
 
+def _materialize_in_place(tree: SkillTree, root: Path) -> None:
+    """Materialize `tree` as the contents of `root` while `root` and every folder the new tree still has stay the
+    folders they were. `materialize` deletes the folder it writes and makes a new one, and a shell standing in a
+    deleted folder has no working directory — at the root or in a branch an agent read into; so the tree is written
+    into a sibling folder and merged in: a folder both hold is kept and merged, a file is replaced, and what the
+    new tree no longer has is removed last, once everything new is in place. `root`'s `kb/` is never touched."""
+    build = root.parent / f".{root.name}.build"
+    if build.exists():
+        shutil.rmtree(build)
+    materialize(tree, build, coords=True)
+    root.mkdir(parents=True, exist_ok=True)
+    _merge_folder(build, root, keep=("kb",))
+    shutil.rmtree(build)
+
+
+def _is_folder(path: Path) -> bool:
+    return path.is_dir() and not path.is_symlink()
+
+
+def _remove(path: Path) -> None:
+    shutil.rmtree(path) if _is_folder(path) else path.unlink()
+
+
+def _merge_folder(src: Path, dst: Path, keep: tuple[str, ...] = ()) -> None:
+    """Make `dst` hold what `src` holds, moving `src`'s entries in: a folder in both is merged, anything else is
+    replaced, and an entry only `dst` has is removed after the new ones are in — but for the names in `keep`."""
+    names = set()
+    for new in sorted(src.iterdir()):
+        names.add(new.name)
+        old = dst / new.name
+        if _is_folder(new) and _is_folder(old):
+            _merge_folder(new, old)
+            continue
+        if old.exists() or old.is_symlink():
+            _remove(old)
+        shutil.move(str(new), str(old))
+    for old in list(dst.iterdir()):
+        if old.name not in names and old.name not in keep:
+            _remove(old)
+
+
 def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
-    """The ONE path for any tree change. `materialize` does `rmtree(root)`, so we preserve the
-    sidecars (kb, persona, manifest, the bandit-chain-system skill) across it, then re-index.
+    """The ONE path for any tree change. The folder's contents are written anew while the folder itself and its
+    `kb/` stay in place; the seat definitions under `.claude/agents` are carried across, and the role, the rules,
+    the manifest and the bandit-chain-system skill are written again, then the index.
     Refuses a tree whose sources are missing: materialize would write a stub in place of each
     missing body, silently. Returns (violations, indexed_skills, lords)."""
     _refuse_missing_sources(gba, tree_dict)
-    # 1. preserve sidecars that live UNDER root (kb reward-record + .claude/agents seat defs)
-    #    across the rmtree. (CLAUDE.md / .claude/rules are regenerated below from the profile.)
-    kb_bak = gba.root.parent / f".{gba.root.name}.kbbak"
-    if gba.kb.exists():
-        if kb_bak.exists():
-            shutil.rmtree(kb_bak)
-        shutil.copytree(gba.kb, kb_bak)
+    # 1. carry the seat definitions (.claude/agents) across the rewrite; kb/ is never touched.
+    #    (CLAUDE.md / .claude/rules are regenerated below from the profile.)
     agents_bak = gba.root.parent / f".{gba.root.name}.agentsbak"
     agents_dir = gba.root / ".claude" / "agents"
     if agents_dir.exists():
@@ -195,11 +232,11 @@ def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
     registry = gba.root / "registry.json"
     old_registry = registry.read_text(encoding="utf-8") if registry.is_file() else None
 
-    # 2. materialize the live tree into the AIOS root (nukes + rewrites root).
+    # 2. materialize the live tree as the AIOS root's contents, the root folder kept in place.
     #    coords=True ADDRESSES every node (root 0, children 0.1/0.2, …): the coord is baked into the
     #    name/desc, so the index carries it and search can be SCOPED to a subtree — "where you are
     #    determines what you see exposed" (DESIGN.md §10, the coordinates).
-    materialize(SkillTree(_node_from(tree_dict)), gba.root, coords=True)
+    _materialize_in_place(SkillTree(_node_from(tree_dict)), gba.root)
     viol = validate(gba.root)
     if agents_bak.exists():                                   # restore seat subagent defs (HBA)
         shutil.copytree(agents_bak, gba.root / ".claude" / "agents", dirs_exist_ok=True)
@@ -215,11 +252,8 @@ def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
     gba.rules_dir.mkdir(parents=True, exist_ok=True)                        # equipment: the rule blocks
     for fname, body in rules.items():
         (gba.rules_dir / fname).write_text(body)
-    if kb_bak.exists():
-        shutil.copytree(kb_bak, gba.kb, dirs_exist_ok=True)
-        shutil.rmtree(kb_bak)
-    else:
-        gba.kb.mkdir(exist_ok=True)
+    if not gba.kb.exists():
+        gba.kb.mkdir()
         (gba.kb / "README.md").write_text(
             f"# {gba.domain} KB\n\nReward record. One note per topic, each headed with a grade "
             f"(🏆 ✅ ⚠️ ❌). See ../CLAUDE.md for the loop.\n")
@@ -435,7 +469,7 @@ def named_atoms(domain: str, atoms: list[str], *, taken: tuple[str, ...] = ()) -
 # ── make a GBA (the keystone: a persistent AIOS, not /tmp) ───────────────────
 def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: str = "",
              role_block: str | None = None, rule_blocks: dict | None = None,
-             persona=None) -> GBA:
+             persona=None, seats: list | None = None) -> GBA:
     """Emit a persistent GBA AIOS dir: CLAUDE.md + live SkillTree + persisted index + KB.
     `role_block` / `rule_blocks` override the defaults (e.g. an HBA) and persist as a `_profile`
     in the manifest, so they survive every re-materialize (construct doesn't clobber identity).
@@ -443,7 +477,13 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
     instead of the generic domain bandit (the melt-gauge seam, chainaios cc3af4e); when given
     without an explicit `role_block`, the CLAUDE.md role is derived from that persona's moves.
     `atoms` is the agent's attention chains: a list, each `<name>=<chain>` to name it or a chain alone
-    (`named_atoms`), or a dict `name -> chain`."""
+    (`named_atoms`), or a dict `name -> chain`.
+    `seats` is every further chain of reasoning the agent holds beside `persona` (a persona bundle with several
+    CoRs): each is seated as a branch of its own — a lord with its own `CLAUDE.md`, its CoR and one attention
+    chain, its own moves in order — so reading into that branch is becoming that persona (`seat_persona`). A seat
+    that cannot be seated is refused here, before anything is written."""
+    for seat in seats or []:
+        seat_chain(seat)
     if isinstance(atoms, list):
         atoms = named_atoms(domain, atoms, taken=(
             slugify(domain), slugify(f"{domain}-loop"), slugify((persona or domain_bandit(domain)).name)))
@@ -477,7 +517,11 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
     gba.report.update({"violations": viol, "indexed_skills": n, "lords": lords,
                        "persistent": True, "root": str(root)})
     gba.closed = sysd.closed and viol == 0
-    try:                                        # the navigator's record of every AIOS made here; an agent is made
+    seated = [seat_persona(gba, p) for p in (seats or [])]
+    if seated:
+        gba.report["seats"] = [p.name for p in seats]
+        gba.closed = gba.closed and all(s.closed for s in seated)
+    try:                                       # the navigator's record of every AIOS made here; an agent is made
         record_aios(root, domain=domain)        # whether or not its row could be written, and the report says which
         gba.report["recorded"] = True
     except OSError as exc:
@@ -509,6 +553,25 @@ def construct_into(gba: GBA, name: str, atoms: list[str], *, blurb: str = "", pe
     _, n, lords = _apply_tree(gba, tree_dict)
     gba.report.update({"indexed_skills": n, "lords": lords})
     return sysd
+
+
+def seat_persona(gba: GBA, persona):
+    """Seat one more chain of reasoning in a live GBA, as a branch of its own: the persona's CoR, and under it one
+    attention chain that is the persona's own moves in order, the last one held — the inner template its spoken
+    chain performs. The branch is a lord (`construct_into` with `persona=`), named for the persona. Returns the
+    BanditChainSystem `construct_into` returns."""
+    return construct_into(gba, slugify(persona.name), [seat_chain(persona)], blurb=persona.blurb, persona=persona)
+
+
+def seat_chain(persona) -> str:
+    """The attention chain a seated persona's branch carries: its moves in order, the last one held. Raises
+    `ValueError` for a persona that cannot be seated — fewer than two moves, or a move with no letter or digit in
+    its name — so a maker checks every seat before it writes anything."""
+    labels = ["".join(w[:1].upper() + w[1:] for w in re.findall(r"[A-Za-z0-9]+", m.name)) for m in persona.moves]
+    if len(labels) < 2 or not all(labels):
+        raise ValueError(f"cannot seat the persona {persona.name!r}: it needs two moves or more, each with a name "
+                         f"in letters or digits")
+    return " ⇒ ".join(f"[{label}]" for label in labels[:-1]) + f" ⇒ |{labels[-1]}|"
 
 
 def search(gba: GBA, query: str, *, scope_coord: str | None = None, limit: int = 5,
@@ -555,13 +618,25 @@ def check_gba(root: str | Path) -> dict:
     violations; every `SKILL.md` in the folder is a node of that tree or the `bandit-chain-system` copy, so a skill
     written by hand into it is UNLISTED; and every `SKILL.md` has frontmatter that parses to a `name` and a
     `description`. A folder below it holding its own `gba.json` is another agent — it and its `.<name>.src/` beside it
-    are checked on their own. It does not
-    compare a materialized body with its source. `make_gba` reports `closed` once, at creation; this reads it again."""
+    are checked on their own. Every node's `SKILL.md` is also compared, byte for byte, with what its source
+    materializes to — the manifest's tree written again into a scratch folder — so a body edited by hand inside
+    the tree is EDITED. `make_gba` reports `closed` once, at creation; this reads it again."""
     import re
+    import tempfile
     import yaml
     root = Path(root).resolve()
     manifest = json.loads((root / "gba.json").read_text())
     missing = _missing_sources(_resolved(manifest, root))
+    edited: list[str] = []
+    if not missing:                       # with a source missing there is nothing to compare a body with
+        with tempfile.TemporaryDirectory() as scratch:
+            fresh = Path(scratch) / root.name
+            materialize(SkillTree(_node_from(_resolved(manifest, root))), fresh, coords=True)
+            for made in sorted(fresh.rglob("SKILL.md")):
+                rel = made.relative_to(fresh)
+                held = root / rel
+                if held.is_file() and held.read_bytes() != made.read_bytes():
+                    edited.append(rel.as_posix())
     violations = [str(v) for v in validate(root)]
     tree_file = root / "skilltree.json"
     tree = json.loads(tree_file.read_text()).get("skilltree") if tree_file.is_file() else None
@@ -584,5 +659,6 @@ def check_gba(root: str | Path) -> dict:
             unparsed.append(rel)
     return {"root": str(root), "skills": len(skills), "missing_sources": missing, "violations": violations,
             "tree_matches_manifest": tree_matches, "unlisted_skills": unlisted, "unparsed_frontmatter": unparsed,
+            "edited_bodies": edited,
             "closed": bool(skills) and not missing and not violations and tree_matches and not unlisted
-                      and not unparsed}
+                      and not unparsed and not edited}

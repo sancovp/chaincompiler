@@ -1,4 +1,8 @@
-"""DietC command-line interface."""
+"""DietC command-line interface.
+
+These commands are the tools of the nutrition agent: the agent in `examples/nutrition` (a GBA made by
+ChainCompiler) is the front end a person talks to, and its `compile-day` flow calls these to do the arithmetic and
+the file reading. Each still runs on its own from a shell."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -18,7 +22,9 @@ _modules_opt = click.option("--modules", type=click.Path(exists=True, dir_okay=F
 @click.group()
 @click.version_option(message="dietc %(version)s")
 def main() -> None:
-    """DietC — modular nutrition compiler on HoneyC. Not medical advice."""
+    """DietC — modular nutrition compiler on HoneyC. Not medical advice.
+
+    The nutrition agent (examples/nutrition) is the front end; these commands are its tools."""
 
 
 @main.command()

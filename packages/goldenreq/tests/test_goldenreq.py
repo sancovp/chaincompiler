@@ -144,15 +144,87 @@ def test_pack_grade_bump_via_accept(tmp_path):
 
 
 # ── the honest stubs raise NotImplementedError (no fake integration) ─────────
-def test_rule_adopt_and_template_promote_are_honest_stubs(tmp_path):
+def test_an_effect_that_cannot_reach_its_target_leaves_the_request_pending(tmp_path):
     q = _q(tmp_path)
-    for kind in ("rule-adopt", "template-promote"):
+    for kind, error in (("rule-adopt", ValueError), ("template-promote", FileNotFoundError)):
         rid = goldenreq.file_request(kind, "cand", evidence=[], requested_promotion="adopt",
                                      requester="g", queue_path=q)
-        with pytest.raises(NotImplementedError):
+        with pytest.raises(error):
             goldenreq.accept(rid, "human:alice", queue_path=q)
         # the failed effect left the request PENDING (no half-promotion, no verdict)
         assert any(r["request_id"] == rid for r in goldenreq.list_pending(q))
+
+
+def test_an_accepted_rule_adopt_adopts_the_rule_in_rulecatchers_store(tmp_path):
+    rulecatcher_db = pytest.importorskip("rulecatcher.db")
+    from rulecatcher.models import CandidateRule
+    store = tmp_path / "rc.db"
+    with rulecatcher_db.connect(str(store)) as cx:
+        rule_id = rulecatcher_db.upsert_candidate_rule(cx, CandidateRule(
+            rule_type="next_kind", prefix=("[", "A", "]"), expected_token="OPERATOR", support=3, total=3,
+            confidence=1.0, evidences=(), status="pending", scope="ac:test"))
+    q = _q(tmp_path)
+    rid = goldenreq.file_request("rule-adopt", f"{store}#{rule_id}", evidence=["3 of 3"],
+                                 requested_promotion="adopted", requester="gauge", queue_path=q)
+    v = goldenreq.accept(rid, "human:alice", queue_path=q)
+    assert v["outcome"]["rules"] == [{"id": rule_id, "was": "pending", "now": "adopted"}]
+    with rulecatcher_db.connect(str(store)) as cx:
+        assert cx.execute("SELECT status FROM candidate_rules WHERE id = ?", (rule_id,)).fetchone()["status"] == "adopted"
+        decision = cx.execute("SELECT actor, source, new_status FROM rule_decisions WHERE rule_id = ?",
+                              (rule_id,)).fetchone()
+        assert (decision["actor"], decision["source"], decision["new_status"]) == ("human:alice", "goldenreq", "adopted")
+    # a request naming a rule the store does not hold adopts nothing and stays pending
+    rid2 = goldenreq.file_request("rule-adopt", f"{store}#{rule_id},9999", evidence=[],
+                                  requested_promotion="adopted", requester="gauge", queue_path=q)
+    with pytest.raises(ValueError):
+        goldenreq.accept(rid2, "human:alice", queue_path=q)
+    assert any(r["request_id"] == rid2 for r in goldenreq.list_pending(q))
+
+
+def test_an_accepted_template_promote_copies_the_candidate_into_the_canonical_set(tmp_path):
+    import json
+    candidate = tmp_path / "candidates" / "triage-attention"
+    candidate.mkdir(parents=True)
+    (candidate / "SKILL.md").write_text("---\nname: triage-attention\ndescription: x\n---\n\nbody\n")
+    canonical = tmp_path / "canonical"
+    q = _q(tmp_path)
+    rid = goldenreq.file_request("template-promote", str(candidate), evidence=["kb/a.md"],
+                                 requested_promotion="canonical", requester="gauge", queue_path=q)
+    v = goldenreq.accept(rid, "human:alice", queue_path=q, effect_kwargs={"canonical": str(canonical)})
+    assert (canonical / "triage-attention" / "SKILL.md").read_bytes() == (candidate / "SKILL.md").read_bytes()
+    assert v["outcome"]["canonical"] == str(canonical / "triage-attention")
+    index = json.loads((canonical / "canonical.json").read_text())
+    assert [(r["name"], r["accepted_by"], r["request_id"]) for r in index] == [("triage-attention", "human:alice", rid)]
+    # another candidate under the same name is refused, the canonical one left as it was
+    (candidate / "SKILL.md").write_text("---\nname: triage-attention\ndescription: x\n---\n\nother body\n")
+    rid2 = goldenreq.file_request("template-promote", str(candidate), evidence=[],
+                                  requested_promotion="canonical", requester="gauge", queue_path=q)
+    with pytest.raises(ValueError):
+        goldenreq.accept(rid2, "human:alice", queue_path=q, effect_kwargs={"canonical": str(canonical)})
+    assert "other body" not in (canonical / "triage-attention" / "SKILL.md").read_text()
+    # and with no canonical set named, nothing is promoted
+    with pytest.raises(ValueError):
+        goldenreq.accept(rid2, "human:alice", queue_path=q)
+
+
+def test_the_command_line_hands_the_canonical_set_to_the_effect(tmp_path, monkeypatch):
+    from goldenreq.cli import main
+    candidate = tmp_path / "candidates" / "triage-attention"
+    candidate.mkdir(parents=True)
+    (candidate / "SKILL.md").write_text("---\nname: triage-attention\ndescription: x\n---\n\nbody\n")
+    q = _q(tmp_path)
+
+    def promote(where: list[str]) -> int:
+        rid = goldenreq.file_request("template-promote", str(candidate), evidence=[],
+                                     requested_promotion="canonical", requester="gauge", queue_path=q)
+        return main(["--queue", str(q), "accept", rid, "--by", "human:alice", *where])
+
+    by_flag, by_env = tmp_path / "by-flag", tmp_path / "by-env"
+    assert promote(["--canonical", str(by_flag)]) == 0
+    assert (by_flag / "triage-attention" / "SKILL.md").is_file()
+    monkeypatch.setenv("GOLDENREQ_CANONICAL", str(by_env))
+    assert promote([]) == 0
+    assert (by_env / "triage-attention" / "SKILL.md").is_file()
 
 
 # ── the chainaios bandit.py rule text no longer self-promotes (grep test) ────

@@ -34,6 +34,7 @@ def construct_language(
     skills_dir: str,
     out_dir: str,
     sequence: str | None = None,
+    strict: bool = True,
 ) -> LanguageBundle:
     """Mint a domain's AC + CoR + SC. Returns the three SKILL.md package paths.
 
@@ -42,7 +43,8 @@ def construct_language(
     selector that decides exploit (reuse a chain) vs explore (construct one)."""
     cor_persona = cor_persona or corcc.BANDIT
     ac_name = f"{domain}-attention"
-    accc.forge(ac_name, [ac_chain], db=db)
+    from .bandit import _forge_gated
+    _forge_gated(ac_name, ac_chain, db=db, strict=strict)      # vocabulary pinned, and the chain gated against it
     ac = accc.package(ac_name, ac_chain, out_dir=skills_dir)
 
     persona = corcc.forge_persona(cor_persona, db=db)

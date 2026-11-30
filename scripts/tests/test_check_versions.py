@@ -98,8 +98,8 @@ def test_an_extra_sibling_not_pinned_exactly_is_refused(tree):
 
 
 def test_an_outside_dependency_without_its_lower_bound_is_refused(tree):
-    sub(tree / "packages/market/pyproject.toml", '"agent-skilltree>=0.5.0"', '"agent-skilltree"')
-    refused(tree, "packages/market/pyproject.toml", "lower bound >=0.5.0")
+    sub(tree / "packages/market/pyproject.toml", '"agent-skilltree>=1.0.0"', '"agent-skilltree"')
+    refused(tree, "packages/market/pyproject.toml", "lower bound >=1.0.0")
 
 
 def test_a_build_file_without_its_readme_is_refused(tree):

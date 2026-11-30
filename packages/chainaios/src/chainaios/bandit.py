@@ -158,12 +158,31 @@ def _write_persona_aios(domain: str, persona: PersonaSpec, ac: list[Path], cor: 
     return pdir
 
 
+def _forge_gated(name: str, atom: str, *, db: str, strict: bool = True):
+    """Forge the language of one attention chain and gate the chain against it, the gate strict when the forge is.
+    A constructor forges a language from the very chain it packages, and a chain is never refused by the language
+    made from it (measured on every corpus under `packages/accc/examples`), so pinning the vocabulary here refuses
+    no chain a caller gives; what it gives is a language that is this chain's own, which a chain of the same shape
+    in other words does not pass. The language is made of this chain alone (`replace=True`): a name minted again
+    with another chain, into a store that already holds its language, gets the new chain's language and is never
+    refused by the old one's rules. Raises `ValueError` naming the violations when the gate refuses the chain."""
+    language = accc.forge(name, [atom], db=db, strict=strict, replace=True)
+    violations, _ = accc.gate(language, atom)
+    if violations:
+        raise ValueError(f"the attention chain {name!r} does not pass its own gate: "
+                         f"{[getattr(v, 'message', str(v)) for v in violations]}")
+    return language
+
+
 def roll_up_algebra(domain: str, atoms: list[str] | dict[str, str | tuple[str, str]],
                     *, db: str, skills_dir: str,
                     out_dir: str, blurb: str = "", persona_root: str | None = None,
                     sequence: str | None = None,
-                    persona: PersonaSpec | None = None) -> BanditChainSystem:
+                    persona: PersonaSpec | None = None, strict: bool = True) -> BanditChainSystem:
     """Mint a domain's AC(s) + CoR + SC, build its persona AIOS, and CLOSE it.
+
+    Each attention chain is forged with its vocabulary pinned (`strict=True`) and gated against the language
+    forged from it before it is packaged; `strict=False` forges its shape alone.
 
     `atoms` = the attention-chain strings (the inner templates): a list (auto-named
     `{domain}-attention[-N]`) or a dict `name -> atom` / `name -> (atom, description)`
@@ -187,7 +206,7 @@ def roll_up_algebra(domain: str, atoms: list[str] | dict[str, str | tuple[str, s
                       for i, atom in enumerate(atoms)]
     ac_paths: list[Path] = []
     for name, atom, desc in normalized:
-        accc.forge(name, [atom], db=db)
+        _forge_gated(name, atom, db=db, strict=strict)
         ac_paths.append(Path(accc.package(name, atom, out_dir=skills_dir, description=desc)))
 
     # 2. CoR — the domain-specialized bandit by default, or the supplied persona

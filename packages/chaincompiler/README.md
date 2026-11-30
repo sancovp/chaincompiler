@@ -27,9 +27,9 @@ pip install chaincompiler
 ```
 
 It brings [`honeyc`](https://pypi.org/project/honeyc/) and [`rulecatcher`](https://pypi.org/project/rulecatcher/) at the
-same release, and `agent-prompt-engineering` and `agent-skilltree` from PyPI. The extra `persona` adds
-[`glyphsteer`](https://pypi.org/project/glyphsteer/), which `chaincompiler.persona` (the glyph-persona front end) imports:
-`pip install "chaincompiler[persona]"`. The `chaincompiler` command is installed by
+same release, and `agent-prompt-engineering` and `agent-skilltree` from PyPI. It imports nothing else of the
+repository: the glyph-persona front end, which needs [`glyphsteer`](https://pypi.org/project/glyphsteer/), is
+`chainaios.persona` (`pip install "chainaios[legend]"`). The `chaincompiler` command is installed by
 [`chainaios`](https://pypi.org/project/chainaios/), the agent tier, not by this package.
 
 To work on it, clone the [repository](https://github.com/sancovp/chaincompiler) and run `./install.sh`, which installs

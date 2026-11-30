@@ -5,10 +5,10 @@ import pytest
 
 pytest.importorskip("glyphsteer")
 
-from chaincompiler.persona import (compile_persona, extract_legend,
+from chainaios.persona import (compile_persona, extract_legend,
                                    extract_workflow, parse_header, parse_persona)
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "bizzibee.txt"
+EXAMPLE = Path(__file__).resolve().parents[2] / "chaincompiler" / "examples" / "bizzibee.txt"   # the base's example
 TEXT = EXAMPLE.read_text(encoding="utf-8")
 
 

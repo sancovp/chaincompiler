@@ -102,6 +102,50 @@ def resolve_cmd(report_id, resolution, reports_path) -> None:
     click.echo(f"✓ resolved {report_id}")
 
 
+@main.command(name="usage")
+@click.option("--usage", "usage_path", default=None, help="the usage log (default: Claude Code's own folder)")
+@click.option("--tree", "tree", default=None, type=click.Path(exists=True, file_okay=False, path_type=Path),
+              help="a folder of skills: also list the ones the log holds no use of")
+@click.option("--json", "as_json", is_flag=True)
+def usage_cmd(usage_path, tree, as_json) -> None:
+    """Show how often each skill was used, from the log the plugin's usage hook writes."""
+    from .usage import never_used, usage_counts
+    counts = usage_counts(usage_path)
+    unused = never_used(tree, usage_path) if tree else []
+    if as_json:
+        click.echo(json.dumps({"usage": counts, "never_used": unused}, indent=2))
+        return
+    click.echo(f"usage: {sum(c['uses'] for c in counts)} uses of {len(counts)} skills")
+    for c in counts:
+        click.echo(f"  {c['uses']:4}  {c['skill']}  ({c['sessions']} session(s), last {c['last'] or '—'})")
+    if tree:
+        click.echo(f"never used under {tree}: {', '.join(unused) or 'none'}")
+
+
+@main.command(name="dashboard")
+@click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--out", default="skill-dashboard.html", type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--usage", "usage_path", default=None)
+@click.option("--reports", "reports_path", default=None)
+def dashboard_cmd(root: Path, out: Path, usage_path, reports_path) -> None:
+    """Write one page showing the skills under ROOT, how often each was used, and the open reports."""
+    from .dashboard import build_dashboard
+    click.echo(f"✓ wrote {build_dashboard(root, out, usage=usage_path, reports=reports_path)}")
+
+
+@main.command(name="check-metadata")
+@click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
+def check_metadata_cmd(root: Path) -> None:
+    """Check that every skill under ROOT holds the metadata a skill must; exits 1 on any finding."""
+    from .metadata import check_metadata
+    findings = check_metadata(root)
+    for f in findings:
+        click.echo(f"✗ {f['skill']}: {f['finding']}")
+    click.echo("✓ every skill's metadata holds" if not findings else f"✗ {len(findings)} finding(s)")
+    if findings:
+        sys.exit(1)
+
+
 @main.group()
 def registry() -> None:
     """The marketplace's one list."""

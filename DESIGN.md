@@ -123,7 +123,7 @@ foundation (PyPI)   pydantic-stack-core            blocks: every prompt is a Met
                     agent-prompt-engineering (APE) the prompt engine, the grammar seam, the skill packager
 engine (here)       rulecatcher · honeyc (+ dietc) · skillchain
 organization (PyPI) agent-skilltree                SkillTree (§10)
-base                chaincompiler                  imports APE · rulecatcher · honeyc (glyphsteer lazily)
+base                chaincompiler                  imports APE · rulecatcher · honeyc, and nothing from beside the tiers
 chain tier          accc → corcc → sccc            each imports the ones below it and the base
 agent tier          chainaios                      imports the chain tier, the base, SkillTree, market (glyphsteer if present)
 beside the tiers    personacc → personapack        persona bundles (§6)
@@ -134,18 +134,19 @@ beside the tiers    personacc → personapack        persona bundles (§6)
 
 > **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
-`.importlinter` enforces the six-layer chain `chainaios > sccc > corcc > accc > chaincompiler >
-prompt_engineering`; `lint-imports` keeps it. The base never imports a chain compiler, and no chain
-compiler imports the agent tier — that is what lets each tier be made from the one below it. sccc
-imports accc and corcc inside its functions only. Beside the tiers, personacc imports the chain tier and the base,
-personapack imports personacc and corcc, archetype imports the base inside its functions, market imports SkillTree,
-si imports SkillTree, market and its server library at its top and the agent tier, the chain tier and the base
-inside its functions,
-and goldenreq imports nothing; the stack's §4 draws every edge, from the AST walk `scripts/check_versions.py` makes of
-each package's `src/`. The packages beside the tiers are not under the contract (ASPIRATIONAL: widen it to cover them).
-⚠ OWED: one lazy cycle sits outside the contract — the base's `persona` front end imports glyphsteer inside
-its functions, and glyphsteer's grammar imports the base inside its own. Break it, so the base imports
-nothing from beside the tiers.
+`.importlinter` holds every package of the repository under one contract, an import inside a function included:
+`si > personapack > personacc · chainaios > sccc > corcc > accc > glyphsteer · archetype > chaincompiler > dietc >
+honeyc · ccmarket · goldenreq > prompt_engineering > rulecatcher`, packages joined by `·` being siblings; `lint-imports`
+keeps it. The base never imports a chain compiler, no chain compiler imports the agent tier, and the base imports
+nothing from beside the tiers — that is what lets each tier be made from the one below it; so the glyph-persona
+front end, which needs GlyphSteer, is the agent tier's (§7), and GlyphSteer's grammar imports the base with no import
+coming back. sccc imports accc and corcc inside its functions only. Beside the tiers, personacc imports the chain
+tier and the base, personapack imports personacc and corcc, archetype imports the base inside its functions, market
+imports SkillTree, si imports SkillTree, market and its server library at its top and the agent tier, the chain tier
+and the base inside its functions, and goldenreq imports nothing but rulecatcher, inside the one effect that adopts a
+rule (§9); the stack's §4 draws every edge, from the AST walk `scripts/check_versions.py` makes of each package's
+`src/`. `skillchain`, the roll-up writer, is one module that imports nothing of the repository's, and the contract
+takes packages.
 
 > **END OF STATE FENCE**
 
@@ -160,14 +161,20 @@ of it is `META-APE-ARCHITECTURE.md` in `github.com/sancovp/prompt-engineering`.
 named scopes in a SQLite store — `next_kind` rules for shape, `next_token` rules for vocabulary — and
 lints text against a scope. A violation is **orthogonal** (a known token in the wrong slot: steerable) or
 **syntax_break** (a token foreign to the language: fatal). It has its own CLI and README.
-⚠ OWED: a shape-only gate admits any bracketed chain, and on small corpora `strict=True` has not been shown
-to reject an off-style chain of the right shape — the gate enforces form, and vocabulary enforcement is
-unmeasured (BACKLOG).
-⚠ OWED: a scope snapshot imported by merge — `rulecatcher import-scope` without `--replace-scope`, the default — keeps
-the target's own status for a rule both scopes hold while it imports the snapshot's decisions for that rule, so the
-rule's history can say it was adopted while its status is pending. Which status a merge keeps for such a rule — the
-target's, the snapshot's, or its latest decision's — is not stated; state it, then make the status and the history
-agree (BACKLOG).
+A shape-only gate admits any bracketed chain: it enforces form. Vocabulary is the strict gate's, and it does not rest
+on rulecatcher's token rules, which are learned only where a token recurs: measured on every corpus under
+`packages/accc/examples`, a language of one chain, and the two style corpora, adopt no token rule that pins a focus,
+so a chain of the right shape in other words passed them. A strict language therefore refuses, in the base's
+`gate_language`, every word its examples do not hold (§4). The same measurement gives where strict is the default:
+no chain is refused by the language forged from it, so the constructors, which forge a language from the very chain
+they package, forge strict (§7); a strict language of several chains refuses its author's next chain when that chain
+brings a new word — a held-out line of two of the five corpora — so the library doors `accc.forge` and
+`chaincompiler.forge`, which a caller gives a corpus and then new chains, stay shape-only unless asked.
+A scope snapshot imported by merge — `rulecatcher import-scope` without `--replace-scope`, the default — leaves every
+rule the snapshot names at the status its latest decision gave it: latest by time across the target's own decisions
+and the snapshot's, the later-recorded one on a tie, so a rule's status and its history agree; a rule nothing ever
+decided keeps the status the target holds. A decision whose snapshot carries no time — a snapshot built to be the same
+bytes on every build leaves it out — is read as the oldest, and importing it twice records it once.
 
 > **END OF STATE FENCE**
 
@@ -196,12 +203,14 @@ an open one enumerates every node reached.
 
 ## §4 The base — the `chaincompiler` package
 
-The base is the machine the chain compilers are made from. It imports APE, rulecatcher and honeyc; its
-`persona` front end also imports glyphsteer, lazily (§2).
+The base is the machine the chain compilers are made from. It imports APE, rulecatcher and honeyc, and nothing
+else of the repository (§2).
 
-- **forge** — `Language(name, scope, db, rule_count)`; `forge(kind, name, examples, db=, strict=)` mints the
+- **forge** — `Language(name, scope, db, rule_count, strict)`; `forge(kind, name, examples, db=, strict=)` mints the
   scope `<kind>:<name>`; `gate_language`, `grammar` and `package_skill` gate against it, read it back and
-  write a body as `<name>/SKILL.md`. A chain compiler adds only its kind, its parser and its renderer.
+  write a body as `<name>/SKILL.md`. A strict language's gate also refuses every word its examples do not hold
+  (`vocabulary`, a `ForeignWord` per word), so a chain of the right shape in other words does not pass it (§3). A
+  chain compiler adds only its kind, its parser and its renderer.
 - **bridge** — `compile_chain` (a chain through honeyc into its lenses) and the grammar seam
   (`learn`, `gate`, `grammar_lines`, `foreign_tokens`), which lives in APE and is re-exported here.
 - **prime** — `build_prime(scope, adopted_rows, example_chain)`, the re-injectable block of §1.
@@ -209,11 +218,8 @@ The base is the machine the chain compilers are made from. It imports APE, rulec
 
 - **skillpack** — APE's `write_skill`, `skill_markdown` and `slugify`, re-exported.
   ⚠ OWED: `write_skill` writes the description unquoted, so a description containing `": "` makes
-  unparseable frontmatter (SkillTree writes tree descriptions the same way); every description
-  ChainCompiler generates is colon-free, and the quoting belongs in APE and SkillTree.
-- **persona** — the front end for a glyph-persona program: its `[VarDefs]` become a GlyphSteer legend
-  (`legend.json`), its numbered `⚙️` steps a workflow list, its `[ROLE]` header a `SKILL.md`, and a legend
-  chain is gated through GlyphSteer's grammar. ASPIRATIONAL: executing the `⚙️` workflow.
+  unparseable frontmatter; every description ChainCompiler generates is colon-free, and the quoting belongs in APE
+  (SkillTree, from its 1.0, writes a tree's descriptions as quoted YAML).
 
 > **END OF STATE FENCE**
 
@@ -247,10 +253,11 @@ given skills folder first, then the user's `~/.claude/skills` and `~/.claude/plu
 package while any step is missing. The rollup is written by the **skillchain** module
 (`packages/skillchain-compiler`, import `skillchain`), which is also a standalone CLI with its own `.chain`
 syntax: skill steps, captured results, and reasoning bridges between steps.
-⚠ OWED: SCCC resolves each step to a `SKILL.md` of that name anywhere under the skills folder, the organizing tree a
-roll-up writes there included, so a system minted again into a folder that holds its tree can resolve a step to the
-tree's node copy and describe it by the node's placeholder (agent-rts's WoomEngineer rollup: steps 4 and 5 read
-"attend (woom)"). Resolve to the package itself, never a tree's node copy (BACKLOG).
+A step resolves to the package itself, never to a tree's copy of it: a roll-up writes its organizing tree into the
+same skills folder, every node of it a copy of a package under the package's own name, so SCCC reads the folder as
+its packages alone — every `SKILL.md` under a folder that holds a `skilltree.json` is left out — and a system minted
+again into a folder that holds its tree describes each step by its package. A skills folder that is itself a tree's
+root gives its nodes.
 
 > **END OF STATE FENCE**
 
@@ -265,8 +272,10 @@ set of attention chains + at least one CoR that uses them. A `Block` is a kind (
 and a body; a body that parses as a chain in its language grades `chain` and is melt-gauged like a CoR,
 anything else grades `prose` and is reported. `lint` checks the notation, `uses_them` checks that the
 CoR's moves appear as foci in the bundle's chains (warnings by default, violations with `strict=True`),
-`package` writes one `SKILL.md`, and `seat` returns the keyword arguments `make_gba` takes (§8).
-ASPIRATIONAL: seating more than the first CoR.
+`package` writes one `SKILL.md`, and `seat` returns the keyword arguments `make_gba` takes (§8): the first CoR as
+the agent's own chain of reasoning, and every further CoR as a seat — `make_gba` seats each as a branch of its own, a
+lord with its `CLAUDE.md`, its CoR and an attention chain of its own moves, so an agent made from a bundle of several
+CoRs holds every one, each reached by reading into its branch.
 
 > **END OF STATE FENCE**
 
@@ -285,10 +294,23 @@ repositories, not in this repository, so a reader of a release cannot check them
 ## §7 The agent tier — `chainaios`
 
 `packages/chainaios` builds on the chain compilers and installs the `chaincompiler` command (`layers`,
-`demo`, `persona`, `gba new|construct|search|check|hba`, `cog new|flow`, `agent seat|call|record`).
+`demo`, `persona`, `persona-step`, `gba new|construct|search|check|hba`, `cog new|flow`, `agent seat|call|record`).
 
 - **`construct_language(domain, ac_chain=, cor_persona=)`** mints a domain's attention chain, its CoR (the
   BANDIT unless one is given) and a skill chain over both — three skill dirs in one call.
+- **The constructors forge strict.** `construct_language` and `roll_up_algebra` — and so `make_gba`,
+  `construct_into` and the commands over them — forge each attention chain with its vocabulary pinned and gate the
+  chain against the language made from it before it is packaged, refusing a chain its own gate refuses;
+  `strict=False` forges the shape alone (§3). That language is made of the chain alone (`replace=True`): a name
+  minted again with another chain, into a store that already holds its language, gets the new chain's language.
+- **`chainaios.persona`** is the front end for a glyph-persona program: its `[VarDefs]` become a GlyphSteer legend
+  (`legend.json`), its numbered `⚙️` steps a workflow (`workflow.json`), its `[ROLE]` header a `SKILL.md`, and a
+  legend chain is gated through GlyphSteer's grammar. The workflow is walked: `Workflow` is a cursor over the steps
+  that follows their control flow — a step marked `🔁` with a range sends the walk back to the range's first step
+  and counts a round, and the step after it, the terminal one, is reached only when the user confirms and only
+  after a whole round — and `chaincompiler persona-step <folder>` keeps a walk in the persona's folder between an
+  agent's turns, saying which step to perform now. The agent performs each step; the walk holds the order. It lives
+  in the agent tier because it needs GlyphSteer, and the base imports nothing from beside the tiers (§2).
 - **`roll_up_algebra(domain, atoms, persona=)`** mints one or more attention chains, a CoR (the BANDIT
   specialized to the domain, or the given persona), the skill-chain rollup, and a persona folder
   (`CLAUDE.md`, a GlyphSteer grade legend, `kb/`), then organizes them as a SkillTree and validates it. The
@@ -303,7 +325,9 @@ repositories, not in this repository, so a reader of a release cannot check them
   AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax (§10).
 - **`chainaios.record`** keeps the record of every agent `make_gba` makes on a machine — one JSON file under Claude
   Code's configuration folder, or the path the environment variable `CHAINCOMPILER_AIOS_RECORD` names — which the
-  navigator reads (§14). Every agent made is on it, whoever made it and from wherever: a record that cannot be written
+  navigator reads (§14). A row names its agent by its domain — what it was made to be — and by its folder's name only
+  when it has none, since an agent made at `<project>/agent` is not named `agent`. Every agent made is on it, whoever
+  made it and from wherever: a record that cannot be written
   never fails a make — `make_gba` reports whether its row was recorded — and `carry` takes the rows of another record
   file into the user's, which is how what a seated agent makes reaches it (§20).
 - **`chainaios.slot`** is the agent slot: the binding, the launcher and the call (§20).
@@ -330,17 +354,22 @@ when a body is missing rather than writing a stub in its place.
 `construct_into` is the explore arm made to persist: it mints a new chain system, adds it to the tree,
 re-materializes and re-indexes. `search` is BM25 over the tree, scoped by coordinate. Every tree change
 goes through one path (`_apply_tree`), which keeps the knowledge base, the agent definitions and the
-identity across the rebuild. The identity is the manifest's profile: `role_block=` and `rule_blocks=` persist
+identity across the rebuild. A rebuild keeps the agent's folders in place: the tree is materialized into a folder
+beside it and merged in — a folder both hold kept and merged, a file replaced, what the new tree no longer has removed
+last, the `kb/` never touched — so the agent's folder and every node of its tree are the same folders afterwards, and
+a shell standing in any of them keeps its working directory across a construct. A seat that cannot be seated is
+refused before anything is written. `seats=` gives
+`make_gba` every further chain of reasoning the agent holds beside its own: each is seated as a branch of its own
+(`seat_persona`, §6). The identity is the manifest's profile: `role_block=` and `rule_blocks=` persist
 there, and a custom `rule_blocks=` REPLACES the four default blocks, so `default_rule_blocks(domain)` returns
 them for a caller to extend (`{**default_rule_blocks(domain), "<its own>.md": …}`). `check_gba` — the
 `chaincompiler gba check <root>` door — reads `closed` again on disk at any time: every body the manifest names
 present; the materialized tree (`skilltree.json`) having the manifest's shape and validating with zero violations;
 every `SKILL.md` in the folder a node of that tree or the `bandit-chain-system` copy, so a skill written into it by
-hand is listed as unlisted; every `SKILL.md`'s frontmatter parsing. It exits non-zero when any fails. An agent made
-inside the folder, with its `.<name>.src/` beside it, is checked on its own.
-⚠ OWED: it does not compare a materialized body with its source, so a body edited by hand inside the tree passes.
-⚠ OWED: a rebuild deletes the root folder and writes a new one, so a shell standing in it loses its working
-directory and its next command fails until it starts afresh. Keep the root folder in place across a rebuild.
+hand is listed as unlisted; every `SKILL.md`'s frontmatter parsing; and every node's `SKILL.md` equal, byte for byte, to what its source
+materializes to — the manifest's tree written again into a scratch folder — so a body edited by hand inside the tree
+is listed as edited. It exits non-zero when any fails. An agent made inside the folder, with its `.<name>.src/`
+beside it, is checked on its own.
 
 > **END OF STATE FENCE**
 - **Named chains.** Every attention chain is made once, under the name given to it: an atom written `<name>=<chain>`
@@ -392,15 +421,20 @@ is the gate between them. A gauge files a request — kind `chain-golden`, `rule
 or `pack-grade-bump`, the candidate, the evidence, the promotion asked for — onto an append-only queue. A
 handler accepts or rejects it; a rejection must carry a reason; every verdict is appended to a verdicts
 file in the acceptance-verdict shape, so the verdicts can later train an acceptance model. Only an accept
-fires an effect: `chain-golden` appends an `ACCEPTED-BY` line to the knowledge-base note, `pack-grade-bump`
-returns the next grade. ASPIRATIONAL: the `rule-adopt` and `template-promote` effects raise
-`NotImplementedError` until there is a real target to call.
+fires an effect: `chain-golden` appends an `ACCEPTED-BY` line to the knowledge-base note; `pack-grade-bump`
+returns the next grade; `rule-adopt` adopts the rules its candidate names (`<rulecatcher store>#<rule id>,…`)
+through rulecatcher's own adopt path, so a rule adopted before for the same prefix is displaced and the change is a
+decision in the rule's history, made by the handler and sourced to this gate; `template-promote` copies its
+candidate, a skill folder, into the canonical set — a folder of skill folders with one index, `canonical.json`,
+naming who accepted each and on which request — and refuses a candidate whose name the set already holds with other
+bytes. An effect that cannot reach its target raises, and the request stays pending. rulecatcher is imported only
+when an adopt is ruled (`goldenreq[rules]`), so the gate itself installs with nothing.
 
 > **END OF STATE FENCE**
 
 ## §10 Organization — SkillTree and the tree law
 
-SkillTree is its own package and project (`agent-skilltree` ≥ 0.5.0 on PyPI, import `skilltree`).
+SkillTree is its own package and project (`agent-skilltree` ≥ 1.0.0 on PyPI, import `skilltree`).
 ChainCompiler uses it to materialize trees, validate them, address every node with a coordinate (`0` →
 `0.1` → `0.1.1`) and search them (scoped by coordinate). SkillTree is a program
 beneath ChainCompiler: it holds what its papers describe, lists nothing and names nothing built on it
@@ -426,10 +460,9 @@ region reachable from every other. The substrate fact it rests on is `.claude/ru
 Claude Code loads one layer of `.claude/skills/`, and descending is a Read into the child's folder.
 ⚠ OWED: this repository's own `.claude/skills/` is still a flat forest; rooting it waits on a layout
 decision (BACKLOG).
-⚠ OWED: SkillTree's search hands a query's words to FTS5 unquoted, so `skilltree search` raises on a query with no word
-in it (`"` gives `unterminated string`) and on an operator word (`NOT` gives `syntax error near "NOT"`); ChainCompiler's
-doors to it, `si_search` and `chaincompiler gba search`, send it the query's words alone, lowercased, and answer a query
-with no word with nothing. The fix belongs in SkillTree (BACKLOG).
+SkillTree's search, from its 1.0, reads any query — one with no word in it finds nothing, and an operator word is a
+word; ChainCompiler's doors to it, `si_search` and `chaincompiler gba search`, send it the query's words alone,
+lowercased, and answer a query with no word with nothing.
 
 > **END OF STATE FENCE**
 
@@ -461,8 +494,10 @@ Shadow (the persona's denied inverse), Self (holding both), Odyssey (a successio
 other archetype met, ending in a post-return journey) and Becoming (the next archetype). From one seed it
 infers the missing aspects, builds the Odyssey, validates constraints C1–C6 and emits readable text,
 triples, Prolog, Cypher, JSON or a `SKILL.md`.
-⚠ OWED: its specification, `ARCHETYPE-COMPILER.md` (cited throughout the package), and its companion
-correspondence map are not in this repository.
+Its specification, `packages/archetype/ARCHETYPE-COMPILER.md` (cited throughout the package by section), and its
+companion, `packages/archetype/ARCHETYPE-MUSIC-CORRESPONDENCE-MAP.md`, which grades each of its music
+correspondences, are in the package's folder. They hold the compiler's own theory and nothing of any system built
+above ChainCompiler (§0).
 
 > **END OF STATE FENCE**
 
@@ -521,7 +556,14 @@ and so are the exchange (several trees in one repository under one master) and t
 skill that was needed and missing, or should have been used, which whoever improves a tree reads and closes). That package is
 `chaincompiler-market` (`packages/market`, import `ccmarket`, command `ccmarket`): its five modules — `exchange`,
 `reports`, `registry`, `federation`, `marketplace` — came from SkillTree's history with their tests, and
-`scripts/promote.py` imports the registry from it. Publishing writes the one registry document and never a second
+`scripts/promote.py` imports the registry from it. Beside the reports queue it holds the rest of what keeping a tree
+takes: `usage` reads the log the plugin's usage hook writes (§16) — how often each skill was used, in how many
+sessions, when last, and which skills of a folder were never used (`ccmarket usage`); `dashboard` writes one static
+page of a folder's skills — the tree in its order with each skill's uses, the usage table, the skills never used
+and the open reports, each with the command that marks or closes it (`ccmarket dashboard`); `metadata` is the gate
+on what a skill must hold — frontmatter that parses, a name Claude Code accepts that equals its folder's, a
+description of 1024 characters at most, and a stated `domain` or `subdomain` that is its tree's own
+(`ccmarket check-metadata`, exit 1 on a finding). Publishing writes the one registry document and never a second
 local list; a child registry's parent is checked by name; `ccmarket exchange validate` exits 1 on an error. Every
 agent `make_gba` makes keeps a `registry.json` of its own beside its `gba.json`, listing itself and each chain it
 holds, an entry keeping its trust level across rebuilds. SkillTree, a
@@ -530,7 +572,13 @@ program with nothing to list, keeps only what its papers describe (`../skilltree
 ## §16 The plugin
 
 **What the plugin carries, in the design.** The plugin delivers ChainCompiler to whoever installs it: its capability
-skills and its library. It registers no build tool for its installer: the building half of the self-interpreter is
+skills and its library, and the Skill OS over the installer's own skills — a usage hook (`hooks/hooks.json` runs
+`hooks/log_skill_use.py` through uv after every use of the Skill tool: standard library only, one line per skill opened into
+`skill-usage.jsonl` in Claude Code's configuration folder, never a failed tool call), an agent (`agents/skill-improver.md`,
+which works the open reports: it makes or fixes one skill per report, checks it, and closes the report) and two
+commands (`commands/improve-skills.md`, which hands that agent the queue, and `commands/skill-dashboard.md`, which
+checks a folder's metadata and writes its dashboard, §15). The agent and the commands carry no version pin: each
+runs `ccmarket` the way the shipped `report-missed-skill` skill says to. It registers no build tool for its installer: the building half of the self-interpreter is
 registered in the maker agent's sessions and in no host's (§14 · §20). It carries nothing of the chapter rung, which is
 SkillTome's (§13).
 
@@ -548,9 +596,9 @@ holds carries the base skill package; until then the manifest names no dependenc
 a plugin whose dependency no install list it holds can supply. The plugin's
 version (`plugin.json`, `marketplace.json`) is the release version (§18), so it moves on every release: an installed
 plugin updates only when it does.
-⚠ OWED: `skills/bigdog/build.py` exports rulecatcher's scope with each decision's `created_at`, so two builds of the
-same inputs differ in those stamps alone; the export should carry none, as a compiled skillchain carries no compile
-date (BACKLOG).
+`skills/bigdog/build.py` exports rulecatcher's scope with no time in it — no decision's `created_at`, no rule's
+last-hit stamp — so two builds of the same inputs are the same bytes, as a compiled skillchain carries no compile
+date; `rulecatcher import-scope` reads an undated decision as the oldest (§3).
 
 > **END OF STATE FENCE**
 
@@ -643,7 +691,11 @@ from a transcript and the files, never from the session's account.
 `scripts/update_site.py` renders it into `assets/roadmap.svg`, `site/data.json` and the board
 `.claude/rules/chaincompiler_states.md` — generated files are never edited by hand, and `deploy.yml` fails a push
 whose generated files are stale — and `ROADMAP.md` mirrors it in prose. `site/` is the GitHub Pages site (the roadmap, a workbench, and
-the development log built by `scripts/build_blog.py`). `server/` holds the plugin's server launcher and its tool list
+the development log built by `scripts/build_blog.py`). `hooks/`, `commands/` and `agents/` hold the plugin's usage hook
+(`hooks.json`, `log_skill_use.py`), its two slash commands and its agent, the Skill OS's own (§16); a file in
+`commands/` or `agents/` is a command or an agent, so neither folder carries an index of its own.
+`.github/workflows/` holds the public repository's three workflows — `checks.yml` (§19), `deploy.yml` and
+`contribute.yml` (§18 · §15). `server/` holds the plugin's server launcher and its tool list
 (§16). `scripts/` also holds the release's own tools — `set_version.py`, `check_versions.py` and `upload_release.py`
 (§18), `uvline.py`, `build_server_tools.py` and `plugin_proof.py` (§16), `whereimport.py` (§19), and `release_check.py`,
 which a release runs on its tip before its PR is opened: the generated files regenerated in a copy and compared, the
@@ -691,7 +743,7 @@ Each package's distribution is named for its folder, save four whose bare names 
 `accc`, `archetype` and `si` publish as `chaincompiler-accc`, `chaincompiler-archetype` and `chaincompiler-si`, and
 `skillchain` as `skillchain-compiler`; import names do not change. `rulecatcher` is held on PyPI already, as this
 project's. In a clone, `install.sh` installs the fifteen editable with `--no-deps` and their outside dependencies —
-`pydantic-stack-core`, `agent-prompt-engineering` ≥ 0.2.0, `agent-skilltree` ≥ 0.5.0 — from PyPI. A release is proven
+`pydantic-stack-core`, `agent-prompt-engineering` ≥ 0.2.0, `agent-skilltree` ≥ 1.0.0 — from PyPI. A release is proven
 by its release flow (`.claude/rules/22-seq-chaincompiler-release.md`): a clean clone of what publishes with
 `./install.sh`, the wheel proof before the merge, and after it the install from PyPI and the plugin proof (§16, §19).
 PyPI holds all fifteen names as this project's, every one at v0.3.1, the first whole version of the line, and at each
@@ -710,7 +762,7 @@ among them, the release re-applying every GBA under `personas/` so each carries 
 among the fifteen, an optional extra's included, is pinned to it exactly (`==`), so one pinned distribution brings the
 whole release and nothing newer. Every build file declares every distribution its source imports — a lazy import as an
 optional extra — and a build file that declares `agent-prompt-engineering` or `agent-skilltree` declares it at the
-lower bound `install.sh` states (`>=0.2.0`, `>=0.5.0`); every other outside dependency keeps the bound its own build
+lower bound `install.sh` states (`>=0.2.0`, `>=1.0.0`); every other outside dependency keeps the bound its own build
 file gives it. `scripts/set_version.py <version>` writes the version into every one of those places, and
 `scripts/check_versions.py` refuses a tree in which any of them differs from the newest changelog entry, a dependency
 among the fifteen is not pinned to it, a build file leaves an import of its source undeclared (an AST walk of each
@@ -793,8 +845,10 @@ PyPI**, from a clean clone at the publish commit against the fifteen installed f
 `scripts/whereimport.py` prints, inside the test session, where every package resolved, never in the clone. **The
 plugin proof**, `scripts/plugin_proof.py`, follows the install from PyPI: the install into a clean Claude Code and a
 headless session there, graded from its transcript and files.
-⚠ OWED: the public repository's workflows run none of these; a release is checked by its release flow, run from the
-source home.
+The public repository runs them too: `.github/workflows/checks.yml`, on every push and every pull request, installs a
+clean clone with `./install.sh` on Python 3.11 and on the newest, and runs `pytest packages`, both examples under
+`examples/_all`, `pytest examples/nutrition` and `lint-imports`. Every action the three workflows use is at a release
+that runs on Node 24. A release is still proven by its release flow, run from the source home.
 
 > **END OF STATE FENCE**
 
@@ -847,6 +901,15 @@ A version is released whole, by the release flow, and holds everything its line 
   and call carry a seated agent's makes into the user's record (§7 · §20).
 - **0.4.2 — every chain an agent starts with carries the name given to it.** `<name>=<chain>` names an attention
   chain wherever chains are given: to `make_gba`, to `construct_into` and to the commands over them (§8).
-- **after 0.4.1** — each defect and each unbuilt part the sections above mark that 0.4.0 does not name (`BACKLOG.md`),
-  staged when 0.4.0 is released.
+- **0.5.0 — on SkillTree 1.0, with every defect and unbuilt part closed that code could reach.** SkillTree 1.0
+  required by every package (§10); `gba check` comparing every body with its source, and a rebuild keeping the
+  agent's folder in place (§8); the record naming an agent by its domain (§7); bigdog's export with no time in it
+  (§16); a step resolving to its package (§5); a merged snapshot leaving a rule at its latest decision, and the
+  strict gate pinning a language's words, the constructors strict by default (§3 · §4 · §7); the base importing
+  nothing from beside the tiers and the import contract over every package (§2); the public repository's workflows
+  running the checks (§19); the archetype compiler's specification in its folder (§12); the plugin's hook, agent
+  and commands, and the Skill OS's usage log, dashboard and metadata gate (§15 · §16); goldenreq's two last effects
+  (§9); every CoR of a bundle seated (§6); a persona's workflow walked (§7).
+- **after 0.5.0** — what `BACKLOG.md` still holds open: each waits on the author's call, on a package that is not
+  ChainCompiler's, or on a server or a community.
 

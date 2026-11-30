@@ -19,14 +19,15 @@ from chaincompiler import (
 from .render import attention_block, parse_ac
 
 
-def forge(name: str, examples: list[str], *, db: str, strict: bool = False) -> Language:
+def forge(name: str, examples: list[str], *, db: str, strict: bool = False, replace: bool = False) -> Language:
     """Mint an AC language for `name` from example chains (CC's forge, `ac:` kind).
 
     strict=False  → learn the SHAPE only (next_kind): any focus vocabulary is allowed.
     strict=True   → also pin the focus vocabulary (next_token): the gate enforces
                     domain-specific foci (e.g. a debug AC must open on a Symptom).
+    replace=True  → the language is made of these examples alone; what the name learned before is cleared first.
     """
-    return _forge("ac", name, examples, db=db, strict=strict)
+    return _forge("ac", name, examples, db=db, strict=strict, replace=replace)
 
 
 def gate(language: Language, ac: str) -> tuple[list, list]:

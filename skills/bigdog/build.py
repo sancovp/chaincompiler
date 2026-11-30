@@ -123,7 +123,9 @@ def build_cor_file(chain: str) -> str:
 
 def _portable_scope(text: str) -> str:
     """rulecatcher records each artifact by its resolved absolute path; the committed export
-    stores it RELATIVE to the repo instead, so the file names no machine's path."""
+    stores it RELATIVE to the repo instead, so the file names no machine's path. It carries no time either: each
+    decision's `created_at` and each rule's last-hit stamps are left out, so the export is the same bytes on every
+    build of the same inputs, and `rulecatcher import-scope` reads an undated decision as the oldest."""
     data = json.loads(text)
 
     def rel(p: str) -> str:
@@ -137,6 +139,11 @@ def _portable_scope(text: str) -> str:
         for e in r.get("evidence", []):
             if "artifact_path" in e:
                 e["artifact_path"] = rel(e["artifact_path"])
+        for stamp in ("last_hit_at", "last_violation_at"):          # when this build ran is no part of the gate
+            if isinstance(r.get("stats"), dict):
+                r["stats"][stamp] = None
+    for d in data.get("decisions", []):
+        d.pop("created_at", None)                                   # two builds of the same inputs are the same bytes
     return json.dumps(data, indent=2, sort_keys=True) + "\n"   # rulecatcher's own export format
 
 
@@ -148,6 +155,8 @@ def seed_rulecatcher() -> Path | None:
     rule-scope so any later text can be linted against it.
     """
     db = HERE / ".rulecatcher.db"
+    for left in (db, db.with_name(db.name + "-wal"), db.with_name(db.name + "-shm")):
+        left.unlink(missing_ok=True)        # a build starts from an empty store: the last build's decisions are no input
     runes = HERE / "seed.runes"
     runes.write_text(
         # the CoR chain grammar (repeated so the next-token rule stabilizes)

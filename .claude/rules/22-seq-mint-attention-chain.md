@@ -49,7 +49,7 @@ Full system: `roll_up_algebra(domain, atoms={name: (chain, desc)}, persona=Perso
 ## THE PROOF (per-store, before calling it done)
 
 - **SKILL.md**: frontmatter passes `yaml.safe_load`; byte-compare a re-run of the door against the committed file (the hand-edit detector).
-- **Gate**: every corpus line returns clean. ⚠ HONEST LIMIT (2026-08-12, measured): shape-only gates admit ANY bracketed chain, and `strict=True` did NOT reject off-style same-shape probes on the v0.1.48 corpora (single-atom and mixed both) — vocabulary teeth are an OPEN item (BACKLOG); do not claim "gated clean" implies style enforcement. The CoR's cue-pinned melt-gauge is the working style check.
+- **Gate**: every corpus line returns clean. A shape-only gate admits ANY bracketed chain; a strict language also refuses every word its examples do not hold (`DESIGN.md` §3 · §4), and `roll_up_algebra` forges strict by default. Say which gate ran before claiming "gated clean" as style enforcement; the CoR's cue-pinned melt-gauge checks the spoken register, which no gate reads.
 - **Closure** (rollup lane): `system.closed == True`, `report.violations == 0`.
 - **Suites**: `.venv/bin/python -m pytest packages/{accc,corcc,sccc,chainaios}/tests -q` → all green (36 at v0.1.48).
 - **Changelog gate**: `scripts/check_changelog.py` exit 0 (local smoke — the real `deploy.yml` fires only in the public repo's CI).

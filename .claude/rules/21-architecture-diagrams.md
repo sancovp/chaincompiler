@@ -22,14 +22,14 @@ flow sits on the boxes it runs through.
 ```mermaid
 flowchart TB
     subgraph AGENT["Agent tier"]
-        CA["chainaios<br/>construct_language · roll_up_algebra · GBA · COG · HBA · the detectors · the record of made agents · the agent slot<br/>(installs the chaincompiler CLI)"]
+        CA["chainaios<br/>construct_language · roll_up_algebra · GBA · COG · HBA · the persona front end and its walk · the detectors · the record of made agents · the agent slot<br/>(installs the chaincompiler CLI)"]
     end
     subgraph CHAIN["Chain tier — each PRODUCES a skill dir"]
         direction LR
         ACCC["accc<br/>attention chains"] --> CORCC["corcc<br/>chains of reasoning"] --> SCCC["sccc<br/>skill chains"]
     end
     subgraph BASE["Base"]
-        CC["chaincompiler<br/>forge · gate · grammar · package · prime · persona"]
+        CC["chaincompiler<br/>forge · gate · grammar · package · prime"]
     end
     subgraph ENG["Engine (in this repo)"]
         RC["rulecatcher — the gate"]
@@ -51,7 +51,8 @@ flowchart TB
         SI["si — two servers: si-build-server, the build tool, the maker agent's own; si-server, the navigator, at the user's own agent, which the plugin registers · DESIGN §14"]
     end
     subgraph SURFACE["The project surface — DESIGN §16 · §17 · §18 · §19"]
-        PLUG["the plugin — plugin.json · marketplace.json · skills/ · .mcp.json; an agent ships as an install skill"]
+        PLUG["the plugin — plugin.json · marketplace.json · skills/ · .mcp.json · hooks/ (the usage hook) · commands/ · agents/ (the skill-improver); an agent ships as an install skill"]
+        CHK["checks.yml — the public repository runs the packages' tests, the examples and the import contract on every push"]
         UVL["the plugin's Python from PyPI through uv — .mcp.json: uv runs server/launch.py --from chaincompiler-si==release si-server · every shipped skill's uv line, in uvline.py's words"]
         LAUNCH["server/launch.py — standard library only: answers initialize and tools/list at once (server/tools.json, written by build_server_tools.py from the real server), starts si-server through uv tool run, then passes every message through"]
         VER["one version line — set_version.py writes it; check_versions.py refuses a tree where any line, pin, build-file declaration, uv line or copy is off"]
@@ -87,10 +88,13 @@ flowchart TB
     PLUG -.->|"its capability skills open it first, where it is installed"| BK
     ARC --> CC
     GS -.-> CC
-    CC -.-> GS
+    CA -.-> GS
+    GR -.-> RC
     PLUG --> LAUNCH
     LAUNCH --> SI
     PLUG -.-> UVL
+    PLUG -.->|"its hook's log, its commands and its agent"| MK
+    CHK -.-> CA
     UVL -.-> PYPI
     VER -.-> PLUG
     PPROOF -.-> PLUG
@@ -158,8 +162,9 @@ flowchart TB
 
 The system **grows from its own gaps**: usage + reports feed improvement, which
 feeds back into the organized namespace. Same closure, one ring higher.
-Built: coordinates and the reports store (`report-missed-skill`). ASPIRATIONAL: the usage hook, the
-frontend and the improver agent (`BACKLOG.md` P6).
+Organize is coordinates and the metadata gate (`ccmarket check-metadata`); observe is the plugin's usage hook, its
+count (`ccmarket usage`) and the dashboard (`ccmarket dashboard`); improve is the reports store and the plugin's
+`skill-improver` agent (`DESIGN.md` §15 · §16).
 
 ---
 
@@ -211,15 +216,15 @@ flowchart BT
     si --> market
     glyphsteer -.-> chaincompiler
     glyphsteer -.-> rulecatcher
-    chaincompiler -.-> glyphsteer
+    goldenreq -.-> rulecatcher
     classDef ext fill:#f6f6f5,stroke:#9a9a96;
     class APE,PSC,ST ext;
 ```
 
-The grey boxes come from PyPI; every other box is a package under `packages/`. `goldenreq` depends on
-nothing. The dotted pair `chaincompiler` ⇄ `glyphsteer` is a lazy import cycle (each imports the other inside
-functions), outside the contract and owed a break (`DESIGN.md` §2). `.importlinter` enforces the six-layer chain `chainaios > sccc > corcc > accc > chaincompiler >
-prompt_engineering` (`DESIGN.md` §2).
+The grey boxes come from PyPI; every other box is a package under `packages/`. `goldenreq` imports
+rulecatcher only inside the effect that adopts a rule. No pair imports each other: the persona front end, which needs
+`glyphsteer`, is `chainaios`'s. `.importlinter` holds every package under one layered contract, lazy imports included
+(`DESIGN.md` §2).
 
 ---
 

@@ -4,7 +4,7 @@ This package imports only DOWN (APE + honeyc + rulecatcher). It is the machine t
   - forge   : the generic "forge a language" core (Language / forge / gate_language / grammar / package_skill)
   - bridge  : the HoneyC compile seam + the rulecatcher grammar seam (learn / gate, re-exported from APE)
   - prime   : build_prime — the re-injectable prime block
-  - skillpack / persona : SKILL.md packaging + the glyph-persona-program compiler
+  - skillpack : SKILL.md packaging (the glyph-persona front end, which needs GlyphSteer, is `chainaios.persona`)
 
 ACCC / CORCC / SCCC build ON this base (they import CC). CC NEVER imports the *CC. The Bandit AIOS
 application that orchestrates AC+CoR+SC (construct_language / GBA / HBA / COG) lives ABOVE the *CC in the
@@ -12,7 +12,7 @@ application that orchestrates AC+CoR+SC (construct_language / GBA / HBA / COG) l
 """
 from __future__ import annotations
 
-__version__ = "0.4.2"
+__version__ = "0.5.0"
 
 from .bridge import compile_chain, gate, learn
 from .prime import build_prime

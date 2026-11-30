@@ -42,7 +42,7 @@ sys.path.insert(0, str(HERE))
 from update_site import parse_changelog  # noqa: E402
 from uvline import server_launch  # noqa: E402
 
-LOWER = {"agent-prompt-engineering": "0.2.0", "agent-skilltree": "0.5.0"}
+LOWER = {"agent-prompt-engineering": "0.2.0", "agent-skilltree": "1.0.0"}
 LICENSE = "MIT"         # the repository's LICENSE, as every package's metadata states it
 SETUPTOOLS = 77         # the first setuptools that reads `license = "MIT"` (an SPDX expression)
 
@@ -57,7 +57,7 @@ OUTSIDE = {"skilltree": "agent-skilltree", "prompt_engineering": "agent-prompt-e
 LAZY = {("chainaios", n): ["glyphsteer"] for n in
         ("roll_up_algebra", "hierarchicalize", "make_gba", "construct_into", "make_hba", "make_cog")}
 LAZY[("glyphsteer", "GlyphGrammar")] = ["chaincompiler", "rulecatcher"]
-LAZY[("chaincompiler", "compile_persona")] = ["glyphsteer"]
+LAZY[("chainaios", "compile_persona")] = ["glyphsteer"]
 
 FENCE = re.compile(r"^```([A-Za-z0-9_-]*)\s*$")
 

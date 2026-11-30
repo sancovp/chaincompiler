@@ -72,7 +72,7 @@ def persona(prompt_file: Path, out_dir: Path) -> None:
     Parses the three layers — [VarDefs] legend, ⚙️ workflow, [ROLE] wrapper — into the
     artifacts the rest of ChainCompiler eats. Gates a legend chain via rulecatcher.
     """
-    from chaincompiler.persona import compile_persona
+    from chainaios.persona import compile_persona
     res = compile_persona(prompt_file.read_text(encoding="utf-8"), out_dir)
     click.echo(f"══ compiled persona '{res['name']}' ══")
     click.echo(f"  legend : {res['axes']} glyph axes → {res['legend']}")
@@ -80,6 +80,30 @@ def persona(prompt_file: Path, out_dir: Path) -> None:
     click.echo(f"  skill  : {res['skill']}")
     if res["gate"]:
         click.echo(f"  gate   : chain {res['gate']['chain']} → {res['gate']['verdict']} (rulecatcher)")
+
+
+@main.command(name="persona-step")
+@click.argument("skill_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--advance", is_flag=True, help="the current step is performed: move to the next one")
+@click.option("--confirm", is_flag=True, help="the user confirmed: at a loop step, go on to the terminal step")
+@click.option("--restart", is_flag=True, help="begin the walk again from the first step")
+def persona_step(skill_dir: Path, advance: bool, confirm: bool, restart: bool) -> None:
+    """Walk a compiled persona's ⚙️ workflow: say which step to perform now, and move when it is performed.
+
+    The walk is kept in the persona's folder (`walk.json`). A looping step sends it back for another round; the
+    terminal step is reached with --confirm, and only after a whole round.
+    """
+    from chainaios.persona import walk_step
+    try:
+        now = walk_step(skill_dir, advance=advance, confirm=confirm, restart=restart)
+    except (ValueError, FileNotFoundError) as exc:
+        raise click.ClickException(str(exc))
+    if now["done"]:
+        click.echo(f"the walk is done after {now['round']} round(s)")
+        return
+    ctrl = f"  [{', '.join(now['ctrl'])}]" if now["ctrl"] else ""
+    click.echo(f"round {now['round'] + 1} · step ⚙️{now['step']}{ctrl}")
+    click.echo(now["do"])
 
 
 @main.group()

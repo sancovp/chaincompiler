@@ -1,0 +1,54 @@
+name: checks
+
+# Runs the repository's own checks on every push and every pull request (DESIGN.md §19): each package's suite,
+# the examples end to end, and the import contract — from a clean clone installed with ./install.sh, on the
+# lowest Python the build files admit and on the newest.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.x"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: SWI-Prolog (honeyc's Prolog lens is run for real)
+        run: sudo apt-get update && sudo apt-get install -y swi-prolog-nox
+
+      - name: Install the fifteen packages, editable
+        run: ./install.sh
+
+      - name: Install the test tools
+        run: python3 -m pip install pytest import-linter
+
+      - name: Each package's suite
+        run: python3 -m pytest packages -q
+
+      - name: One domain through every package, end to end
+        run: python3 examples/_all/run_all.py
+
+      - name: The roll-up closes on a domain and on the system's own components
+        run: python3 examples/_all/bandit_self.py
+
+      - name: The nutrition agent
+        run: python3 -m pytest examples/nutrition -q
+
+      - name: The import contract
+        run: lint-imports

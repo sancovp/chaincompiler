@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-372%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-419%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -226,7 +226,8 @@ archetype demo
 
 The state-machine mechanics are G0-by-definition; the music↔archetype frame is a G8
 resonance; whether the Becoming-cycle **closes or only tempers** (the comma) is the
-open seam. Its spec, `ARCHETYPE-COMPILER.md`, is not yet published with this repo ([`DESIGN.md`](DESIGN.md) §12).
+open seam. Its spec is [`packages/archetype/ARCHETYPE-COMPILER.md`](packages/archetype/ARCHETYPE-COMPILER.md), with
+its correspondence map beside it ([`DESIGN.md`](DESIGN.md) §12).
 </details>
 
 ---
@@ -375,6 +376,44 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.5.0 — 2026-11-29
+
+Everything code could reach of what the design marked owed or not built, in one release, on SkillTree 1.0.
+
+- **SkillTree 1.0 is required** by every package that uses it (`agent-skilltree>=1.0.0`). Its search reads any query
+  and it writes a tree's descriptions as quoted YAML, so both defects the design carried for it are closed (§10).
+- **`gba check` compares every body with its source.** The manifest's tree is materialized again into a scratch folder
+  and every node's `SKILL.md` compared byte for byte; a body edited by hand inside the tree is listed (§8).
+- **A rebuild keeps the agent's folders in place.** The tree is materialized beside the agent and merged in, so a shell
+  standing in the agent's folder, or in a branch of its tree, keeps its working directory across `gba construct` (§8).
+- **The record names an agent by its domain**, and by its folder's name only when it has none (§7).
+- **bigdog's exported rule scope carries no time**, so two builds of the same inputs are the same bytes; `rulecatcher
+  import-scope` reads an undated decision as the oldest (§16 · §3).
+- **A skill chain's step resolves to its package**, never to the organizing tree's copy of it (§5).
+- **A merged snapshot leaves each rule at its latest decision's status**, so a rule's status and history agree (§3).
+- **A strict language pins its words.** Measured on every corpus under `packages/accc/examples`, rulecatcher adopts no
+  token rule that pins a focus, so a strict language's gate refuses every word its examples do not hold. The
+  constructors (`construct_language`, `roll_up_algebra`, and so `make_gba` and `gba construct`) forge strict by
+  default; `accc.forge` and `chaincompiler.forge` stay shape-only unless asked (§3 · §4 · §7).
+- **The base imports nothing from beside the tiers.** The glyph-persona front end is `chainaios.persona` (it was
+  `chaincompiler.persona`; the `chaincompiler persona` command is unchanged), which ends the lazy import cycle with
+  GlyphSteer, and the import contract now holds every package, lazy imports included (§2).
+- **A persona's `⚙️` workflow is walked.** `chainaios.persona.Workflow` follows the steps' loop and terminal step, and
+  `chaincompiler persona-step <folder>` keeps a walk between an agent's turns (§7).
+- **Every CoR of a persona bundle is seated.** `personacc.seat` returns the further ones as `seats`, and
+  `make_gba(seats=)` seats each as a branch of its own (§6 · §8).
+- **goldenreq's last two effects**: `rule-adopt` adopts the named rules through rulecatcher, and `template-promote`
+  copies a skill folder into the canonical set with its index (§9).
+- **The Skill OS.** The plugin carries a usage hook (each skill opened is logged), two commands (`/improve-skills`,
+  `/skill-dashboard`) and the `skill-improver` agent, which works the open reports. `ccmarket` gains `usage`,
+  `dashboard` and `check-metadata` (§15 · §16).
+- **The archetype compiler's specification is in its folder**: `packages/archetype/ARCHETYPE-COMPILER.md` and its
+  correspondence map, holding the compiler's own theory (§12).
+- **The public repository runs the checks** on every push and pull request (`.github/workflows/checks.yml`), and every
+  action its workflows use runs on Node 24 (§19).
+- `dietc`'s command line says the nutrition agent is the front end and these are its tools.
+- Suite: 419 passed in `pytest packages`.
 
 ### v0.4.2 — 2026-11-29
 - **Every chain an agent starts with carries the name given to it.** `chaincompiler gba new` could not name the chains
@@ -978,20 +1017,20 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 
 | package | is | tests |
 |---|---|---|
-| `rulecatcher` | the linter / gate | 43 |
+| `rulecatcher` | the linter / gate | 47 |
 | `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 84 |
-| `chaincompiler` | the base | 14 |
-| `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 6 |
-| `chainaios` | the agent tier (GBA · COG · HBA), the detectors, the record of made agents, the agent slot | 52 |
-| `personacc` / `personapack` | personas | 14 / 29 |
-| `goldenreq` | the acceptance gate | 9 |
+| `chaincompiler` | the base | 9 |
+| `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 9 |
+| `chainaios` | the agent tier (GBA · COG · HBA), the persona front end and its walk, the detectors, the record of made agents, the agent slot | 82 |
+| `personacc` / `personapack` | personas | 16 / 29 |
+| `goldenreq` | the acceptance gate and its four effects | 12 |
 | `glyphsteer` | retrieval steering | 53 |
 | `archetype` | archetype-as-state-machine compiler | 11 |
-| `market` (`ccmarket`) | the exchange, the reports queue, the registry and its federation | 25 |
+| `market` (`ccmarket`) | the exchange, the reports queue, the usage count, the dashboard, the metadata gate, the registry and its federation | 35 |
 | `si` | the self-interpreter: the navigator and the build tool | 17 |
-| `agent-skilltree` | the organization (published on PyPI, ≥0.5.0; import `skilltree`) | — (its own suite) |
+| `agent-skilltree` | the organization (published on PyPI, ≥1.0.0; import `skilltree`) | — (its own suite) |
 
-**372 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**419 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 

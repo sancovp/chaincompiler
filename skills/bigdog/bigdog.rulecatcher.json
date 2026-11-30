@@ -15,7 +15,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "CLOSE_DELIM",
       "new_status": "adopted",
       "prefix": [
@@ -30,7 +29,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "IDENTIFIER",
       "new_status": "adopted",
       "prefix": [
@@ -44,7 +42,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "IDENTIFIER",
       "new_status": "adopted",
       "prefix": [
@@ -59,7 +56,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "OPERATOR",
       "new_status": "adopted",
       "prefix": [
@@ -74,7 +70,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "Sense",
       "new_status": "adopted",
       "prefix": [
@@ -89,7 +84,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "::",
       "new_status": "adopted",
       "prefix": [
@@ -104,7 +98,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "=>",
       "new_status": "adopted",
       "prefix": [
@@ -119,7 +112,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "]",
       "new_status": "adopted",
       "prefix": [
@@ -134,7 +126,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "]",
       "new_status": "adopted",
       "prefix": [
@@ -149,7 +140,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "G2",
       "new_status": "adopted",
       "prefix": [
@@ -164,7 +154,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "IDENTIFIER",
       "new_status": "adopted",
       "prefix": [
@@ -179,7 +168,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "::",
       "new_status": "adopted",
       "prefix": [
@@ -194,7 +182,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "Actualize",
       "new_status": "adopted",
       "prefix": [
@@ -209,7 +196,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "=>",
       "new_status": "adopted",
       "prefix": [
@@ -224,7 +210,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "=>",
       "new_status": "adopted",
       "prefix": [
@@ -239,7 +224,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "=>",
       "new_status": "adopted",
       "prefix": [
@@ -254,7 +238,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "]",
       "new_status": "adopted",
       "prefix": [
@@ -269,7 +252,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "]",
       "new_status": "adopted",
       "prefix": [
@@ -284,7 +266,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "]",
       "new_status": "adopted",
       "prefix": [
@@ -299,7 +280,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "G8",
       "new_status": "adopted",
       "prefix": [
@@ -314,7 +294,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "|",
       "new_status": "adopted",
       "prefix": [
@@ -329,7 +308,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "IDENTIFIER",
       "new_status": "adopted",
       "prefix": [
@@ -344,7 +322,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "OPERATOR",
       "new_status": "adopted",
       "prefix": [
@@ -359,7 +336,6 @@
     {
       "actor": "build",
       "automatic": false,
-      "created_at": "2026-10-23 20:52:38",
       "expected_token": "=>",
       "new_status": "adopted",
       "prefix": [

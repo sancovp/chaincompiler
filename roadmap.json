@@ -88,11 +88,11 @@
       "status": "in_progress",
       "blurb": "Organize → observe → improve the global skill namespace. Shared human/agent interface.",
       "items": [
-        "Organize: coord/metadata/schema over ~/.claude/skills (coords ✓)",
+        "Organize: coordinates and the metadata gate, ccmarket check-metadata (done)",
         "report-missed-skill + reports store ✓",
-        "Analytics: skill-usage tracking (a hook)",
-        "Frontend: tree + analytics + problem-marking, launched from the root skill",
-        "Improve loop: reports → agent → skill-improver / create"
+        "Analytics: the plugin's usage hook and ccmarket usage (done)",
+        "Frontend: ccmarket dashboard — the tree, its usage, the skills never used, the open reports (done)",
+        "Improve loop: the skill-improver agent works the report queue (done); the live watch and treeing the user's own library are the author's call (pending)"
       ]
     },
     {
@@ -103,7 +103,8 @@
       "items": [
         "plugin.json + marketplace.json manifests (done)",
         "bundles the capability skills + the SI MCP (done)",
-        "commands + agents in the plugin (pending)",
+        "commands, an agent and a usage hook in the plugin (done)",
+  "an icon for the plugin's listing — the author's to choose (pending)",
         "one-command install / distribute — moved to P10 Distribution"
       ]
     },

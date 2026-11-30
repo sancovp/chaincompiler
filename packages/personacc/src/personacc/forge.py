@@ -348,17 +348,19 @@ def seat(bundle: PersonaBundle) -> dict:
           "blurb":      bundle.blurb,
           "role_block": role_block(bundle), # rendered from the description blocks (or None)
           "persona":    bundle.cors[0],     # the first CoR is seated as the GBA's CoR
-        }
+          "seats":      bundle.cors[1:],    # every further CoR, each seated as a branch of its own — only when
+        }                                   # the bundle holds more than one
 
-    FUTURE WORK: only `cors[0]` is seated. A GBA seats exactly one CoR persona
-    today (the melt-gauge is one ordered move-chain), so multi-CoR bundles have
-    their remaining CoRs compiled into the SKILL.md by `package` but not seated.
-    Seating additional CoRs (e.g. as sub-personas / a routed ensemble) is future
-    work — it needs a `make_gba` that carries more than one persona seam.
+    The first CoR is the agent's own chain of reasoning, its root role. Every further CoR is seated by `make_gba`
+    as a branch with its own `CLAUDE.md`, its CoR and an attention chain of its own moves, so an agent made from a
+    bundle of several CoRs holds every one of them, each reached by reading into its branch.
     """
-    return {
+    kwargs = {
         "atoms": list(bundle.acs),
         "blurb": bundle.blurb,
         "role_block": role_block(bundle),
         "persona": bundle.cors[0],
     }
+    if len(bundle.cors) > 1:
+        kwargs["seats"] = list(bundle.cors[1:])
+    return kwargs

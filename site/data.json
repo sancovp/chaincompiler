@@ -88,11 +88,11 @@
       "status": "in_progress",
       "blurb": "Organize \u2192 observe \u2192 improve the global skill namespace. Shared human/agent interface.",
       "items": [
-        "Organize: coord/metadata/schema over ~/.claude/skills (coords \u2713)",
+        "Organize: coordinates and the metadata gate, ccmarket check-metadata (done)",
         "report-missed-skill + reports store \u2713",
-        "Analytics: skill-usage tracking (a hook)",
-        "Frontend: tree + analytics + problem-marking, launched from the root skill",
-        "Improve loop: reports \u2192 agent \u2192 skill-improver / create"
+        "Analytics: the plugin's usage hook and ccmarket usage (done)",
+        "Frontend: ccmarket dashboard \u2014 the tree, its usage, the skills never used, the open reports (done)",
+        "Improve loop: the skill-improver agent works the report queue (done); the live watch and treeing the user's own library are the author's call (pending)"
       ]
     },
     {
@@ -103,7 +103,8 @@
       "items": [
         "plugin.json + marketplace.json manifests (done)",
         "bundles the capability skills + the SI MCP (done)",
-        "commands + agents in the plugin (pending)",
+        "commands, an agent and a usage hook in the plugin (done)",
+        "an icon for the plugin's listing \u2014 the author's to choose (pending)",
         "one-command install / distribute \u2014 moved to P10 Distribution"
       ]
     },
@@ -169,6 +170,29 @@
     }
   ],
   "changelog": [
+    {
+      "version": "v0.5.0",
+      "date": "2026-11-29",
+      "changes": [
+        "**SkillTree 1.0 is required** by every package that uses it (`agent-skilltree>=1.0.0`). Its search reads any query",
+        "**`gba check` compares every body with its source.** The manifest's tree is materialized again into a scratch folder",
+        "**A rebuild keeps the agent's folders in place.** The tree is materialized beside the agent and merged in, so a shell",
+        "**The record names an agent by its domain**, and by its folder's name only when it has none (\u00a77).",
+        "**bigdog's exported rule scope carries no time**, so two builds of the same inputs are the same bytes; `rulecatcher",
+        "**A skill chain's step resolves to its package**, never to the organizing tree's copy of it (\u00a75).",
+        "**A merged snapshot leaves each rule at its latest decision's status**, so a rule's status and history agree (\u00a73).",
+        "**A strict language pins its words.** Measured on every corpus under `packages/accc/examples`, rulecatcher adopts no",
+        "**The base imports nothing from beside the tiers.** The glyph-persona front end is `chainaios.persona` (it was",
+        "**A persona's `\u2699\ufe0f` workflow is walked.** `chainaios.persona.Workflow` follows the steps' loop and terminal step, and",
+        "**Every CoR of a persona bundle is seated.** `personacc.seat` returns the further ones as `seats`, and",
+        "**goldenreq's last two effects**: `rule-adopt` adopts the named rules through rulecatcher, and `template-promote`",
+        "**The Skill OS.** The plugin carries a usage hook (each skill opened is logged), two commands (`/improve-skills`,",
+        "**The archetype compiler's specification is in its folder**: `packages/archetype/ARCHETYPE-COMPILER.md` and its",
+        "**The public repository runs the checks** on every push and pull request (`.github/workflows/checks.yml`), and every",
+        "`dietc`'s command line says the nutrition agent is the front end and these are its tools.",
+        "Suite: 419 passed in `pytest packages`."
+      ]
+    },
     {
       "version": "v0.4.2",
       "date": "2026-11-29",

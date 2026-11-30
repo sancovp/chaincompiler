@@ -7,7 +7,7 @@ EVERY package in the monorepo, end to end, each stage asserting, ending in a
 verifiable round-trip. This is the dogfood: if `./install.sh` worked, this runs
 green from a clean clone and proves the whole stack composes on a single artifact.
 
-    persona  → AIOS dir (legend + gated chain + SKILL.md)         [chaincompiler.persona]
+    persona  → AIOS dir (legend + gated chain + SKILL.md)         [chainaios.persona]
     honeyc   → parse a dense-rune chain into statements           [honeyc]
     gate     → rulecatcher admits valid syntax, rejects foreign   [chaincompiler.bridge]
     construct→ AC + CoR + SC minted in one call                   [chainaios over accc · corcc · sccc]
@@ -27,7 +27,7 @@ from pathlib import Path
 # the whole stack
 import chaincompiler as cc
 import chainaios
-from chaincompiler.persona import compile_persona
+from chainaios.persona import compile_persona
 from rulecatcher.db import connect
 import honeyc
 import glyphsteer as gs

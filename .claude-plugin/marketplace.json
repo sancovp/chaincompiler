@@ -9,8 +9,8 @@
     {
       "name": "chaincompiler",
       "source": "./",
-      "description": "A compiler-compiler for cognition — eight capability skills (make-prompt/make-persona/big-generator/persona-generator/forge-attention-chain/forge-cor/forge-skillchain/construct-language) + bandit-chain-system, glyphsteer, glyphsteer-dense, report-missed-skill, bigdog, two minted style chain systems (adam-curtis-narration-style, explain-something-fractally, each with its parts and its tree) and the navigator half of the Self-Interpreter MCP Every maker opens the base skill package paia-base-kit first, where it is installed. Its Python comes from PyPI through uv, pinned to the plugin's release.",
-      "version": "0.4.2"
+      "description": "A compiler-compiler for cognition — eight capability skills (make-prompt/make-persona/big-generator/persona-generator/forge-attention-chain/forge-cor/forge-skillchain/construct-language) + bandit-chain-system, glyphsteer, glyphsteer-dense, report-missed-skill, bigdog, two minted style chain systems (adam-curtis-narration-style, explain-something-fractally, each with its parts and its tree) the navigator half of the Self-Interpreter MCP, and the Skill OS over your own skills (a usage hook, /improve-skills, /skill-dashboard and the skill-improver agent). Every maker opens the base skill package paia-base-kit first, where it is installed. Its Python comes from PyPI through uv, pinned to the plugin's release.",
+      "version": "0.5.0"
     }
   ]
 }

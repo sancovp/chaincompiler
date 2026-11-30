@@ -1,25 +1,45 @@
 # import-linter — the layering kill-criterion (DESIGN.md §2).
-# Enforces the target DAG: imports only ever point DOWN.
-#   chainaios (Bandit AIOS) > sccc > corcc > accc (cognition) > chaincompiler (compiler-compiler) > prompt_engineering (APE base)
-# The *CC are MADE FROM chaincompiler (they import it); chaincompiler imports only APE and NEVER the *CC.
-# The AIOS app (construct_language / GBA / HBA / COG) lives in `chainaios`, ABOVE the *CC.
+# Enforces the whole DAG, every package of the repository: imports only ever point DOWN, an import inside a function
+# included.
+#   si > personapack > personacc · chainaios > sccc > corcc > accc > glyphsteer · archetype > chaincompiler
+#      > dietc > honeyc · ccmarket · goldenreq > prompt_engineering (APE, whose grammar seam is rulecatcher's) > rulecatcher
+# The *CC are MADE FROM chaincompiler (they import it); chaincompiler imports only the engine and APE, NEVER the *CC
+# and nothing from beside the tiers. The AIOS app (construct_language / GBA / HBA / COG, the persona front end)
+# lives in `chainaios`, ABOVE the *CC. Packages on one line are siblings: neither is above the other. `skillchain`,
+# the roll-up writer, is one module that imports nothing of ours, and the contract takes packages only.
 
 [importlinter]
 root_packages =
+    si
+    personapack
+    personacc
     chainaios
     sccc
     corcc
     accc
+    glyphsteer
+    archetype
     chaincompiler
+    honeyc
+    dietc
+    rulecatcher
+    ccmarket
+    goldenreq
     prompt_engineering
 
 [importlinter:contract:down-only]
-name = Ecosystem DOWN-only (CC is the BASE; the *CC are made FROM CC; AIOS on top)
+name = Ecosystem DOWN-only (CC is the BASE; the *CC are made FROM CC; AIOS on top; every package under the contract)
 type = layers
 layers =
-    chainaios
+    si
+    personapack
+    personacc : chainaios
     sccc
     corcc
     accc
+    glyphsteer : archetype
     chaincompiler
+    dietc
+    honeyc : ccmarket : goldenreq
     prompt_engineering
+    rulecatcher
