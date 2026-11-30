@@ -121,6 +121,11 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 ## Cross-cutting / loose ends
 
 - [ ] **Tree-ify the real library** — the ~70 FLAT skills in `~/.claude/skills` all auto-load every session; turn them into one tree so a session loads one root and `cat`s to the exact skill (the real payoff of SkillTree). *The author's call — it reorganizes the live library.*
+- [x] (v0.5.1) The sibling mint — a minted agent is an agent of its own beside its minter, one route to it in the minter's tree (`DESIGN.md` §8)
+- [x] (v0.5.1) The grant — minting only for an agent an accepted `mint-grant` request names; goldenreq's fifth kind and its `file` command (`DESIGN.md` §8 · §9)
+- [x] (v0.5.1) Done as a check — `chaincompiler done set|show|check`, run by the agent slot's call (`DESIGN.md` §8 · §20)
+- [x] (v0.5.1) A seat that asks for the build tool — `chaincompiler agent seat --build-tool` (`DESIGN.md` §14 · §20)
+- [x] (v0.5.1) `gba search` prints the file the Read tool opens; `gba check` names an edited body; the usage hook's folder from the session's transcript; the public checks on `main` and pull requests, so a release is tagged
 - [x] (v0.5.0) Bump GitHub Actions to Node 24 — every action the three workflows use is at a release that runs on it (`DESIGN.md` §19)
 - [x] LICENSE (MIT)
 - [x] **Two style ACs minted through the accc door** (2026-08-12) — `adam-curtis-narration-style` + `explain-something-fractally` (`skills/`), forged from example corpora in `packages/accc/examples/*.ac`, exemplars gated clean. Found + fixed en route: `install.sh` omitted `glyphsteer` from its editable-package list (and `numpy`, its dep) — `roll_up_algebra`'s persona AIOS silently fell to the no-legend fallback and `test_persona_aios_has_kb_and_glyphsteer_instructions` failed on a fresh install.

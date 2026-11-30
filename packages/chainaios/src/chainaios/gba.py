@@ -88,6 +88,15 @@ def default_rule_blocks(domain: str, root_node: str | None = None) -> dict[str, 
             f"(`chaincompiler gba search <this-dir> loop`), Read it, and walk it "
             "(Task → Recall=Select(search→match) → Decide → Construct|Exec → Reward).",
             "",
+            "**Opening a skill:** under each hit `gba search` prints the `SKILL.md` to open, relative to this "
+            "directory. Open it with the Read tool at that path, never with `cat`: only the Read tool loads the "
+            "role and the rules of the folder it enters.",
+            "",
+            "**Done is a check, never a feeling:** when the project you were given carries a done-check "
+            "(`chaincompiler done show <project>`), the task is finished only when `chaincompiler done check "
+            "<project>` exits 0. Until it does, keep the work moving — in your own chains, or handed to a sibling "
+            "through its route.",
+            "",
             "**Addressing:** every node has a coordinate (`0` → `0.1` → `0.1.1` …). "
             "`gba search <this-dir> \"<q>\" --scope 0.1` searches ONLY `0.1` + its descendants "
             "(*where you are = what you see*); add `--newest` to forward only the latest versions.",
@@ -110,9 +119,12 @@ def default_rule_blocks(domain: str, root_node: str | None = None) -> dict[str, 
         "04-self-expansion.md": "\n".join([
             "# Rule: place + expand (never drop a skill flat)", "",
             "Every skill you make is **placed, not dropped**: gate it → place it in the tree with a "
-            "coordinate (`chaincompiler gba construct <this-dir> …` does this + re-indexes). **Every dir is "
-            "automatically an AIOS** — if the new thing is a domain/role, give it its own AIOS "
-            "(`chaincompiler gba new <domain> <dir> -a …`). When you *improve* a skill, bump its `version:` "
+            "coordinate (`chaincompiler gba construct <this-dir> …` does this + re-indexes). A new domain or role "
+            "that needs an agent of its own is a **sibling agent**, never a chain inside you: `chaincompiler gba "
+            "mint <this-dir> <name> -a …` makes it beside your folder, with its own loop, index and `kb/`, and "
+            "places a route to it in your tree. Minting is granted, never yours by default: the command refuses "
+            "until the one you work for has granted it to you. When you need it, say so in your result and name "
+            "your folder; the grant is theirs to give, and you never give it to yourself. When you *improve* a skill, bump its `version:` "
             "(keep the old as history); search forwards to the newest (`gba search … --newest`). Full "
             "protocol: the home-level **`adding-a-skill`** skill. This is how the tree self-expands.",
         ]),
@@ -553,6 +565,94 @@ def construct_into(gba: GBA, name: str, atoms: list[str], *, blurb: str = "", pe
     _, n, lords = _apply_tree(gba, tree_dict)
     gba.report.update({"indexed_skills": n, "lords": lords})
     return sysd
+
+
+def grant_file(root: str | Path) -> Path:
+    """Where an agent's mint grant is kept: `.<name>.mint-grant.json` beside its folder, never inside it. A seated
+    agent's commands write only inside its own folder and the project it was given, so it cannot write its own."""
+    root = Path(root)
+    return root.parent / f".{root.name}.mint-grant.json"
+
+
+def may_mint(gba: GBA) -> bool:
+    """Whether the making of sibling agents was granted to this agent: the grant file beside its folder names it,
+    who accepted and on which request. Only an accepted `mint-grant` request writes that file (goldenreq's effect) —
+    never the agent's maker, and never the agent; nothing inside the agent's own folder counts as a grant."""
+    try:
+        grant = json.loads(grant_file(gba.root).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (isinstance(grant, dict) and grant.get("agent") == gba.root.name
+            and bool(grant.get("by")) and bool(grant.get("request")))
+
+
+def _tree_names(node: dict) -> set[str]:
+    return {node.get("name")} | {n for c in node.get("children", []) for n in _tree_names(c)}
+
+
+def spawn_sibling(gba: GBA, name: str, atoms: list[str] | dict, *, blurb: str = "", persona=None,
+                  role_block: str | None = None, rule_blocks: dict | None = None) -> GBA:
+    """Mint NAME as an agent of its own beside this one, and place a route to it in this agent's tree.
+
+    The minted agent is a whole GBA (`make_gba`) in the folder next to the minter's — its own role, loop, chains,
+    index and `kb/` — and the minter's tree gains one skill, the route, whose body says where the sibling is and that
+    reading into its folder is becoming it. Nothing of the sibling is copied into the minter: `construct_into` grows
+    an agent's own chains, and this makes another agent. The sibling is made without the grant; it asks for its own.
+
+    Refused, before anything is written: an agent the making of siblings was not granted to (`PermissionError`), a
+    name with no letter or digit, and a route name the minter's tree already holds (`ValueError`), and a name whose
+    folder, sources or grant file already stand beside the minter (`FileExistsError`). A mint that fails part-way
+    removes what it made and leaves the minter's manifest as it was. Returns the sibling; its report's `route` names
+    the skill placed."""
+    if not may_mint(gba):
+        raise PermissionError(
+            f"minting was not granted to the agent at {gba.root}. A person grants it, never the agent: "
+            f"`goldenreq file mint-grant {gba.root} --requester <the agent's name>`, then "
+            f"`goldenreq accept <the request> --by <your own name>`")
+    if not re.search(r"[A-Za-z0-9]", name or ""):
+        raise ValueError(f"cannot mint {name!r}: an agent's name needs a letter or a digit")
+    slug = slugify(name)
+    home = gba.root.parent
+    sibling, sibling_src = home / slug, home / f".{slug}.src"
+    for taken in (sibling, sibling_src, grant_file(sibling)):
+        if taken.exists():
+            raise FileExistsError(f"cannot mint {name!r}: {taken.name} already stands beside the agent")
+    route = slugify(f"to-{name}")
+    before = gba.manifest.read_text()
+    tree_dict = _resolved(json.loads(before), gba.root)
+    _refuse_missing_sources(gba, tree_dict)
+    if route in _tree_names(tree_dict):
+        raise ValueError(f"cannot mint {name!r}: the agent's tree already holds a skill named {route!r}")
+    route_src = home / f".{gba.root.name}.src" / "routes" / route
+    try:
+        made = make_gba(name, sibling, atoms=atoms, blurb=blurb, persona=persona, role_block=role_block,
+                        rule_blocks=rule_blocks)
+        route_src.mkdir(parents=True, exist_ok=True)
+        described = f"route to the sibling agent {slug} — an agent of its own beside this one"
+        (route_src / "SKILL.md").write_text(skill_markdown(route, described, "\n".join([
+            f"# Route to the sibling agent `{slug}`", "",
+            f"`{slug}` is an agent of its own, minted by this one. Its folder is `../{slug}/`, beside this agent's "
+            f"folder, with its own role, loop, chains, index and `kb/`. None of it is a chain of this agent.", "",
+            f"- To hand it a task, or to become it: Read `../{slug}/CLAUDE.md`, a path relative to this agent's "
+            f"folder. Reading into its folder loads its role and its rules, and that is the switch of identity.",
+            f"- To see what it holds: `chaincompiler gba search ../{slug} \"<words>\"`.",
+            f"- What it makes it places in its own tree and records in its own `kb/`. This agent's tree holds only "
+            f"this route.",
+            f"- A task handed across this route is finished when the project's done-check passes "
+            f"(`chaincompiler done check <project>`), whichever agent did the last of it."])))
+        tree_dict["children"].append({"name": route, "kind": "skill", "description": described,
+                                      "skill_src": str(route_src)})
+        _, n, lords = _apply_tree(gba, tree_dict)
+    except Exception:
+        for left in (sibling, sibling_src, route_src):    # none of them stood before this call
+            if left.exists():
+                shutil.rmtree(left)
+        if gba.manifest.read_text() != before:            # the minter as it was: its tree without the route
+            _apply_tree(gba, _resolved(json.loads(before), gba.root))
+        raise
+    gba.report.update({"indexed_skills": n, "lords": lords})
+    made.report["route"] = route
+    return made
 
 
 def seat_persona(gba: GBA, persona):

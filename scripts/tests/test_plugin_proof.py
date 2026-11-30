@@ -211,3 +211,25 @@ def test_the_grade_records_the_seconds_from_the_sessions_start_to_the_servers_an
 def test_the_task_file_asks_for_the_skill_the_grader_checks():
     task = (Path(__file__).resolve().parents[1] / "plugin-proof-task.md").read_text(encoding="utf-8")
     assert f"named `{TASK['name']}`" in task and TASK["chain"] in task and "forge-attention-chain" in task
+
+
+def _with_log(tmp_path: Path, rows: list[str]) -> Path:
+    log = tmp_path / "skill-usage.jsonl"
+    log.write_text("".join(json.dumps({"skill": r}) + "\n" for r in rows))
+    (tmp_path / "t.env.json").write_text(json.dumps({"usage_log": str(log)}))
+    return log
+
+
+def test_a_skill_the_usage_hook_did_not_log_fails_exactly_that(tmp_path, work):
+    _with_log(tmp_path, [])
+    g = graded(tmp_path, work, session(), [SERVER_TOOL])
+    assert only_failing(g) == ["the_usage_hook_logged_each_skill_opened"]
+    assert g["evidence"]["skills_opened"] == ["chaincompiler:forge-attention-chain"]
+
+
+def test_a_skill_the_usage_hook_logged_passes_and_a_run_that_named_no_log_is_not_held_to_it(tmp_path, work):
+    _with_log(tmp_path, ["chaincompiler:forge-attention-chain"])
+    assert graded(tmp_path, work, session(), [SERVER_TOOL])["pass"] is True
+    (tmp_path / "t.env.json").unlink()
+    g = graded(tmp_path, work, session(), [SERVER_TOOL])
+    assert g["pass"] is True and g["evidence"]["usage_log_named"] is False

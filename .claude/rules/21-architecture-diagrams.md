@@ -22,7 +22,7 @@ flow sits on the boxes it runs through.
 ```mermaid
 flowchart TB
     subgraph AGENT["Agent tier"]
-        CA["chainaios<br/>construct_language · roll_up_algebra · GBA · COG · HBA · the persona front end and its walk · the detectors · the record of made agents · the agent slot<br/>(installs the chaincompiler CLI)"]
+        CA["chainaios<br/>construct_language · roll_up_algebra · GBA · COG · HBA · the persona front end and its walk · the detectors · the record of made agents · the agent slot · the sibling mint and its grant · the done-check<br/>(installs the chaincompiler CLI)"]
     end
     subgraph CHAIN["Chain tier — each PRODUCES a skill dir"]
         direction LR
@@ -52,7 +52,7 @@ flowchart TB
     end
     subgraph SURFACE["The project surface — DESIGN §16 · §17 · §18 · §19"]
         PLUG["the plugin — plugin.json · marketplace.json · skills/ · .mcp.json · hooks/ (the usage hook) · commands/ · agents/ (the skill-improver); an agent ships as an install skill"]
-        CHK["checks.yml — the public repository runs the packages' tests, the examples and the import contract on every push"]
+        CHK["checks.yml — the public repository runs the packages' tests, the examples and the import contract on every push to main and every pull request"]
         UVL["the plugin's Python from PyPI through uv — .mcp.json: uv runs server/launch.py --from chaincompiler-si==release si-server · every shipped skill's uv line, in uvline.py's words"]
         LAUNCH["server/launch.py — standard library only: answers initialize and tools/list at once (server/tools.json, written by build_server_tools.py from the real server), starts si-server through uv tool run, then passes every message through"]
         VER["one version line — set_version.py writes it; check_versions.py refuses a tree where any line, pin, build-file declaration, uv line or copy is off"]

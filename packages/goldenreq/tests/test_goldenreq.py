@@ -236,3 +236,43 @@ def test_bandit_rule_text_files_a_request_not_self_fold():
     assert "promotion" in text and "accepted verdict" in text
     # the old self-certifying instruction is gone
     assert "fold it into a golden chain" not in text
+
+
+def test_the_command_line_files_a_request_a_handler_then_rules_on(tmp_path, capsys):
+    from goldenreq.cli import main
+    q = _q(tmp_path)
+    agent = tmp_path / "agent"; agent.mkdir()
+    (agent / "gba.json").write_text(json.dumps({"domain": "triage", "name": "triage", "children": []}))
+    assert main(["--queue", str(q), "file", "mint-grant", str(agent), "--requester", "triage",
+                 "--evidence", "kb/a.md", "--evidence", "kb/b.md"]) == 0
+    rid = capsys.readouterr().out.strip()
+    pending = goldenreq.list_pending(q)
+    assert [(r["request_id"], r["kind"], r["evidence"]) for r in pending] == [(rid, "mint-grant", ["kb/a.md", "kb/b.md"])]
+    assert main(["--queue", str(q), "accept", rid, "--by", "triage"]) == 1, "the one who asked cannot accept"
+    grant = tmp_path / ".agent.mint-grant.json"
+    assert not grant.exists() and goldenreq.list_pending(q)
+    assert main(["--queue", str(q), "accept", rid, "--by", "owner"]) == 0
+    assert json.loads(grant.read_text()) == {"agent": "agent", "by": "human:owner", "request": rid}
+    assert json.loads((agent / "gba.json").read_text()) == {"domain": "triage", "name": "triage", "children": []}
+    assert goldenreq.list_pending(q) == []
+
+
+def test_the_command_line_names_the_agents_folder_whole_and_refuses_a_request_with_no_asker(tmp_path, capsys, monkeypatch):
+    from goldenreq.cli import main
+    q = _q(tmp_path)
+    (tmp_path / "agent").mkdir()
+    monkeypatch.chdir(tmp_path)
+    assert main(["--queue", str(q), "file", "mint-grant", "agent", "--requester", "triage"]) == 0
+    capsys.readouterr()
+    assert goldenreq.list_pending(q)[0]["candidate_id"] == str((tmp_path / "agent").resolve())
+    for blank in ("", "  ", "human:"):
+        assert main(["--queue", str(q), "file", "mint-grant", "agent", "--requester", blank]) == 1
+    assert len(goldenreq.list_pending(q)) == 1
+
+
+def test_a_mint_grant_for_a_folder_that_is_no_agent_stays_pending(tmp_path):
+    q = _q(tmp_path)
+    rid = goldenreq.file_request("mint-grant", str(tmp_path / "nothing"), [], "mint", "x", queue_path=q)
+    with pytest.raises(FileNotFoundError):
+        goldenreq.accept(rid, "owner", queue_path=q)
+    assert [r["request_id"] for r in goldenreq.list_pending(q)] == [rid]

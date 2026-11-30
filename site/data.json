@@ -171,6 +171,20 @@
   ],
   "changelog": [
     {
+      "version": "v0.5.1",
+      "date": "2026-11-29",
+      "changes": [
+        "**A minted agent is a sibling.** `chaincompiler gba mint <root> <name> -a \u2026` (`spawn_sibling`) makes an agent of its",
+        "**Minting is granted.** The mint refuses an agent that was not granted it. The grant is goldenreq's fifth kind,",
+        "**Done is a check.** `chaincompiler done set <project> -- <command>` keeps one command whose exit 0 means the task",
+        "**A seat can load the build tool.** `chaincompiler agent seat <folder> --build-tool` registers the building half of",
+        "**`gba search` prints the file to open** under each hit, relative to the agent's folder, and the default rule blocks",
+        "**The usage hook finds the session's own configuration folder** from the transcript the event names, and the plugin",
+        "**The public checks run on `main` and on pull requests**, no longer on every push, so the publisher can tag a",
+        "Suite: 446 passed in `pytest packages`."
+      ]
+    },
+    {
       "version": "v0.5.0",
       "date": "2026-11-29",
       "changes": [

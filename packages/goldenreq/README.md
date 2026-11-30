@@ -42,8 +42,9 @@ handler ──accept(request_id, by, reason) ──► fires the promotion effec
 |---|---|---|
 | `chain-golden` | a bandit chain earned 🏆 twice | append an `ACCEPTED-BY` marker into the GBA KB note (never rewrites agent notes) |
 | `pack-grade-bump` | a personapack PackEntry | **pure** helper returns the new `activation_grade`; personapack applies it |
-| `rule-adopt` | a rulecatcher candidate | **stub** → points at `rulecatcher.engine.adopt_rules` (no fake integration) |
-| `template-promote` | a forged language/template | **stub** → no canonical-template promotion API to call yet |
+| `rule-adopt` | a rulecatcher candidate | adopts the rules its candidate names through rulecatcher's own adopt path |
+| `template-promote` | a forged language/template | copies the candidate skill folder into the canonical set, with its index |
+| `mint-grant` | an agent asking to mint sibling agents | writes the grant file beside that agent's folder; an accept by the one who asked is refused |
 
 ## Record shape
 
@@ -55,6 +56,7 @@ field-by-field mapping is documented at the top of `verdict.py`.
 ## CLI
 
 ```
+goldenreq file <kind> <candidate> --requester <who> [--evidence <receipt>]   # all a gauge may do
 goldenreq list                          # the handler's inbox (pending requests)
 goldenreq accept <id> --by human:alice  # rule accept → fire the effect
 goldenreq reject <id> --by human:alice --reason "…"   # rule reject (reason required)

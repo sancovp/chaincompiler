@@ -294,7 +294,7 @@ repositories, not in this repository, so a reader of a release cannot check them
 ## §7 The agent tier — `chainaios`
 
 `packages/chainaios` builds on the chain compilers and installs the `chaincompiler` command (`layers`,
-`demo`, `persona`, `persona-step`, `gba new|construct|search|check|hba`, `cog new|flow`, `agent seat|call|record`).
+`demo`, `persona`, `persona-step`, `gba new|construct|mint|search|check|hba`, `cog new|flow`, `agent seat|call|record`, `done set|show|check`).
 
 - **`construct_language(domain, ac_chain=, cor_persona=)`** mints a domain's attention chain, its CoR (the
   BANDIT unless one is given) and a skill chain over both — three skill dirs in one call.
@@ -378,6 +378,28 @@ beside it, is checked on its own.
   `cog new` and `gba construct`, the first three taking one `-a` per chain. A name given twice, or one the agent already
   holds — its root, a reasoning chain, its loop, or any chain or persona an earlier make or construct wrote — is
   refused, since every one of them is one folder beside the agent and two of one name would be one folder.
+- **The sibling mint.** An agent that needs another agent makes a sibling, never a chain inside itself:
+  `spawn_sibling` (`chaincompiler gba mint <root> <name> -a …`) makes a whole GBA in the folder beside the minter's —
+  its own role, loop, chains, index and `kb/` — and places one skill in the minter's tree, the route, whose body says
+  where the sibling is and that reading into its folder is becoming it. Nothing of the sibling is copied into the
+  minter; `construct_into` keeps its own job, growing an agent's own chains. A name whose folder already stands beside
+  the minter is refused, and a mint that fails while making leaves nothing there.
+- **The grant.** Minting is granted, never an agent's by default and never its maker's to give: `spawn_sibling`
+  refuses an agent that has no grant file — `.<name>.mint-grant.json` beside its folder, never inside it — which only
+  an accepted `mint-grant` request writes (§9). A seated agent's commands write only inside its own folder and the
+  project it was given, so it cannot write its own grant; nothing inside an agent's folder counts as one. A person
+  files the request and a person accepts it, the two under different names; a grant stays through every rebuild; a
+  minted sibling is made without it. An agent whose commands can write the folder beside its own — one run with no
+  sandbox — is past what this guards.
+  `chaincompiler gba new` stays the plain door a person makes an agent through, and the default rule blocks send an
+  agent that needs another one through the mint.
+- **Done is a check.** A task handed to agents — one, or siblings passing work across their routes — is finished when
+  a check passes against what was made, never when it feels finished. The check is one command kept with the project
+  it is about (`chainaios.done`, `chaincompiler done set|show|check`): exit 0 is done, anything else is not, every run
+  is kept in the check's own record, and the agent slot's call runs it once the agent has ended and reports `done`.
+  The check file sits in the project the agent writes in, so the call reads the check before the agent has the
+  project and runs the one it read, whatever the file holds afterwards.
+  Which agent runs next is judgment; the stop is the check.
 - **Lords.** A sub-domain constructed with its own persona gets its own `CLAUDE.md`, scoped to its
   branch, with the way back up to the domain frame — reading into it seats that persona. A sub-domain
   without one stays in the root's region. Lords grow on warrant, never one per leaf.
@@ -431,6 +453,11 @@ bytes. An effect that cannot reach its target raises, and the request stays pend
 when an adopt is ruled (`goldenreq[rules]`), so the gate itself installs with nothing.
 
 > **END OF STATE FENCE**
+
+A fifth kind, `mint-grant`, asks that an agent be allowed to mint sibling agents (§8): its candidate is the agent's
+folder by its absolute path, its effect writes the grant file beside that folder, and a request that names no asker,
+or an accept by the one who asked, is refused, the request staying pending. `goldenreq file <kind> <candidate> --requester <who>` files a request from the command line,
+beside `list`, `accept` and `reject`.
 
 ## §10 Organization — SkillTree and the tree law
 
@@ -519,7 +546,8 @@ an MCP server launcher, and `scaffold_repo` stamps a federated node repository f
 **The self-interpreter is two tools, held by two different agents.** Its building half — `si_interpret`,
 `si_tree_to_mcp` and `si_scaffold_repo`, the server `si.build_server`, console command `si-build-server` — is the
 maker's own build tool: it is loaded in CompiloApe's sessions and in no host's, since it builds skillchains and below
-inside an AIOS that is being made. Its moving half — `si_walk`, `si_reachable`, `si_read_skill`, `si_search` and
+inside an AIOS that is being made. A seat asks for it: `chaincompiler agent seat --build-tool` registers it for that
+agent's sessions, and no other tool server with it (§20). Its moving half — `si_walk`, `si_reachable`, `si_read_skill`, `si_search` and
 `si_aioses`, the server `si.server`, console command `si-server`, which the plugin's launcher starts through uv (§16)
 — is the navigator at the user's own agent. `si_aioses` lists the record of every AIOS that person has made (§7), so
 the caller never has to know a tree's folder beforehand. The stamper `scaffold_repo` is a tool of the building half.
@@ -574,7 +602,8 @@ program with nothing to list, keeps only what its papers describe (`../skilltree
 **What the plugin carries, in the design.** The plugin delivers ChainCompiler to whoever installs it: its capability
 skills and its library, and the Skill OS over the installer's own skills — a usage hook (`hooks/hooks.json` runs
 `hooks/log_skill_use.py` through uv after every use of the Skill tool: standard library only, one line per skill opened into
-`skill-usage.jsonl` in Claude Code's configuration folder, never a failed tool call), an agent (`agents/skill-improver.md`,
+`skill-usage.jsonl` in Claude Code's configuration folder — the one the session's transcript is in — never a failed
+tool call), an agent (`agents/skill-improver.md`,
 which works the open reports: it makes or fixes one skill per report, checks it, and closes the report) and two
 commands (`commands/improve-skills.md`, which hands that agent the queue, and `commands/skill-dashboard.md`, which
 checks a folder's metadata and writes its dashboard, §15). The agent and the commands carry no version pin: each
@@ -845,7 +874,7 @@ PyPI**, from a clean clone at the publish commit against the fifteen installed f
 `scripts/whereimport.py` prints, inside the test session, where every package resolved, never in the clone. **The
 plugin proof**, `scripts/plugin_proof.py`, follows the install from PyPI: the install into a clean Claude Code and a
 headless session there, graded from its transcript and files.
-The public repository runs them too: `.github/workflows/checks.yml`, on every push and every pull request, installs a
+The public repository runs them too: `.github/workflows/checks.yml`, on every push to `main` and every pull request, installs a
 clean clone with `./install.sh` on Python 3.11 and on the newest, and runs `pytest packages`, both examples under
 `examples/_all`, `pytest examples/nutrition` and `lint-imports`. Every action the three workflows use is at a release
 that runs on Node 24. A release is still proven by its release flow, run from the source home.
@@ -873,7 +902,12 @@ filling. `chaincompiler agent seat <folder>` (`chainaios.slot`) is the install: 
 agent, writes the launcher and the settings beside the agent, and records the binding — which agent an instance uses,
 and where — in `chaincompiler-agents.json`, in the project's folder or the user's configuration folder.
 `chaincompiler agent call "<task>"` finds the binding from the project it is called in, hands the bound agent the
-task through its launcher with the caller's environment left out, and returns what it made.
+task through its launcher with the caller's environment left out, and returns what it made; when the project carries
+a done-check, it runs the check once the agent has ended and reports `done` (§8).
+With `--build-tool` the seat also registers the building half of the self-interpreter for the agent's sessions: a file
+beside the folder, `<name>.mcp.json`, which the launcher names, with no other tool server loaded. Those tools run
+outside the sandbox the agent's commands run in, so a seat asks for them on purpose, and a seat made without the
+option removes the file.
 **What a seated agent makes is on its user's record.** A seated agent's commands write only in its folder and the
 project it was given, and the record of made agents is in the user's configuration folder. So the launcher names the
 record, for the run, as `kb/made-agents.json` in the agent's own folder — which every rebuild keeps — and when the run
@@ -910,6 +944,11 @@ A version is released whole, by the release flow, and holds everything its line 
   running the checks (§19); the archetype compiler's specification in its folder (§12); the plugin's hook, agent
   and commands, and the Skill OS's usage log, dashboard and metadata gate (§15 · §16); goldenreq's two last effects
   (§9); every CoR of a bundle seated (§6); a persona's workflow walked (§7).
-- **after 0.5.0** — what `BACKLOG.md` still holds open: each waits on the author's call, on a package that is not
+- **0.5.1 — the sibling mint, its grant, done as a check, and the build tool at a seat.** A minted agent is a
+  sibling with one route to it in its minter's tree, and minting is granted through goldenreq's fifth kind (§8 · §9);
+  a project's done-check, run by the agent slot's call (§8 · §20); a seat that asks for the build tool (§14 · §20);
+  `gba search` printing the file the Read tool opens and `gba check` naming an edited body (§8); the usage hook's log
+  in the session's own configuration folder (§16); the public checks on `main` and pull requests (§19).
+- **after 0.5.1** — what `BACKLOG.md` still holds open: each waits on the author's call, on a package that is not
   ChainCompiler's, or on a server or a community.
 

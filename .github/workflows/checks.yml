@@ -5,6 +5,7 @@ name: checks
 # lowest Python the build files admit and on the newest.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

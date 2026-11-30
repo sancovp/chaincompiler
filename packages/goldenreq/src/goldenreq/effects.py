@@ -4,9 +4,10 @@
 thing the gauge was NOT allowed to do itself; here it runs because a handler
 accepted. Each returns an `outcome` dict that verdict.py stores in the record.
 
-Each of the four has a real target: `chain-golden` the agent's own KB note, `pack-grade-bump` the next grade
-(a pure result personapack applies), `rule-adopt` rulecatcher's adopt path on the store the request names, and
-`template-promote` the canonical set, a folder of skill folders with its index. An effect that cannot reach its
+Each of the five has a real target: `chain-golden` the agent's own KB note, `pack-grade-bump` the next grade
+(a pure result personapack applies), `rule-adopt` rulecatcher's adopt path on the store the request names,
+`template-promote` the canonical set, a folder of skill folders with its index, and `mint-grant` a file beside the
+folder of the agent that asked. An effect that cannot reach its
 target raises, and `accept` then records nothing: the request stays pending.
 """
 from __future__ import annotations
@@ -32,6 +33,8 @@ def dispatch(request: dict, *, by: str, **kwargs) -> dict:
         return adopt_rule(request, by=by, **kwargs)
     if kind == "template-promote":
         return promote_template(request, by=by, **kwargs)
+    if kind == "mint-grant":
+        return grant_mint(request, by=by, **kwargs)
     raise ValueError(f"no effect for kind {request.get('kind')!r}")
 
 
@@ -59,6 +62,49 @@ def mark_chain_golden(request: dict, *, by: str, **_) -> dict:
     with open(note, "a", encoding="utf-8") as f:
         f.write(marker)
     return {"effect": "chain-golden", "kb_note": str(note), "marker": marker.strip()}
+
+
+# ── mint-grant: write the grant beside the asking agent's folder ─────────────
+GRANT_FILE = ".{name}.mint-grant.json"
+
+
+def grant_path(agent_root: Path) -> Path:
+    """Where an agent's mint grant is kept: beside its folder, never inside it — a seated agent's commands write
+    only inside its own folder and the project it was given, so it cannot write its own grant."""
+    agent_root = Path(agent_root)
+    return agent_root.parent / GRANT_FILE.format(name=agent_root.name)
+
+
+def _bare(actor: str) -> str:
+    return (actor or "").split(":", 1)[-1].strip().lower()
+
+
+def grant_mint(request: dict, *, by: str, **_) -> dict:
+    """Grant an agent the making of sibling agents.
+
+    `candidate_id` is the agent's folder, the one holding its `gba.json`, as an absolute path. The grant is a file
+    beside that folder naming who accepted it and on which request; chainaios' `spawn_sibling` refuses an agent
+    that has none. A request names who asked, and the one who asked cannot be the one who accepts: an agent never
+    grants itself.
+    """
+    import json
+    import os
+    root = Path(request["candidate_id"])
+    if not root.is_absolute():
+        raise ValueError(f"a mint grant names the agent's folder by its absolute path, not {str(root)!r}")
+    if not (root / "gba.json").is_file():
+        raise FileNotFoundError(f"no agent at {root}: it holds no gba.json")
+    asked, accepts = _bare(request.get("requester", "")), _bare(by)
+    if not asked or not accepts:
+        raise ValueError("a mint grant names who asked for it and who accepts it")
+    if asked == accepts:
+        raise ValueError("a mint grant cannot be accepted by the one who asked for it")
+    grant = grant_path(root)
+    part = grant.with_name(grant.name + ".part")
+    part.write_text(json.dumps({"agent": root.name, "by": by, "request": request["request_id"]}, indent=2) + "\n",
+                    encoding="utf-8")
+    os.replace(part, grant)                       # whole or not at all
+    return {"effect": "mint-grant", "agent": str(root), "grant": str(grant), "granted_by": by}
 
 
 # ── pack-grade-bump: a PURE function personapack applies itself ──────────────

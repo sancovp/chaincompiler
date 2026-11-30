@@ -30,7 +30,7 @@ cd "$here/$name" || exit 1
 # the agent itself (it shares this shell's process group and terminal), and this shell waits for it to finish.
 trap : INT TERM HUP
 # the caller's arguments come before --add-dir, which takes every value after it as a folder
-claude {{AGENT}}--setting-sources project,local --settings "$here/$name.settings.json" "$@" \
+claude {{AGENT}}{{SERVERS}}--setting-sources project,local --settings "$here/$name.settings.json" "$@" \
   --add-dir "$project"
 code=$?
 if [ -n "$user_record" ]; then

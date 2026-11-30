@@ -54,6 +54,10 @@ AUTH_ENV = ("CLAUDE_CONFIG_DIR", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "A
             "AWS_BEARER_TOKEN_BEDROCK", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy",
             "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE")
 _LAUNCHER = resources.files("chainaios") / "data" / "agent-slot" / "launcher.sh"
+# the maker's own build tool (DESIGN.md §14): the server a seated agent is given only when its seat asks for it. Its
+# tools run with the agent's own permissions, outside the sandbox its Bash commands run in.
+BUILD_SERVER = "self-interpreter-build"
+BUILD_COMMAND = "si-build-server"
 
 
 class Refused(Exception):
@@ -75,10 +79,13 @@ def excludes_above(folder: Path) -> list[str]:
 
 
 def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None = None,
-         make_default: bool = False) -> dict:
+         make_default: bool = False, build_tool: bool = False) -> dict:
     """Seat the agent whose folder is `folder` (a folder `make_gba` made): write its launcher and its settings beside
     it and record its binding — in `project`'s `.claude/` (scope `project`) or the user's configuration folder (scope
-    `user`). Refuses, changing nothing: a folder that is no agent of ours, a name that is not lower-case letters,
+    `user`). With `build_tool`, the agent's sessions also load the building half of the self-interpreter, and no other
+    tool server: a file beside the folder, `<name>.mcp.json`, registers it, the launcher names that file, and the
+    settings allow its tools. Those tools run outside the sandbox the agent's Bash commands run in, so a seat asks
+    for them on purpose; a seat made without `build_tool` removes the file. Refuses, changing nothing: a folder that is no agent of ours, a name that is not lower-case letters,
     digits and dashes, a folder inside the project whose sessions would call it."""
     folder = Path(folder).expanduser().resolve()
     if not (folder / "gba.json").is_file():
@@ -97,12 +104,22 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
         where = project / ".claude"
     launcher, settings = place / f"run-{name}", place / f"{name}.settings.json"
     agent_def = folder / ".claude" / "agents" / f"{name}.md"
+    servers = place / f"{name}.mcp.json"
+    if build_tool:
+        servers.write_text(json.dumps({"mcpServers": {BUILD_SERVER: {"command": BUILD_COMMAND, "args": []}}},
+                                      indent=2) + "\n", encoding="utf-8")
+    elif servers.is_file():
+        servers.unlink()
+    # an option that takes one value, placed before another option, so it never takes the caller's prompt as a file
+    with_servers = '--strict-mcp-config --mcp-config "$here/$name.mcp.json" ' if build_tool else ""
     launcher.write_text(_LAUNCHER.read_text(encoding="utf-8").replace("{{NAME}}", name).replace(
-        "{{AGENT}}", f'--agent "$name" ' if agent_def.is_file() else ""), encoding="utf-8")
+        "{{AGENT}}", f'--agent "$name" ' if agent_def.is_file() else "").replace("{{SERVERS}}", with_servers),
+        encoding="utf-8")
     launcher.chmod(0o755)
     settings.write_text(json.dumps({
         "claudeMdExcludes": excludes_above(folder),
-        "permissions": {"defaultMode": "acceptEdits", "allow": TOOLS},
+        "permissions": {"defaultMode": "acceptEdits",
+                        "allow": TOOLS + ([f"mcp__{BUILD_SERVER}"] if build_tool else [])},
         "sandbox": SANDBOX,
     }, indent=2) + "\n", encoding="utf-8")
     where.mkdir(parents=True, exist_ok=True)
@@ -114,7 +131,7 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
         binding["default"] = name
     binding_file.write_text(json.dumps(binding, indent=2) + "\n", encoding="utf-8")
     return {"ok": True, "name": name, "folder": str(folder), "launcher": str(launcher), "settings": str(settings),
-            "binding": str(binding_file), "default": binding["default"]}
+            "binding": str(binding_file), "default": binding["default"], "build_tool": build_tool}
 
 
 def find_binding(*starts: Path) -> Path | None:
@@ -145,7 +162,9 @@ def _snapshot(root: Path) -> dict[str, str]:
 def call(task: str, *, project: str | Path | None = None, name: str | None = None, timeout: int = 3600) -> dict:
     """Hand a bound agent a task and return what it made: `ok` (its last result event, a success), its result, the
     files made, changed and removed in the project, the notes it wrote in its own `kb/`, the binding used and its
-    transcript, kept beside the agent. Refuses a project that holds the agent's place or lies inside its folder."""
+    transcript, kept beside the agent. When the project carries a done-check (`done.py`), the check is run once the
+    agent has ended and the report's `done` is its answer — the check as it stood before the agent had the project;
+    `done` is None for a project with no check. Refuses a project that holds the agent's place or lies inside its folder."""
     project = Path(project or os.getcwd()).expanduser().resolve()
     if project.exists() and not project.is_dir():
         raise Refused(f"the project {project} is not a folder")
@@ -183,6 +202,9 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
     if os.environ.get("CHAINCOMPILER_AIOS_RECORD"):    # where the caller keeps its record: the launcher carries to it
         env["CHAINCOMPILER_AIOS_RECORD"] = os.environ["CHAINCOMPILER_AIOS_RECORD"]
 
+    from .done import FILE as DONE_FILE, read_check, run_check
+    # the check is read before the agent has the project: what it leaves in the file changes nothing the call runs
+    check_before, check_was_there = read_check(project), (project / DONE_FILE).exists()
     kb = folder / "kb"
     before, kb_before = _snapshot(project), _snapshot(kb) if kb.is_dir() else {}
     made_before = {r["root"] for r in read_record(kb / MADE)}
@@ -226,7 +248,11 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
             final = ev                                            # the last result event is the session's own
     ok = (code == 0 and final.get("subtype") == "success" and not final.get("is_error")
           and final.get("result") is not None)
-    return {"ok": ok, "agent": name, "exit": code, "result": final.get("result"),
+    if check_before is not None:
+        done = run_check(project, check=check_before["check"])["done"]
+    else:                                  # none was set, or one that could not be read: not done, or nothing said
+        done = False if check_was_there else None
+    return {"ok": ok, "done": done, "agent": name, "exit": code, "result": final.get("result"),
             "files_made": sorted(p for p in after if p not in before),
             "files_changed": sorted(p for p in after if p in before and after[p] != before[p]),
             "files_removed": sorted(p for p in before if p not in after),

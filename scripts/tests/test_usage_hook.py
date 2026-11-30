@@ -52,3 +52,42 @@ def test_what_the_hook_writes_is_what_ccmarket_reads(tmp_path):
     log = tmp_path / "usage.jsonl"
     _run(json.dumps({"tool_name": "Skill", "tool_input": {"skill": "chaincompiler:forge-cor"}, "session_id": "s"}), log)
     assert [(c["skill"], c["uses"]) for c in usage_counts(log)] == [("forge-cor", 1)]
+
+
+def _run_at(event: dict, env: dict) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-I", str(HOOK)], input=json.dumps(event), capture_output=True, text=True,
+                          env={"PATH": "/usr/bin:/bin", **env})
+
+
+def test_the_log_is_in_the_configuration_folder_the_sessions_transcript_is_in(tmp_path):
+    """Claude Code gives a hook no variable naming its configuration folder, so the hook reads it from the event."""
+    home, config = tmp_path / "home", tmp_path / "seat" / "config"
+    event = {"tool_name": "Skill", "tool_input": {"skill": "chaincompiler:forge-cor"}, "session_id": "s1",
+             "transcript_path": str(config / "projects" / "-some-project" / "s1.jsonl")}
+    assert _run_at(event, {"HOME": str(home)}).returncode == 0
+    assert [json.loads(l)["skill"] for l in (config / "skill-usage.jsonl").read_text().splitlines()] == [
+        "chaincompiler:forge-cor"]
+    assert not (home / ".claude").exists(), "nothing is written under the home when the session's folder is known"
+
+
+def test_without_a_transcript_the_log_is_in_the_named_folder_then_the_homes(tmp_path):
+    home, named = tmp_path / "home", tmp_path / "named"
+    event = {"tool_name": "Skill", "tool_input": {"skill": "x"}, "session_id": "s"}
+    _run_at(event, {"HOME": str(home), "CLAUDE_CONFIG_DIR": str(named)})
+    assert (named / "skill-usage.jsonl").is_file() and not (home / ".claude").exists()
+    _run_at(event, {"HOME": str(home)})
+    assert (home / ".claude" / "skill-usage.jsonl").is_file()
+    _run_at({**event, "transcript_path": str(tmp_path / "elsewhere" / "s.jsonl")}, {"HOME": str(home)})
+    assert len((home / ".claude" / "skill-usage.jsonl").read_text().splitlines()) == 2, \
+        "a transcript outside any projects folder names no configuration folder"
+
+
+def test_a_transcript_named_by_a_relative_path_names_no_configuration_folder(tmp_path):
+    home, cwd = tmp_path / "home", tmp_path / "project"
+    cwd.mkdir()
+    event = {"tool_name": "Skill", "tool_input": {"skill": "x"}, "transcript_path": "projects/p/s.jsonl"}
+    done = subprocess.run([sys.executable, "-I", str(HOOK)], input=json.dumps(event), capture_output=True, text=True,
+                          cwd=cwd, env={"PATH": "/usr/bin:/bin", "HOME": str(home)})
+    assert done.returncode == 0
+    assert list(cwd.iterdir()) == [], "nothing is logged into the folder the session happens to stand in"
+    assert (home / ".claude" / "skill-usage.jsonl").is_file()

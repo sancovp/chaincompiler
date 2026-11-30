@@ -193,11 +193,16 @@ def cmd_run(seat: str, prompt_file: str, out: str, allowed: list[str]) -> int:
     uv_cache.mkdir(exist_ok=True)
     work = s / "work"
     work.mkdir(exist_ok=True)
-    env = seat_env(s, UV_CACHE_DIR=str(uv_cache))
+    # the session runs on the user's own login, so its usage hook would log into the user's own configuration
+    # folder; the seat names its own log, and the grade reads it
+    usage_log = s / "skill-usage.jsonl"
+    if usage_log.exists():
+        usage_log.unlink()
+    env = seat_env(s, UV_CACHE_DIR=str(uv_cache), CHAINCOMPILER_SKILL_USAGE=str(usage_log))
     pre = python_imports_none(env, work)
     (Path(out).with_suffix(".env.json")).write_text(json.dumps(
         {**pre, "env_keys": sorted(env), "uv_cache_empty_before": True, "allowed_tools": allowed,
-         "plugin_dir": strip(entry["installPath"], s)}, indent=2))
+         "plugin_dir": strip(entry["installPath"], s), "usage_log": str(usage_log)}, indent=2))
     if not pre["checked"] or pre["importable"]:
         print(json.dumps({"ok": False, "why": "the seat's python3 imports some of the fifteen", "pre": pre}))
         return 1
@@ -337,6 +342,19 @@ def grade(transcript: Path, work: Path, version: str, allowed: list[str]) -> dic
                       "lower bound")
     first_answer = next((c["answered_at"] for c in server_calls if c["answered"] and not c["error"]), None)
     failed_notes = [c["result"][:300] for c in calls if c["name"] == "ToolSearch" and FAILED_NOTE.search(c["result"])]
+    # the plugin's usage hook: every skill the session opened with the Skill tool is a line of the seat's own log.
+    # A transcript whose run named no log (one written before the run did) is not held to it.
+    usage_log = json.loads(sidecar.read_text()).get("usage_log") if sidecar.is_file() else None
+    opened = [str(c["input"].get("skill") or c["input"].get("command") or "") for c in calls
+              if c["name"] == "Skill" and not c["error"]]
+    logged = []
+    if usage_log and Path(usage_log).is_file():
+        for line in Path(usage_log).read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                logged.append(str(json.loads(line).get("skill", "")))
+            except json.JSONDecodeError:
+                continue
+    hook_logged = usage_log is None or all(name in logged for name in opened if name)
     checks = {
         "server_connected": bool(ours) and not failed_notes
                             and all(m.get("status") in ("connected", "pending") for m in ours)
@@ -348,6 +366,7 @@ def grade(transcript: Path, work: Path, version: str, allowed: list[str]) -> dic
         "a_skill_dir_written_whose_frontmatter_parses": bool(parsed) and not hand_written,
         "the_skill_is_the_capabilitys_output": bool(task_output),
         "session_succeeded": result.get("subtype") == "success" and not result.get("is_error"),
+        "the_usage_hook_logged_each_skill_opened": hook_logged,
     }
     return {"checks": checks, "pass": all(checks.values()),
             "evidence": {"mcp_servers": servers, "other_servers": others, "allowed_tools": allowed,
@@ -363,6 +382,7 @@ def grade(transcript: Path, work: Path, version: str, allowed: list[str]) -> dic
                          "frontmatter_parses": [p.relative_to(work).as_posix() for p in parsed],
                          "task_output": [p.relative_to(work).as_posix() for p in task_output],
                          "hand_written_skill_files": hand_written,
+                         "usage_log_named": bool(usage_log), "skills_opened": opened, "skills_logged": logged,
                          "tool_calls": len(calls), "result": (result.get("result") or "")[:800],
                          "cost_usd": result.get("total_cost_usd"), "turns": result.get("num_turns")}}
 

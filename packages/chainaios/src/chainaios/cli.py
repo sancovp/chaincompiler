@@ -133,6 +133,44 @@ def gba_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
         click.echo(f"  not on the record of made agents: {g.report.get('record_error')}")
 
 
+def _persona_from(persona_json: Path | None):
+    """The persona a `--persona-json` file states, or None when none was given."""
+    if persona_json is None:
+        return None
+    import json as _json
+    from corcc.notation import Move, PersonaSpec
+    try:
+        spec = _json.loads(Path(persona_json).read_text())
+        return PersonaSpec(name=spec["name"], blurb=spec.get("blurb", ""),
+                           moves=tuple(Move(m["name"], tuple(m.get("cues", []))) for m in spec["moves"]))
+    except (ValueError, KeyError, TypeError) as exc:
+        raise click.UsageError(f"{persona_json} is no persona: it needs a name and moves, each with a name ({exc})")
+
+
+@gba.command("mint")
+@click.argument("root", type=click.Path(exists=True, path_type=Path))
+@click.argument("name")
+@click.argument("atoms", nargs=-1, required=True)
+@click.option("--persona-json", type=click.Path(exists=True, path_type=Path), default=None,
+              help="JSON {name, blurb, moves:[{name, cues:[...]}]} — the minted agent's own chain of reasoning, "
+                   "in place of the default bandit.")
+def gba_mint(root: Path, name: str, atoms: tuple[str, ...], persona_json: Path | None) -> None:
+    """Mint NAME as a sibling agent of the GBA at ROOT: an agent of its own in the folder beside ROOT, holding
+    ATOMS as its attention chains, and one route to it placed in ROOT's tree. Refused unless minting was granted to
+    the agent at ROOT (an accepted `mint-grant` request, goldenreq, which a person files and accepts)."""
+    from .gba import load_gba, spawn_sibling
+    g = load_gba(root)
+    try:
+        made = spawn_sibling(g, name, list(atoms), persona=_persona_from(persona_json))
+    except (PermissionError, FileExistsError, FileNotFoundError) as exc:
+        raise click.ClickException(str(exc))
+    except ValueError as exc:
+        raise click.UsageError(str(exc))
+    click.echo(f"minted '{name}' → {made.root}  (closed={made.closed}; its route in this agent's tree: "
+               f"{made.report['route']})")
+    click.echo(f"  become it: Read {made.root.name}/CLAUDE.md beside this agent's folder.")
+
+
 @gba.command("construct")
 @click.argument("root", type=click.Path(exists=True, path_type=Path))
 @click.argument("name")
@@ -148,15 +186,8 @@ def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
 
     With --persona-json, the placed character gets a bespoke chain-of-reasoning seat (its own
     melt-gauge) rather than the generic ChainSelector — the operational half of SDNA_Synth."""
-    import json as _json
     from .gba import load_gba, construct_into
-    from corcc.notation import Move, PersonaSpec
-    persona = None
-    if persona_json is not None:
-        spec = _json.loads(Path(persona_json).read_text())
-        persona = PersonaSpec(name=spec["name"], blurb=spec.get("blurb", ""),
-                              moves=tuple(Move(m["name"], tuple(m.get("cues", [])))
-                                          for m in spec["moves"]))
+    persona = _persona_from(persona_json)
     g = load_gba(root)
     try:
         sysd = construct_into(g, name, list(atoms), persona=persona)
@@ -175,27 +206,40 @@ def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
 @click.option("--newest", "newest_only", is_flag=True, default=False,
               help="forward only the newest version per logical skill (the self-expansion routing)")
 def gba_search(root: Path, query: str, scope_coord: str | None, newest_only: bool) -> None:
-    """Select's search half: BM25 over the GBA's live tree, optionally scoped + newest-version-routed."""
+    """Select's search half: BM25 over the GBA's live tree, optionally scoped + newest-version-routed. Under each hit
+    it prints the hit's `SKILL.md`, relative to ROOT, which is what the Read tool is given to open it."""
     from .gba import load_gba, search
     g = load_gba(root)
     hits = search(g, query, scope_coord=scope_coord, newest_only=newest_only)
     if not hits:
         click.echo("  (no hits)")
+    base = Path(root).resolve()
     for h in hits:
         click.echo(f"  [{h.get('coord','') or '–'}] {h['name']:28s} — {h.get('description','')}")
+        where = h.get("path")
+        if where:
+            body = Path(where)
+            body = body if body.name == "SKILL.md" else body / "SKILL.md"
+            body = body if body.is_absolute() else base / body
+            try:
+                shown = body.resolve().relative_to(base).as_posix()
+            except ValueError:
+                shown = str(body)
+            click.echo(f"      Read {shown}")
 
 
 @gba.command("check")
 @click.argument("root", type=click.Path(exists=True, path_type=Path))
 def gba_check(root: Path) -> None:
     """Re-check the GBA at ROOT is closed: its bodies present, its tree the manifest's and valid, no skill outside the
-    tree, its frontmatter parsing (exit 1 if not)."""
+    tree, its frontmatter parsing, no body edited by hand (exit 1 if not)."""
     from .gba import check_gba
     r = check_gba(root)
     click.echo(f"closed={r['closed']}  ·  {r['skills']} skills  ·  {len(r['violations'])} violations  ·  "
                f"{len(r['missing_sources'])} missing sources  ·  tree matches manifest={r['tree_matches_manifest']}  ·  "
-               f"{len(r['unlisted_skills'])} unlisted skills  ·  {len(r['unparsed_frontmatter'])} unparsed frontmatter")
-    for kind in ("violations", "missing_sources", "unlisted_skills", "unparsed_frontmatter"):
+               f"{len(r['unlisted_skills'])} unlisted skills  ·  {len(r['unparsed_frontmatter'])} unparsed frontmatter"
+               f"  ·  {len(r['edited_bodies'])} edited bodies")
+    for kind in ("violations", "missing_sources", "unlisted_skills", "unparsed_frontmatter", "edited_bodies"):
         for item in r[kind]:
             click.echo(f"  {kind}: {item}")
     raise SystemExit(0 if r["closed"] else 1)
@@ -227,12 +271,15 @@ def agent() -> None:
 @click.option("--project", type=click.Path(file_okay=False, path_type=Path), default=None,
               help="the project, for --scope project (default: here)")
 @click.option("--make-default", is_flag=True, default=False, help="make this agent the binding's default")
-def agent_seat(folder: Path, scope: str, project: Path | None, make_default: bool) -> None:
+@click.option("--build-tool", is_flag=True, default=False,
+              help="load the building half of the self-interpreter in the agent's sessions; its tools run outside "
+                   "the sandbox the agent's commands run in")
+def agent_seat(folder: Path, scope: str, project: Path | None, make_default: bool, build_tool: bool) -> None:
     """Write an agent's launcher and settings beside its FOLDER and record its binding."""
     import json
     from .slot import Refused, seat
     try:
-        report = seat(folder, scope=scope, project=project, make_default=make_default)
+        report = seat(folder, scope=scope, project=project, make_default=make_default, build_tool=build_tool)
     except Refused as exc:
         click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
         raise SystemExit(1)
@@ -269,7 +316,52 @@ def agent_call(task: str | None, task_file: Path | None, project: Path | None, n
         click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
         raise SystemExit(1)
     click.echo(json.dumps(report, indent=2))
-    raise SystemExit(0 if report["ok"] else 1)
+    raise SystemExit(0 if report["ok"] and report["done"] is not False else 1)
+
+
+@main.group()
+def done() -> None:
+    """The done-check of a project: one command whose exit 0 means the task there is finished."""
+
+
+@done.command("set", context_settings={"ignore_unknown_options": True})
+@click.argument("project", type=click.Path(file_okay=False, path_type=Path))
+@click.argument("command", nargs=-1, required=True, type=click.UNPROCESSED)
+@click.option("--task", default="", help="the task the check is the end of, in a line")
+def done_set(project: Path, command: tuple[str, ...], task: str) -> None:
+    """Record COMMAND as the check of the task in PROJECT; it is run in PROJECT's folder."""
+    from .done import set_check
+    kept = set_check(project, list(command), task=task)
+    click.echo(f"done-check of {project}: {' '.join(kept['check'])}")
+
+
+@done.command("show")
+@click.argument("project", type=click.Path(file_okay=False, path_type=Path))
+def done_show(project: Path) -> None:
+    """Print the check PROJECT carries and its last runs; exits 2 when it carries none."""
+    import json
+    from .done import read_check
+    kept = read_check(project)
+    if kept is None:
+        click.echo(f"{project} carries no done-check")
+        raise SystemExit(2)
+    click.echo(json.dumps(kept, indent=2))
+
+
+@done.command("check")
+@click.argument("project", type=click.Path(file_okay=False, path_type=Path))
+@click.option("--timeout", type=int, default=600, help="seconds before the check is stopped")
+def done_check(project: Path, timeout: int) -> None:
+    """Run PROJECT's check: exits 0 when the task is done, 1 when it is not, 2 when PROJECT carries no check."""
+    from .done import run_check
+    r = run_check(project, timeout=timeout)
+    if not r["set"]:
+        click.echo(f"{project} carries no done-check")
+        raise SystemExit(2)
+    click.echo(f"done={r['done']}  ·  exit {r['exit']}  ·  {' '.join(r['check'])}")
+    if r["output"].strip():
+        click.echo(r["output"].rstrip())
+    raise SystemExit(0 if r["done"] else 1)
 
 
 @main.group()

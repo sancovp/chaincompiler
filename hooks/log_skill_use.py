@@ -4,7 +4,9 @@
 Claude Code runs this after every use of the Skill tool (hooks.json, `PostToolUse`, matcher `Skill`) and gives it the
 event as JSON on standard input. It needs the standard library alone, so it starts at once and costs a session
 nothing; `ccmarket usage` reads what it writes. The log is `skill-usage.jsonl` in Claude Code's own configuration
-folder (`CLAUDE_CONFIG_DIR`, else the home's `.claude`), or the file `CHAINCOMPILER_SKILL_USAGE` names. It never
+folder, or the file `CHAINCOMPILER_SKILL_USAGE` names. Claude Code gives a hook no variable naming that folder, so it
+is read from the event: the folder that holds the `projects/` folder the session's transcript is in; then
+`CLAUDE_CONFIG_DIR`, then the home's `.claude`. It never
 fails the tool call it follows: whatever goes wrong, it exits 0 and writes nothing.
 """
 from __future__ import annotations
@@ -16,11 +18,21 @@ import sys
 from pathlib import Path
 
 
-def usage_path() -> Path:
+def config_dir(event: dict) -> Path:
+    """Claude Code's configuration folder for the session the event came from."""
+    transcript = event.get("transcript_path")
+    if isinstance(transcript, str) and transcript and Path(transcript).expanduser().is_absolute():
+        for folder in Path(transcript).expanduser().parents:
+            if folder.name == "projects":
+                return folder.parent
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+
+
+def usage_path(event: dict | None = None) -> Path:
     named = os.environ.get("CHAINCOMPILER_SKILL_USAGE")
     if named:
         return Path(named)
-    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "skill-usage.jsonl"
+    return config_dir(event or {}) / "skill-usage.jsonl"
 
 
 def row(event: dict) -> dict | None:
@@ -37,9 +49,10 @@ def row(event: dict) -> dict | None:
 
 def main() -> int:
     try:
-        line = row(json.loads(sys.stdin.read() or "{}"))
+        event = json.loads(sys.stdin.read() or "{}")
+        line = row(event)
         if line is not None:
-            path = usage_path()
+            path = usage_path(event)
             path.parent.mkdir(parents=True, exist_ok=True)
             with open(path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(line, sort_keys=True) + "\n")

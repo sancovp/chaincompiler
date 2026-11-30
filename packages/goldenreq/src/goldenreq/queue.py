@@ -23,12 +23,13 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-# the four things that can be promoted (each has a real gauge upstream)
+# the five things that can be promoted (each has a real gauge upstream)
 KINDS: tuple[str, ...] = (
     "chain-golden",      # a constructed bandit chain earned 🏆 twice (chainaios)
     "rule-adopt",        # a rulecatcher candidate rule wants adoption
     "template-promote",  # a forged language / template wants to become canon
     "pack-grade-bump",   # a personapack PackEntry wants a higher activation_grade
+    "mint-grant",        # an agent asks to be allowed to mint sibling agents (chainaios)
 )
 
 QUEUE_ENV = "GOLDENREQ_QUEUE_PATH"

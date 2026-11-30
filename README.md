@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-419%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-446%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -376,6 +376,32 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.5.1 — 2026-11-29
+
+What v0.5.0's own proofs found, and what the agent built on ChainCompiler needed of it.
+
+- **A minted agent is a sibling.** `chaincompiler gba mint <root> <name> -a …` (`spawn_sibling`) makes an agent of its
+  own in the folder beside its minter — its own role, loop, chains, index and `kb/` — and places one route to it in
+  the minter's tree. `gba construct` keeps growing an agent's own chains (§8).
+- **Minting is granted.** The mint refuses an agent that was not granted it. The grant is goldenreq's fifth kind,
+  `mint-grant`: a person files the request (`goldenreq file mint-grant <agent's folder> --requester <who>`) and
+  accepts it under another name, and the grant is a file beside the agent's folder, where a seated agent cannot
+  write. A minted sibling is made without the grant (§8 · §9).
+- **Done is a check.** `chaincompiler done set <project> -- <command>` keeps one command whose exit 0 means the task
+  in that project is finished; `done check` runs it, and `chaincompiler agent call` runs it once the agent has ended,
+  reports `done`, and exits 1 when it fails (§8 · §20).
+- **A seat can load the build tool.** `chaincompiler agent seat <folder> --build-tool` registers the building half of
+  the self-interpreter for that agent's sessions, with no other tool server; its tools run outside the sandbox the
+  agent's commands run in, so it is off unless asked for (§14 · §20).
+- **`gba search` prints the file to open** under each hit, relative to the agent's folder, and the default rule blocks
+  say to open it with the Read tool, never `cat`. **`gba check` names every body edited by hand**, which it counted
+  and did not print (§8).
+- **The usage hook finds the session's own configuration folder** from the transcript the event names, and the plugin
+  proof keeps its usage log in its seat and grades it (§16).
+- **The public checks run on `main` and on pull requests**, no longer on every push, so the publisher can tag a
+  release (§19).
+- Suite: 446 passed in `pytest packages`.
 
 ### v0.5.0 — 2026-11-29
 
@@ -1021,16 +1047,16 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 84 |
 | `chaincompiler` | the base | 9 |
 | `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 9 |
-| `chainaios` | the agent tier (GBA · COG · HBA), the persona front end and its walk, the detectors, the record of made agents, the agent slot | 82 |
+| `chainaios` | the agent tier (GBA · COG · HBA), the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 106 |
 | `personacc` / `personapack` | personas | 16 / 29 |
-| `goldenreq` | the acceptance gate and its four effects | 12 |
+| `goldenreq` | the acceptance gate and its five effects | 15 |
 | `glyphsteer` | retrieval steering | 53 |
 | `archetype` | archetype-as-state-machine compiler | 11 |
 | `market` (`ccmarket`) | the exchange, the reports queue, the usage count, the dashboard, the metadata gate, the registry and its federation | 35 |
 | `si` | the self-interpreter: the navigator and the build tool | 17 |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.0.0; import `skilltree`) | — (its own suite) |
 
-**419 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**446 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 

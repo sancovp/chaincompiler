@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chaincompiler-accc"
-version = "0.5.0"
+version = "0.5.1"
 description = "Attention-Chain Compiler-Compiler — the atom of the cognition-chain stack"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["chaincompiler==0.5.0", "honeyc==0.5.0", "rulecatcher==0.5.0", "click"]
+dependencies = ["chaincompiler==0.5.1", "honeyc==0.5.1", "rulecatcher==0.5.1", "click"]
 
 [project.scripts]
 accc = "accc.cli:main"

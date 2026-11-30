@@ -1,11 +1,11 @@
-"""cli.py — `goldenreq list | accept | reject` (argparse, stdlib only)."""
+"""cli.py — `goldenreq file | list | accept | reject` (argparse, stdlib only)."""
 from __future__ import annotations
 
 import argparse
 import json
 import sys
 
-from .queue import list_pending
+from .queue import KINDS, file_request, list_pending
 from .verdict import accept, reject
 
 
@@ -14,6 +14,13 @@ def main(argv: list[str] | None = None) -> int:
                                 description="the acceptance gate for goldenization — nothing self-promotes")
     p.add_argument("--queue", default=None, help="queue JSONL path ($GOLDENREQ_QUEUE_PATH)")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    fp = sub.add_parser("file", help="file a request: all a gauge may do toward a promotion")
+    fp.add_argument("kind", choices=KINDS)
+    fp.add_argument("candidate", help="what is to be promoted (a KB note, a rule, a skill folder, an agent's folder)")
+    fp.add_argument("--requester", required=True, help="who asks")
+    fp.add_argument("--promotion", default="", help="the promotion asked for")
+    fp.add_argument("--evidence", action="append", default=[], help="a receipt; give it once per receipt")
 
     lp = sub.add_parser("list", help="list pending requests (the handler's inbox)")
     lp.add_argument("--json", action="store_true", help="emit raw JSON lines")
@@ -32,6 +39,18 @@ def main(argv: list[str] | None = None) -> int:
     rp.add_argument("--reason", required=True)
 
     args = p.parse_args(argv)
+
+    if args.cmd == "file":
+        if not args.requester.split(":", 1)[-1].strip():
+            print("error: a request names who asks (--requester)", file=sys.stderr)
+            return 1
+        candidate = args.candidate
+        if args.kind == "mint-grant":             # an agent's folder, wherever the handler later rules from
+            from pathlib import Path
+            candidate = str(Path(candidate).expanduser().resolve())
+        print(file_request(args.kind, candidate, args.evidence, args.promotion or args.kind, args.requester,
+                           queue_path=args.queue))
+        return 0
 
     if args.cmd == "list":
         pending = list_pending(args.queue)
