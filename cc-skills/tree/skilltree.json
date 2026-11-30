@@ -1,0 +1,84 @@
+{
+  "skilltree": {
+    "name": "cc-dev",
+    "kind": "sc",
+    "skill_src": null,
+    "description": "the skills for developing ChainCompiler, one tree",
+    "coord": "0",
+    "frameworks": [],
+    "children": [
+      {
+        "name": "chaincompiler",
+        "kind": "skill",
+        "skill_src": "cc-skills/src/chaincompiler",
+        "description": "Orientation when working IN the chaincompiler repo \u2014 what the system is, where things live, and the discipline. Use when developing or extending ChainCompiler, ACCC/CORCC/SCCC, chainaios, the persona compilers, goldenreq, glyphsteer, the SI, the marketplace, or the Skill OS.",
+        "coord": "0.1",
+        "frameworks": [],
+        "children": []
+      },
+      {
+        "name": "archetype-compiler",
+        "kind": "skill",
+        "skill_src": "cc-skills/src/archetype-compiler",
+        "description": "Compile an archetype as a STATE MACHINE (not a noun) \u2014 Persona/Shadow/Self/Odyssey/Becoming \u2014 generating the missing aspects from one seed, building the multi-journey Odyssey, validating C1\u2013C6, and emitting Cypher/Prolog/JSON or a loadable SKILL.md. Use when asked to model archetypes, individuation, Jungian stacks, a pantheon, the hero's journey/odyssey, Becoming/type-lift, or \"compile the transformation law not the list\" for characters/roles/myth.",
+        "coord": "0.2",
+        "frameworks": [],
+        "children": []
+      },
+      {
+        "name": "metaformal-self-test",
+        "kind": "skill",
+        "skill_src": "cc-skills/src/metaformal-self-test",
+        "description": "How to verify agent/COG/gate/AIOS behavior WITHOUT calling LLMs or writing tautology asserts \u2014 by triggering the real thing in the real substrate and observing the state-change. Use when you're about to \"test\" something cognitive/agentic, when a test feels like `assert True == True`, or when you need to prove a gate/effect actually works. Read the story; copy the moves.",
+        "coord": "0.3",
+        "frameworks": [],
+        "children": []
+      },
+      {
+        "name": "skilltree",
+        "kind": "skill",
+        "skill_src": "cc-skills/src/skilltree",
+        "description": "WHAT: turn a flat .claude/skills folder (or any folder of skills) into a walkable coordinate-addressed tree so the model loads one layer at a time instead of the whole pile - the skilltree CLI (discover, cohere, emit, unemit, map, search, fold, detectors, project, validate, watch). WHEN: when the user mentions skilltree, skill tree, too many skills, skills all load at once, organize/structure my skills, progressive disclosure for skills, tree-ify a flat skills folder, or a skills folder has grown past the point where tool selection degrades (any of).",
+        "coord": "0.4",
+        "frameworks": [],
+        "children": []
+      },
+      {
+        "name": "bandit-chain-system",
+        "kind": "skill",
+        "skill_src": "skills/bandit-chain-system",
+        "description": "How the bandit (the default ChainSelector persona) rolls up the AC\u2192CoR\u2192SC algebra and CLOSES it into a domain-specific persona \u2014 a self-contained \"bandit chain system\" that builds its own KB and improves itself via GlyphSteer chains. Use when asked to mint a domain agent, \"roll up an algebra\", close a chain system, make a self-improving persona, or hierarchicalize the bandit over its own parts.",
+        "coord": "0.5",
+        "frameworks": [],
+        "children": []
+      },
+      {
+        "name": "glyphsteer",
+        "kind": "skill",
+        "skill_src": "skills/glyphsteer",
+        "description": "Use when steering retrieval with hidden in-band glyph markers \u2014 an LLM annotates a corpus with a controlled emoji/glyph vocabulary that biases search (lexical facet + dense direction) but is stripped from returned text; also for grading a RAG corpus and searching with grade badges, and for authoring/persisting a glyph \"legend\". Triggers on \"glyphsteer\", \"emoji annotation\", \"hidden retrieval markers\", \"steer RAG\", \"grade a corpus\", \"facet by sentiment/grade\", \"glyph legend\", \"annotate corpus for search\".",
+        "coord": "0.6",
+        "frameworks": [],
+        "children": []
+      },
+      {
+        "name": "glyphsteer-dense",
+        "kind": "skill",
+        "skill_src": "skills/glyphsteer-dense",
+        "description": "Use when running GlyphSteer's DENSE regime \u2014 embedding-based emoji steering via the containerized ONNX sidecar. Covers standing up the glyphsteer-serve Docker image, the MANDATORY emoji-collapse gate (many models map all emoji to one token), the magnitude probe, and the anchor metric-reshape (steer.sim_eff). Triggers on \"glyphsteer dense\", \"embedding steering\", \"emoji direction\", \"glyphsteer sidecar\", \"magnitude probe\", \"anchor reshape\", \"is the dense nudge big enough\".",
+        "coord": "0.7",
+        "frameworks": [],
+        "children": []
+      },
+      {
+        "name": "report-missed-skill",
+        "kind": "skill",
+        "skill_src": "skills/report-missed-skill",
+        "description": "Use when you needed a skill that does not exist, or the user says you missed a skill (\"you missed X \u2014 report it\"). Files a structured missed-skill report so the gap can be fixed. Triggers on \"report missed skill\", \"missing skill\", \"no skill for this\", \"you missed\".",
+        "coord": "0.8",
+        "frameworks": [],
+        "children": []
+      }
+    ]
+  }
+}

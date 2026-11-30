@@ -40,7 +40,7 @@ flowchart TB
         APE["agent-prompt-engineering · SEAM: prompt engine, grammar seam, write_skill"]
         PSC["pydantic-stack-core · SEAM: the blocks under APE"]
         ST["agent-skilltree, a program that names nothing built on it · SEAM: the tree, its gate, coherence and search, and its detectors, where ChainCompiler plugs in how an AIOS and its other kinds are recognized · DESIGN §10"]
-        BK["paia-base-kit, the base skill package for Claude Code · SEAM: its understanding, opened first by every maker"]
+        BK["paia-base-kit, the base skill package for Claude Code · SEAM: installed with the plugin as its dependency; its understanding, opened first by every maker"]
     end
     subgraph BESIDE["Beside the tiers"]
         PCC["personacc → personapack"]
@@ -85,7 +85,7 @@ flowchart TB
     SI --> CA
     SI --> ST
     SI --> MK
-    PLUG -.->|"its capability skills open it first, where it is installed"| BK
+    PLUG -.->|"names it as a dependency; its capability skills open it first"| BK
     ARC --> CC
     GS -.-> CC
     CA -.-> GS

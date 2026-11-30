@@ -1,6 +1,6 @@
 ---
-name: glyphsteer-dense
-description: Use when running GlyphSteer's DENSE regime — embedding-based emoji steering via the containerized ONNX sidecar. Covers standing up the glyphsteer-serve Docker image, the MANDATORY emoji-collapse gate (many models map all emoji to one token), the magnitude probe, and the anchor metric-reshape (steer.sim_eff). Triggers on "glyphsteer dense", "embedding steering", "emoji direction", "glyphsteer sidecar", "magnitude probe", "anchor reshape", "is the dense nudge big enough".
+name: 0.7-glyphsteer-dense
+description: "[0.7] Use when running GlyphSteer's DENSE regime \u2014 embedding-based emoji steering via the containerized ONNX sidecar. Covers standing up the glyphsteer-serve Docker image, the MANDATORY emoji-collapse gate (many models map all emoji to one token), the magnitude probe, and the anchor metric-reshape (steer.sim_eff). Triggers on \"glyphsteer dense\", \"embedding steering\", \"emoji direction\", \"glyphsteer sidecar\", \"magnitude probe\", \"anchor reshape\", \"is the dense nudge big enough\"."
 ---
 
 # GlyphSteer — the dense regime (containerized)
@@ -9,7 +9,7 @@ The dense half steers retrieval by the emoji's **learned direction** in embeddin
 The heavy neural runtime lives in a Docker sidecar (`fastembed → onnxruntime`, **no torch**);
 the host calls it over HTTP and the steer/probe math runs host-side in pure numpy.
 
-**Run its Python** from a plugin install with `uv run --no-project --with glyphsteer==0.5.1 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`. For the local fastembed backend instead of the sidecar, run it with `uv run --no-project --with "glyphsteer[dense]==0.5.1" python3`.
+**Run its Python** from a plugin install with `uv run --no-project --with glyphsteer==0.6.0 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`. For the local fastembed backend instead of the sidecar, run it with `uv run --no-project --with "glyphsteer[dense]==0.6.0" python3`.
 
 > The sidecar's compose file and the probes below are in a clone of the public repository: run every
 > `packages/...` command from the clone's root (`.../chaincompiler`).
@@ -87,3 +87,5 @@ python3 packages/glyphsteer/experiments/emoji_collapse_check.py   # gate
 python3 packages/glyphsteer/experiments/magnitude_probe.py        # Q1–Q3
 ```
 Architecture/flows: `packages/glyphsteer/.claude/rules/{10,20}-architecture-*.md` (DW-6/DW-7).
+
+_(leaf — this is an actual skill.)_

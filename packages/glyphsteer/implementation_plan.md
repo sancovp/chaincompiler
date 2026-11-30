@@ -116,7 +116,7 @@ model *first* (dev-workflow DW-6).
   (×2.0, uniform, as the bilinear math predicts); raising the weight scales it further. So
   "is the nudge big enough?" is a *tuning* question, not yes/no — the anchor weight is the knob.
   (Caveat: too-high weight collapses ranking onto the anchor, ignoring the query — sane range.)
-- **Q4 (lexical): MRR 0.417 → 1.000** (`retrieval_lift.py`). Dense Q4 to follow now that Q1–Q3 clear.
+- **Q4 (lexical): MRR 0.417 → 1.000** (`retrieval_lift.py`). Dense Q4, on real text (`dense_retrieval_lift.py`): MRR 0.410 with no glyph, 0.413 with it, 0.608 for a filter on the annotation (13,054 real reviews).
 
 Full data: `experiments/results/magnitude_probe.json`.
 
@@ -206,7 +206,7 @@ direction a *controllable, query-time* axis.
 ### 4.7 `eval.py`
 `magnitude_probe(vocab, aligned=, unrelated=, neutral=, model=)` → per glyph Q1–Q3, with the model that served.
 `retrieval_lift_lexical(corpus, queries, annotator, vocab, k=)` → MRR/recall@k baseline-vs-steered, lexical.
-ASPIRATIONAL: the dense arm of Q4. Each returns a JSON-ready report = the paper's results table.
+`retrieval_lift_dense(plain, annotated, anchors, queries)` is the dense arm of Q4, on vectors already made. Each returns a JSON-ready report = the paper's results table.
 
 ## 4.8 VERIFIED FINDING — FTS5 drops emoji ⇒ one axis, two renderings
 
@@ -246,7 +246,7 @@ dev-workflow **DW-1** in `.claude/rules/20-architecture-flows.md`.
 MEASURED: emoji-direction confirmed real but model-dependent (§3.1) — bge-en collapses
 emoji, multilingual XLM-R does not; Q1 strong, Q2 modest, Q3 a controllable gain. 53 tests
 green (`python3 -m pytest tests`, with ChainCompiler's packages installed so the grammar tests
-run). Remaining for the paper: dense Q4 on a real corpus.
+run). Dense Q4 on a real corpus is measured (§3.1); the paper is a held idea of the repository's design.
 
 ## 5.1 Legend + ChainCompiler search integration (DONE 2026-06-16)
 

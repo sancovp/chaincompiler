@@ -1,6 +1,6 @@
 {
   "name": "chaincompiler",
-  "description": "ChainCompiler's own marketplace — the one plugin that carries its skills and its self-interpreter, its Python run from PyPI through uv.",
+  "description": "ChainCompiler's own marketplace — the plugin that carries its skills and its self-interpreter, its Python run from PyPI through uv, and the base skill package it installs with it.",
   "owner": {
     "name": "sancovp",
     "url": "https://github.com/sancovp"
@@ -9,8 +9,16 @@
     {
       "name": "chaincompiler",
       "source": "./",
-      "description": "A compiler-compiler for cognition — eight capability skills (make-prompt/make-persona/big-generator/persona-generator/forge-attention-chain/forge-cor/forge-skillchain/construct-language) + bandit-chain-system, glyphsteer, glyphsteer-dense, report-missed-skill, bigdog, two minted style chain systems (adam-curtis-narration-style, explain-something-fractally, each with its parts and its tree) the navigator half of the Self-Interpreter MCP, and the Skill OS over your own skills (a usage hook, /improve-skills, /skill-dashboard and the skill-improver agent). Every maker opens the base skill package paia-base-kit first, where it is installed. Its Python comes from PyPI through uv, pinned to the plugin's release.",
-      "version": "0.5.1"
+      "description": "A compiler-compiler for cognition — eight capability skills (make-prompt/make-persona/big-generator/persona-generator/forge-attention-chain/forge-cor/forge-skillchain/construct-language) + bandit-chain-system, glyphsteer, glyphsteer-dense, report-missed-skill, bigdog, two minted style chain systems (adam-curtis-narration-style, explain-something-fractally, each with its parts and its tree) the navigator half of the Self-Interpreter MCP, and the Skill OS over your own skills (a usage hook, /improve-skills, /skill-dashboard and the skill-improver agent). It installs the base skill package paia-base-kit with it, which every maker opens first. Its Python comes from PyPI through uv, pinned to the plugin's release.",
+      "version": "0.6.0"
+    },
+    {
+      "name": "paia-base-kit",
+      "source": {
+        "source": "github",
+        "repo": "sancovp/paia-base-kit"
+      },
+      "description": "The base skill package for Claude Code, which the chaincompiler plugin depends on: understand-something says what a Claude Code part is, and compile-something gives the exact steps to make one."
     }
   ]
 }

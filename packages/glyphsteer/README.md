@@ -115,6 +115,9 @@ python experiments/magnitude_probe.py               # Q1–Q3
 
 ## Results (measured via the sidecar, 2026-06-16)
 
+- **Dense Q4 (retrieval lift on real text):** on 13,054 reviews of 232 products from Amazon Fine Food Reviews (926 queries; the annotation each review's own star rating, so a perfect annotator; the model `paraphrase-multilingual-MiniLM-L12-v2`), MRR is 0.410 with no glyph, 0.416 with the facet said in words, 0.413 with the glyph on both sides, 0.411 at best under the anchor reshape (`reshape w=1`) and 0.068 at `reshape w=8`, where the facet outranks the topic; ranking only the documents annotated with the facet gives 0.608. The glyph's direction is real and too weak to steer a
+  ranking; the annotation used as a filter — the lexical tag — is what steers
+  (`experiments/dense_retrieval_lift.py`, `experiments/results/dense_retrieval_lift.json`).
 - **Lexical Q4 (retrieval lift):** MRR **0.417 → 1.000** on the toy sentiment-faceted
   corpus (`experiments/retrieval_lift.py`). Zero deps.
 - **THE dense finding — emoji-direction is model-dependent:**

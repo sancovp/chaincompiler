@@ -8,17 +8,17 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 ---
 
-## P11 — Replication, and the design's layer law  `▸`
+## P11 — Replication, and the design's layer law  `✓`
 
 - [x] (v0.4.0) Make the stamped instance carry ChainCompiler itself — the library, the build tool, the agent's binding, its launcher and its call — find its tree from where its folder sits, fail with an error when it cannot, and register with its parent (`DESIGN.md` §0 · §14).
 - [x] (v0.4.0) Split the self-interpreter: its building half (`si_interpret`, `si_tree_to_mcp`, `scaffold_repo`) the maker agent's own tool, loaded in its sessions and in no host's; its moving half (`si_walk`, `si_reachable`, `si_read_skill`, `si_search`) the navigator at the user's own agent (`DESIGN.md` §14 · §16).
 - [x] (v0.4.0) The navigator's record of every AIOS a person has made.
 - [x] (v0.4.0) The agent slot: the binding, the launcher, the call and the install wizard general for any agent `make_gba` makes, CompiloApe its default filling (`DESIGN.md` §20).
 - [x] (v0.4.0) Every maker opens the base skill package's understanding first, then ChainCompiler's own context, then makes (`DESIGN.md` §0).
-- [ ] The plugin installs the base skill package as a dependency (`DESIGN.md` §16). It waits on the base skill package being in an install list this plugin's installer holds — publishing it is the author's call; a dependency no list supplies stops the plugin loading (measured at v0.4.0).
+- [x] (v0.6.0) The plugin installs the base skill package as a dependency: `plugin.json` names `paia-base-kit`, and the plugin's own marketplace file lists it at its public repository, since Claude Code looks a dependency up in the marketplace the plugin came from (`DESIGN.md` §16).
 - [x] (v0.4.0) Move `packages/skill2framework`, `chains/skill2framework.chain` and `skills/skill2framework/` to SkillTome, and remove every mention of a tome or a volume from this folder (`DESIGN.md` §13).
 
-## P6 — Skill OS  `▸`
+## P6 — Skill OS  `✓`
 
 - [x] `report-missed-skill` + reports store (`skilltree.reports`, CLI, shipped skill, installed live)
 - [x] Coordinate addressing (`assign_coords`, `materialize(coords=True)`, coord-named symlinks)
@@ -28,25 +28,21 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 - [x] **Discover ⇄ cohere ⇄ emit** (`skilltree.cohere`) — the filesystem→tree inverse of `materialize` + the decoherence gate. `discover` reads the live `.claude` dirs back into a tree; `cohere` reports drift (bare_forest/stale_breadcrumb/coord_drift/stray/missing); `emit` re-coheres in place (and `--root-forest` relocates flat leaves into a nested tree). CLI exits non-zero on drift → cron-notifiable. The operational form of rule 01. (`test_cohere.py`, 4 metaformal)
 - [x] **Auto-load mechanism VERIFIED + skilltree fixed to it** (rule `02-the-autoload-mechanism`) — proved against the live runtime: Read-into-a-project-dir injects its `CLAUDE.md`+rules+skills (one layer; descendants don't load; the trigger is the Read TOOL, not `cat`). Fixes: **(1)** breadcrumbs say `Read` not `cat` (emitter + all parsers: materialize/cohere/forest/exchange/validate/si); **(2)** `emit` lossless + journaled + **symlink-aware** (de-symlink → copy resolved content + journal; `unemit` = exact byte-identical undo); **(3)** descent-trigger pinned (nested `SKILL.md` fires on Read). Dogfooded on the real 8-skill dev forest (4 real + 4 symlinks) → only the root remains, COHERENT, round-trip identical. Caught a real symlink bug the sandboxes missed. (`test_cohere.py` now 8 metaformal)
 - [x] **Decoherence cron (capability)** — `write_notifications`/`watch` + CLI `skilltree notify|watch` rewrite a self-managed top-level rule `00-system-notifications` (`~/.claude/rules`): nominal ⇄ 🔴/🟡 + "To fix → run the `skilltree` skill". Read-only on the tree; leaks the verdict into every session. Home-installable `skilltree` skill = the fix target. (`test_notifications.py`, 4 metaformal)
-- [ ] **Start the live cron on `~/.claude`** — run `skilltree watch ~/.claude` as a background process so the real user-level forest is watched. *Pending: the author's go (writes a real always-on rule; treeifying `~/.claude/skills` via `emit --root` is destructive on the live ~70-skill library, so the FIX is run by hand, not auto).*
-- [ ] **Tree-ify the dev `.claude/skills`** — `emit --root-forest` now does this losslessly (dogfood-proven, round-trips). Remaining = a LAYOUT decision (the author's call): emitting at the repo root scatters node-dirs across it (`archetype-compiler/`, `skilltree/`, …); want a dedicated home (e.g. nest under one `cc-skills/` dir) before keeping the tree rather than `unemit`-ing it.
+- [x] (v0.6.0) **The dev skills are one tree** — `cc-skills/tree/`, eight skills under one root, built by `scripts/build_dev_skills.py` from `cc-skills/src/` and four shipped skills; `.claude/skills/` holds the one entry that names its root (`DESIGN.md` §10 · §17).
 - [x] (v0.5.0) **Organize, full** — the metadata gate, `ccmarket check-metadata`: frontmatter that parses, a valid name equal to its folder's, a bounded description, and a stated domain or subdomain that is its tree's own (`DESIGN.md` §15). Name compression is taken off the list by the author's ruling: it had no definition.
 - [x] **Search arm** — `skilltree.search` (SQLite FTS5/BM25 + **coordinate-scoped subtree** filtering) + `si_search` MCP tool + `skilltree search` CLI
-- [ ] **Search: dense/vector layer** — *later, evidence-driven*. Add embeddings (e.g. `all-MiniLM-L6-v2`, brute-force cosine) fused via **RRF (k=60)** ONLY when logged BM25 misses are semantic (synonym/paraphrase), not lexical. Overkill at small scale.
-- [ ] **Search: anchor-based dynamic embedding geometry** — the author to teach the mechanism next: a dynamically-reshaped embedding space driven by *anchors* (not a static embedding). Ask the author to explain the anchor scheme before building; likely ties to the coordinate worldview. The real plan for the dense layer above.
-- [ ] **Re-materialize the live tree** — `cc_tree_test` (+ its `~/.claude/skills` symlinks) predates `compose_summary`; re-`materialize(coords=True)` + re-link so the live tree carries its branch summaries.
 - [x] **Search: internal-node summaries** — `compose_summary`: every branch gets a *deterministic, template-composed* subtree summary (coord + children + reachable descendants) baked into its body, so branches are retrievable by descendant terms. RAPTOR's win, no LLM. (Optional later: LLM-written abstractive summaries when the template isn't rich enough.)
-- [ ] **MCTS over the tree** — for skill *composition* (SCCC choosing what to chain), NOT for lookup (LATS 2310.04406). Defer until composition needs it.
+- [x] (v0.6.0) **MCTS over the tree** is a held idea and no task: `DESIGN.md` §22 states it and what reopens it.
 
 > **Research (2026-06-16, 3 scouts):** hybrid BM25+dense = standard (RRF, Cormack 2009; BEIR 2104.08663 — BM25 strong baseline). Tree-RAG helps via summaries (RAPTOR 2401.18059), coord/prefix scoping is a legit sublinear *filter* (Retreever 2502.07971; probabilistic label trees 2009.11218). Agent memory: "Hermes memory" = Nous Hermes agent (flat MEMORY.md + **SQLite FTS5** — we're a superset); category established (Voyager, H-MEM 2507.22925, MemGPT 2310.08560). **Differentiated bit = the human-meaningful coordinate as address + provenance + retrieval-scope.** Verdict: FTS5+coord-scope now ✓; vectors/MCTS later by evidence.
 
-## P7 — Plugin  `▸`
+## P7 — Plugin  `✓`
 
 - [x] `.claude-plugin/plugin.json` + `.claude-plugin/marketplace.json` manifests
 - [x] Bundle the capability skills (`skills/`) + the SI MCP (`.mcp.json`)
 - [x] Ship `report-missed-skill` (the root skill tree default)
 - [x] (v0.5.0) Include slash `commands/` + `agents/` in the plugin — `/improve-skills`, `/skill-dashboard` and the `skill-improver` agent, with the usage hook (`DESIGN.md` §16)
-- [ ] An icon for the plugin's listing (`claude plugin validate --strict` passes with a warning that none is set) — the image is the author's to choose
+- [x] (v0.6.0) An icon for the plugin's listing — `assets/icon.png`, rendered from `assets/icon.svg` and named in `plugin.json`.
 - [x] `skills/report-missed-skill` is a real file again (v0.1.57) — both entries had dangled since SkillTree left `packages/`; the dev surface's `.claude/skills/report-missed-skill` is a copy of it (v0.3.3), which `check_versions.py` holds byte for byte
 
 ## P10 — Distribution  `✓`
@@ -100,27 +96,23 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
   doc-mirror, promptworld and skilltree.
 - [x] **Every working copy of a shipped skill is a file of its own** (v0.3.3) — `.claude/skills/report-missed-skill` was a link to the shipped skill's folder, which `check_versions.py`'s walks never entered; it is a copy, and the gate refuses a copy reached through a linked folder (DESIGN §16).
 
-## P8 — GlyphSteer (research)  `▸`
+## P8 — GlyphSteer (research)  `✓`
 
-- [ ] Dense Q4 on a real corpus, and the short paper on it (aspirational — `roadmap.json` P8's last item)
+- [x] (v0.6.0) Dense Q4 on a real corpus — MRR 0.410 with no glyph, 0.413 with it, 0.608 for a filter on the annotation (13,054 real reviews): the glyph barely moves a dense ranking, and the annotation used as a filter does the steering (`DESIGN.md` §11). The short paper is a held idea (`DESIGN.md` §22).
 
-## P4 — Marketplace  `▸`
+## P4 — Marketplace  `✓`
 
 - [x] (v0.4.0) Add the five kinds to the registry — an AIOS, a skillchain, a chain of reasoning, an attention chain, a syntax — beside the kinds it takes (`DESIGN.md` §15).
 - [x] (v0.4.0) Write ChainCompiler's detector for SkillTree — an AIOS, a skillchain, a chain of reasoning, an attention chain, a syntax: how each is recognized in a folder, its row and its check; an AIOS is the one kind OM already detects (a folder that carries a devdir), to which this detector adds ChainCompiler's requirements, a chain of reasoning, attention chains and a skillchain (`DESIGN.md` §10); it needs SkillTree 0.5.0. Read OM's explorer first, which already shows AIOSes it finds (`../onionmorph/explorer/src/components/Aios*.tsx`, and the onion and morph system).
 - [x] (v0.4.0) Bring the marketplace's code here from SkillTree, into a package of its own (`registry.py`, `federation.py`, `marketplace.py`), with the two faults found in it fixed as it lands: one registry, not a second local list beside it; the parent checked by name.
 - [x] (v0.4.0) An instance publishes what it makes to its own marketplace by itself.
 
-- [ ] Hosted marketplace endpoint (needs a backend; repo-as-registry covers the rest)
-- [ ] Cross-user discovery
 
 ## P5 — Federation  `✓`  (aspirational tail)
 
-- [ ] Reputation / staking trust tier (needs a community, not just code)
 
 ## Cross-cutting / loose ends
 
-- [ ] **Tree-ify the real library** — the ~70 FLAT skills in `~/.claude/skills` all auto-load every session; turn them into one tree so a session loads one root and `cat`s to the exact skill (the real payoff of SkillTree). *The author's call — it reorganizes the live library.*
 - [x] (v0.5.1) The sibling mint — a minted agent is an agent of its own beside its minter, one route to it in the minter's tree (`DESIGN.md` §8)
 - [x] (v0.5.1) The grant — minting only for an agent an accepted `mint-grant` request names; goldenreq's fifth kind and its `file` command (`DESIGN.md` §8 · §9)
 - [x] (v0.5.1) Done as a check — `chaincompiler done set|show|check`, run by the agent slot's call (`DESIGN.md` §8 · §20)
@@ -131,20 +123,20 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 - [x] **Two style ACs minted through the accc door** (2026-08-12) — `adam-curtis-narration-style` + `explain-something-fractally` (`skills/`), forged from example corpora in `packages/accc/examples/*.ac`, exemplars gated clean. Found + fixed en route: `install.sh` omitted `glyphsteer` from its editable-package list (and `numpy`, its dep) — `roll_up_algebra`'s persona AIOS silently fell to the no-legend fallback and `test_persona_aios_has_kb_and_glyphsteer_instructions` failed on a fresh install.
 - [x] **The two styles re-forged as FULL rolled-up chain systems** (2026-08-12, superseding the thin single-chain ACs above in place — the author's correction: topic-label foci do not reproduce a cognition; the foci must be the OPERATIONS the style performs). Each is now `roll_up_algebra` output, `closed=True`: 2 operation-grade ACs + a bespoke `PersonaSpec` CoR (the melt-gauge with the style's cue phrases) + the SC rollup at `skills/<domain>/` + a persona AIOS under `personas/` (new top-level dir, `persona_root=`). Suites 36/36 across accc/corcc/sccc/chainaios.
 - [x] **The `*CC` default descriptions emitted unparseable frontmatter** (2026-08-12) — APE's `write_skill` does not YAML-escape descriptions, and all three defaults (`accc.package` "…(how to think): attend…", `corcc.package` "…(ends in a decision): …", `sccc.package` "Skillchain: …") contained `": "` → `mapping values are not allowed here`. Fixed repo-side (colon → em-dash in the three defaults) + regression test `test_default_description_yields_parseable_frontmatter`.
-- [ ] **`write_skill` frontmatter is not YAML-escaped** (upstream, `agent-prompt-engineering`/skillpack) — a description containing `": "` produces an unparseable SKILL.md frontmatter. The repo-side default-description fix above removes the known emitters, but the real fix = quote/escape the scalar in APE's `skill_markdown` (any caller-supplied description with `": "` still breaks).
+- [x] (v0.6.0) **`write_skill` frontmatter is YAML-escaped** — fixed in `agent-prompt-engineering` 0.2.1, which writes a description as a YAML scalar, quoted and escaped where plain text would not parse back; every build file and `install.sh` require that release (`DESIGN.md` §4).
 - [x] **Two already-shipped skills carried the `": "` frontmatter break** (found by the 2026-08-12 GAN review's 20-file sweep, fixed same day) — `skills/forge-skillchain/SKILL.md` + `.claude/skills/skilltree/SKILL.md` both failed `yaml.safe_load`; colon → em-dash. (Claude Code's loader tolerated them — strict YAML consumers would not.)
 - [x] (v0.5.0) **A strict language pins its words** — measured on every corpus under `packages/accc/examples`: rulecatcher adopts no token rule that pins a focus on them, so `gate_language` refuses, for a strict language, every word its examples do not hold; `roll_up_algebra` and `construct_language` take `strict=` (`DESIGN.md` §3 · §4). What it closed:
 - [x] (v0.5.0) **AC vocabulary gating has no measured teeth on real corpora** (2026-08-12) — `strict=True` did NOT reject off-style same-shape probes forged from the v0.1.48 style corpora (single-atom: 6 rules, probe CLEAN; mixed 3-chain: 30 rules, probe CLEAN). Whether `next_token` pins ever adopt on small/varied corpora needs a rulecatcher/APE `learn` semantics read (min-support/confidence thresholds) before any AC gate is claimed to enforce style. Related: `roll_up_algebra` cannot even pass `strict=` down to `accc.forge` (bandit.py:190 hardcodes the default) — API gap.
 - [x] **The Adam-Curtis narrator maximized as a GBA AIOS** (2026-08-12, after the author's ChatGPT-comparison challenge) — `personas/systemic-archive-narrator/`: the `Systemic-Archive-Narrator` persona (7-move melt-gauge — FragmentIntake → ActorIncentiveMap → CausalGraph → FeedbackDetect → EpistemicAudit → NarrateInRegister → |RevisableModel|) seated over a live coordinate-addressed tree of SIX chain systems — the top style system (investigation + arc + register ACs) plus five `construct_into` sidechains EACH with its own persona seat (Source-Critic · Incentive-Mapper · Causal-Cartographer · Loop-Finder · Anti-Magic-Auditor). All six `closed=True`; 17 skills indexed; scoped search routes correctly. This is the SDNA-profile depth done through the doors instead of as a blob.
 - [x] **CHAINFORGE — the diagram-construction cognition as a GBA AIOS** (2026-08-12, second of the SDNA-depth builds) — `personas/chainforge/`: the `Chainforge` persona (8-move melt-gauge — RequirementParse → EntityExtraction → RelationTyping → BoundaryLayering → FlowTopology → GraphValidation → Render → |LegibilityAudit|, cues carrying the axioms — never begin by drawing, an arrow is not generic association, topology before styling, feedback as a visible loop) over SEVEN closed systems: the top (master `diagram-compilation` AC + the `never-begin-by-drawing` prime-heuristic AC) plus six `construct_into` sidechains each with its own seat (Node-Typer · Edge-Typer · Boundary-Keeper · Topology-Selector · Graph-Auditor · Legibility-Auditor). 18 skills indexed; seat-routing proven on four probes.
 - [x] **⭐ THE FOREST-OF-LORDS DEBT IS CLOSED — rule 01's named upstream change, built + gated** (2026-08-12). Rule `01-everything-is-a-tree.md` carried it: *"`roll_up_algebra` emits a single-lord tree… the construct must be able to emit **lordable sub-domains** (each a branch with its own `CLAUDE.md` + subtree). This is the upstream change that makes the recursion structural, not cosmetic."* Built in `gba.py`: `_node_dict` persists a `_lord` (name · blurb · moves) in the manifest for any sub-domain a caller SEATED a bespoke persona on; `_write_lords` re-emits that branch's own `CLAUDE.md` after every materialize (which rmtree's the root, so a hand-written one could never survive). **The warrant is respected** — a sub-domain that took the default bandit gets NO lord (rule 01: grow lords on warrant, never one-per-leaf); the gate caught the over-eager first version. **PROVEN by live descent, not asserted:** reading into `personas/chainforge/graph-validation-cor/` seats the agent AS the Graph-Auditor (its `CLAUDE.md` + its scoped `0.7` skill inject). 13 lords now stand across the two GBAs. Test: `test_a_constructed_seat_is_a_LORD_you_can_descend_into` (37/37).
-- [x] **Rule 01's debt list is current** (v0.1.57) — the closed single-lord debt is gone from it; its one open debt (this repo's flat `.claude/skills/`) stands.
+- [x] **Rule 01's debt list is current** (v0.1.57) — the closed single-lord debt is gone from it; the debt it kept open, this repository's flat `.claude/skills/`, closed in v0.6.0.
 - [x] (v0.5.0, closed by SkillTree 1.0, which writes them as quoted YAML; APE's `write_skill` stays open above) **SkillTree writes frontmatter descriptions unquoted** (upstream) — a description containing `": "` makes unparseable frontmatter. Since v0.1.57 every description ChainCompiler generates is colon-free (the capability generator, the roll-up's tree descriptions, bigdog) and all 113 `SKILL.md` in this repo parse; the quoting itself belongs in SkillTree and APE.
 - [x] **The version line is one again** (ruled 2026-10-23): one source home, published to `sancovp/chaincompiler` with a version and a changelog entry per release; the first publish from the source home waits only on the folder's universal scan (no person's name, no machine path).
 - [x] **`DESIGN.md` written** (v0.1.57) — the one design, a section per part; every known defect in it is marked ⚠ OWED and listed below. The code's `DESIGN.md §…` and `META-APE spec §…` citations now point at its sections.
 - [x] **The examples run again** (v0.1.57) — `examples/_all` (16/16), `bandit_self` (7/7) and `examples/nutrition` (2/2) had broken when the agent tier moved to `chainaios` and `gba.json` went portable; `si` walks a portable tree to its leaves (new depth-two test).
 - [x] (v0.5.0, `.github/workflows/checks.yml`) **CI runs the checks** — the public repo's workflows ran no tests; run `pytest packages`, the examples and `lint-imports` on every push (DESIGN §19).
-- [ ] **personapack's evidence is checkable from a release** — the forge script and the receipts behind `proven-in-forge` and `tested-with-receipt` live in the author's private repositories (DESIGN §6).
+- [x] (v0.6.0) **personapack's evidence is checkable from a release** — `packages/personapack/evidence/` holds what stands behind the two tested personas, the package's own test what stands behind the forge grade, and ParamitaReader carries the forge grade, since no record of its tested run was kept (`DESIGN.md` §6).
 - [x] (v0.5.0) **Lift the archetype spec into the repo** — `packages/archetype/ARCHETYPE-COMPILER.md` and its correspondence map hold the compiler's own theory; what their source says of systems built above ChainCompiler stays with those systems (DESIGN §12).
 - [x] (v0.5.0) **Widen the import contract** to the packages beside the tiers — every package is under it, lazy imports included (DESIGN §2).
 - [x] (v0.5.0) **Break the lazy import cycle** between `chaincompiler.persona` and `glyphsteer.grammar` — the persona front end is `chainaios.persona` (DESIGN §2 · §7).
@@ -273,3 +265,14 @@ A chapter, a volume and a tome are SkillTome's (`DESIGN.md` §13); the rung left
   blog1 grounded (authored hook, IS-only), plugin `dead_refs == []`, scratch-tome
   `skilltree validate` green. Surfaced + fixed: the chapter links block now uses
   `## Chapter links` (blog1 already carries `## Links` when the core has URLs).
+
+## Moved out — not ChainCompiler's
+
+These were listed here and are about something else, so they left this backlog for the list of the project each is
+about:
+
+- the live watch on a user's own skills folder, turning a user's own flat library into one tree, and rebuilding an old
+  test tree in that library — the user's own skills library, not this project;
+- an embedding layer and an anchor scheme for search inside a tree — SkillTree's search;
+- a hosted marketplace endpoint, discovery across users and a reputation tier — the network that encloses this
+  marketplace.

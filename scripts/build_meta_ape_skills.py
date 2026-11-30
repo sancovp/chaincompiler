@@ -23,7 +23,7 @@ REPO = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO / "skills"
 
 # the distributions each capability's Python imports (DESIGN.md §16): APE's at the lower bound §18 states, ours pinned
-APE_RUN = ["agent-prompt-engineering>=0.2.0"]
+APE_RUN = ["agent-prompt-engineering>=0.2.1"]
 CC_RUN = {"forge-attention-chain": [f"chaincompiler-accc=={RELEASE}"], "forge-cor": [f"corcc=={RELEASE}"],
           "forge-skillchain": [f"sccc=={RELEASE}", f"chaincompiler-accc=={RELEASE}", f"corcc=={RELEASE}"],
           "construct-language": [f"chainaios=={RELEASE}"]}

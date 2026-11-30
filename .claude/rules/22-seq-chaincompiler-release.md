@@ -73,12 +73,13 @@ error, never dropped]
      server's, for the whole session;
    - each committed GBA under `personas/`, re-applied through `_apply_tree` from its own `gba.json` with its sibling
      `.<name>.src/` present, on every release (the `bandit-chain-system` skill it carries holds the release's uv line)
-     and whenever `gba.py`, `hba.py`, `cog.py` or SkillTree changed.
+     and whenever `gba.py`, `hba.py`, `cog.py` or SkillTree changed;
+   - `python3 scripts/build_dev_skills.py`, on every release and whenever a dev skill's source or SkillTree changed:
+     it writes the dev skills' tree `cc-skills/tree/` and its entry `.claude/skills/cc-dev/`, four of whose nodes
+     carry shipped skills and so the release's uv lines.
 4. MAKE EVERY COPY ONE. The `bandit-chain-system` skill's source is `chainaios`'s package data
-   (`packages/chainaios/src/chainaios/data/bandit-chain-system/SKILL.md`); the plugin's `skills/` copy, the working copy
-   in `.claude/skills/` and each GBA's copy equal it byte for byte, each a file and never a link. Every other `SKILL.md`
-   in the folder whose frontmatter `name` is a shipped skill's — the working copies of `glyphsteer`, `glyphsteer-dense`
-   and `report-missed-skill` in `.claude/skills/`, and the glyphsteer package's own
+   (`packages/chainaios/src/chainaios/data/bandit-chain-system/SKILL.md`); the plugin's `skills/` copy and each GBA's copy equal it byte for byte, each a file and never a link. Every other `SKILL.md`
+   in the folder whose frontmatter `name` is a shipped skill's — the glyphsteer package's own
    `packages/glyphsteer/.claude/skills/glyphsteer/` — equals that shipped skill byte for byte, a file of its own and
    never reached through a linked folder, whether the link is the skill's own folder or any folder above it (a linked
    `.claude/skills/`). When one sentence moves, grep for it across the source home and move it in every copy, in every
@@ -89,8 +90,7 @@ error, never dropped]
    - a new `### vX.Y.Z — date` entry at the head of the README `## Changelog` — the release version — with its suite
      line at the counts the suites give, and the README badge and `## Status` table at the same counts;
    - `python3 scripts/set_version.py X.Y.Z`, which writes it into every package's `version` and every `__version__` a
-     package defines, both plugin manifests, `.mcp.json`'s pin and every uv-line pin in `skills/`, `.claude/skills/` and
-     the package data, and pins every dependency among the fifteen, an optional extra's included, with `==`;
+     package defines, both plugin manifests, `.mcp.json`'s pin and every uv-line pin in `skills/` and the package data, and pins every dependency among the fifteen, an optional extra's included, with `==`;
    - then step 3's regenerations — the GBAs re-applied, since `set_version.py` does not touch `personas/` — and
      `python3 scripts/check_versions.py` exits 0.
    Every release moves the whole line, whether or not a package changed. Update the skill enumeration in `plugin.json`
@@ -177,7 +177,8 @@ error, never dropped]
   compares, the way it compares it (a differing file and an untracked one alike). A part added to or dropped from the
   release check moves THE PROOF's first bullet, the GATE's release-check clause, `DESIGN.md` §17 · §19,
   `scripts/CLAUDE.md`, `scripts/tests/CLAUDE.md` and the stack's RCHK box, whose arrows name everything it runs:
-  `update_site.py` · `build_meta_ape_skills.py` · the GBA re-apply through `chainaios` · `build_server_tools.py` ·
+  `update_site.py` · `build_meta_ape_skills.py` · the GBA re-apply through `chainaios` · `build_dev_skills.py` ·
+  `build_server_tools.py` ·
   `plugin_proof.py`'s seat · `server/launch.py` · `publish_unit.sh`.
 - `server/launch.py` changes which messages it answers itself or how it tells the real server the client is
   initialized (`go`, `to_server`), so the tee probe's wrapper and `read_tee_log`'s checks move with it.
@@ -201,7 +202,7 @@ error, never dropped]
   the clean install on the lowest and the newest Python the build files admit.
 - A sentence about the fifteen's PyPI state or how they install is grepped across the whole source home — the glyphsteer
   package's own `.claude/` and the steward project carry such sentences — and every hit moves with it.
-- A breadcrumb or descent wording changes rules 01 and 02, `.claude/skills/skilltree/SKILL.md`, the si docstrings and
+- A breadcrumb or descent wording changes rules 01 and 02, `cc-skills/src/skilltree/SKILL.md`, the si docstrings and
   MCP tool descriptions, and the GBA, COG and HBA generated texts. Descent is the Read tool, never `cat`.
 - A test count changes the README badge, the README Status table and the changelog entry's suite line.
 - A manifest edit also republishes `sancrev-marketplace` through its `watch_paths`. Confirm its catalog render is the
@@ -275,7 +276,7 @@ error, never dropped]
   - the grader (`scripts/tests/test_plugin_proof.py`): besides its controls, a passing session that also reads the
     plugin's `README.md` and `DESIGN.md` still passes, and a session whose server never came up behind the launcher
     (connected at the start, every call of its tools an error naming why) fails.
-- skill loader: every `SKILL.md` under `skills/`, `.claude/skills/`, `personas/` and `packages/` of the committed tree
+- skill loader: every `SKILL.md` under `skills/`, `.claude/skills/`, `cc-skills/`, `personas/` and `packages/` of the committed tree
   is checked with `yaml.safe_load` on its frontmatter. Each must give a mapping with string `name` and `description`,
   found with a recursive walk that enters dot-directories, and every failure is named. Every `SKILL.md` whose `name`
   is a shipped skill's is byte-compared with that shipped skill; every difference is named. `git ls-files -s -- .claude

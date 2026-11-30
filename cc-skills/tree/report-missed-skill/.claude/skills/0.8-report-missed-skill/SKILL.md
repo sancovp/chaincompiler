@@ -1,6 +1,6 @@
 ---
-name: report-missed-skill
-description: Use when you needed a skill that does not exist, or the user says you missed a skill ("you missed X — report it"). Files a structured missed-skill report so the gap can be fixed. Triggers on "report missed skill", "missing skill", "no skill for this", "you missed".
+name: 0.8-report-missed-skill
+description: "[0.8] Use when you needed a skill that does not exist, or the user says you missed a skill (\"you missed X \u2014 report it\"). Files a structured missed-skill report so the gap can be fixed. Triggers on \"report missed skill\", \"missing skill\", \"no skill for this\", \"you missed\"."
 ---
 
 # report-missed-skill
@@ -15,7 +15,7 @@ The Skill OS grows from its own gaps. When a skill that *should* exist doesn't,
 
 ## How
 
-**Run `ccmarket`** from a plugin install as `uvx --from chaincompiler-market==0.5.1 ccmarket …`, and from a clone where `./install.sh` ran, as `ccmarket …` in the environment it installed into.
+**Run `ccmarket`** from a plugin install as `uvx --from chaincompiler-market==0.6.0 ccmarket …`, and from a clone where `./install.sh` ran, as `ccmarket …` in the environment it installed into.
 
 Run:
 
@@ -35,3 +35,5 @@ ccmarket mark-problem --skill "<skill>" --expected "<what you expected>" --happe
 Reports accumulate in `~/.claude/skill-reports.json`. An improver agent later reads
 the open queue (`ccmarket reports`), creates or improves the skills, and resolves them (`ccmarket resolve`).
 This is ring 3 of the Skill OS — the system improving itself from use.
+
+_(leaf — this is an actual skill.)_

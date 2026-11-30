@@ -38,40 +38,39 @@ The literal **self-interpreter** (`packages/si`) — an SI for the chain dialect
 defers to native Python ops rather than re-wrapping them). Shipped as an **SI MCP that is also a
 skill**, able to turn **trees and masters into MCPs** — and ChainCompiler **compiles itself**.
 
-## P4 — Marketplace &nbsp;`▸ in progress`
+## P4 — Marketplace &nbsp;`✓ done`
 
 ChainCompiler's own marketplace: it lists what an instance of ChainCompiler makes and holds — an AIOS, a skillchain, a
 chain of reasoning, an attention chain and a syntax — beside a skill, a tree, an exchange, a tool server and a child
 registry, and an instance publishes to it by itself. **Local registry + publish/search ✓** and **opt-in public + notify
 hook ✓**. The five kinds are in the registry ✓, the marketplace's code is the package `chaincompiler-market` ✓, and an
-instance publishes what it makes by itself ✓ (v0.4.0). *Aspirational:* a hosted endpoint and cross-user discovery.
+instance publishes what it makes by itself ✓ (v0.4.0). A hosted endpoint and discovery across users are the
+enclosing network's, no part of this project.
 
 ## P5 — Federation &nbsp;`✓ done`
 
 A stamped instance's registry joins under its parent's, so the registries of replicated instances form a tree. **Repo
 scaffolder (MCP → node repo) ✓**, the **marketplace IS a git repo** (`registry.json`) ✓, a **contribution gate**
 (validate + queue + gated, maintainer-only promote; untrusted-by-default, fork-safe CI, provenance) ✓, and **child
-marketplaces federate under a parent** ✓. *Aspirational tail:* reputation / hosted discovery.
+marketplaces federate under a parent** ✓. A reputation tier is the enclosing network's.
 
-## P6 — Skill OS &nbsp;`▸ in progress`
+## P6 — Skill OS &nbsp;`✓ done`
 
 Organize → observe → improve the global skill namespace; one shared human/agent interface.
 **Coordinate addressing over `~/.claude/skills` ✓**, **`report-missed-skill` + the reports store ✓**,
 the **FTS5/BM25 + coord-scoped search arm ✓**, the **usage hook and `ccmarket usage` ✓**, the **dashboard
 (`ccmarket dashboard`) ✓**, the **metadata gate (`ccmarket check-metadata`) ✓** and the **improve loop — the
-`skill-improver` agent working the report queue ✓**. *Open, the author's call:* the live watch on the user's own
-skills folder, and treeing that library.
+`skill-improver` agent working the report queue ✓**. The repository's own dev skills are one tree under one root ✓ (v0.6.0).
 
-## P7 — Plugin &nbsp;`▸ in progress`
+## P7 — Plugin &nbsp;`✓ done`
 
 Bundle the whole thing as **ONE installable Claude Code plugin**. Done: `.claude-plugin/plugin.json` +
 `.claude-plugin/marketplace.json`, the capability skills under `skills/`, and the SI MCP in `.mcp.json` (the plugin's
 launcher `server/launch.py`, which answers Claude Code at once and starts `si-server` from
-`chaincompiler-si==<release>` behind it), two slash commands, the `skill-improver` agent and the usage hook. Pending:
-an icon for its listing. Installing and verifying it from its marketplace is
+`chaincompiler-si==<release>` behind it), two slash commands, the `skill-improver` agent and the usage hook. Its icon and its dependency on the base skill package, installed with it ✓ (v0.6.0). Installing and verifying it from its marketplace is
 P10.
 
-## P8 — GlyphSteer (research) &nbsp;`▸ in progress`
+## P8 — GlyphSteer (research) &nbsp;`✓ done`
 
 Dual-regime retrieval steering (`packages/glyphsteer`): an LLM annotates a corpus with a **compiled
 glyph vocabulary** that steers search **lexically** (rare ASCII tag = maximal-IDF facet) and **densely**
@@ -80,7 +79,9 @@ returned-form, hard HIDE invariant). Shipped: the **sidecar split ✓**, **one a
 (emoji=dense, ASCII=lexical; FTS5 drops emoji) ✓, the **lexical regime** (MRR 0.417 → 1.000 on the toy
 corpus) ✓, the **bilinear anchor reshape** (pure numpy) ✓, the **ONNX/fastembed dense sidecar** (no
 torch, `/embed` over HTTP) ✓, and **dense Q1–Q3 measured** (emoji-direction real but model-dependent —
-`bge-en` collapses, XLM-R doesn't) ✓. *Aspirational:* dense Q4 on a real corpus + an arXiv short paper.
+`bge-en` collapses, XLM-R doesn't) ✓. **Dense Q4 on a real corpus ✓** (v0.6.0): MRR 0.410 with no glyph, 0.413 with it, 0.608 for a filter on the annotation (13,054 real reviews) — the
+glyph barely moves a dense ranking, and the annotation used as a filter does the steering. The short paper is a held
+idea (`DESIGN.md` §22).
 
 ## P9 — The chapter rung (SkillTome's) &nbsp;`✓ done`
 
@@ -104,7 +105,7 @@ a copy from before the upload — both forms of the simple index listing the rel
 life. In v0.3.5: the release published only by the source home's absorber, which tags its publish commit `v<version>`
 and publishes nothing for a merge that is not a release, and the plugin listed in the `sancrev-marketplace` catalog.
 
-## P11 — Replication &nbsp;`▸ in progress`
+## P11 — Replication &nbsp;`✓ done`
 
 What ChainCompiler is for (`DESIGN.md` §0 · §14 · §20): it specializes itself and puts out an instance of itself — its
 library, its build tool and its agent, with a registry of what that instance holds — which another person fills with
@@ -112,4 +113,5 @@ their own syntaxes, chains and agents and runs as their own. A fork is the same 
 v0.4.0: ChainCompiler's detectors for SkillTree ✓; the stamped instance carrying ChainCompiler itself, finding its tree
 from where it sits and registering with its parent ✓; the self-interpreter as two servers, the navigator with its
 record of every agent made ✓; the agent slot general for any made agent ✓; every maker opening the base skill package
-first ✓. *Next:* the plugin installing the base skill package as a dependency, once that package is published.
+first ✓. In v0.6.0: the plugin installs the base skill package as
+its dependency ✓.

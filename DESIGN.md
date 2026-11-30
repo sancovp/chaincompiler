@@ -22,7 +22,7 @@ built on it: SkillTome encloses it, and CompiloApe (`../compiloape/DESIGN.md`) i
   README above its changelog, the roadmap and the notes are documents, rewritten the turn a ruling changes
 - for the tasks under each phase → `BACKLOG.md`; the notes of undone work →
   `workspace/chaincompiler_scratchpad.md`; where the phases stand → the board, `.claude/rules/chaincompiler_states.md`
-- ARCHIVE AND PROGRAM FOLDERS: `skills/` · `personas/` · `examples/` · `site/` · `packages/` · `workspace/` · `.claude/skills/`
+- ARCHIVE AND PROGRAM FOLDERS: `skills/` · `personas/` · `examples/` · `site/` · `packages/` · `workspace/` · `.claude/skills/` · `cc-skills/`
 
 ## §0 What ChainCompiler is
 
@@ -214,15 +214,10 @@ else of the repository (§2).
 - **bridge** — `compile_chain` (a chain through honeyc into its lenses) and the grammar seam
   (`learn`, `gate`, `grammar_lines`, `foreign_tokens`), which lives in APE and is re-exported here.
 - **prime** — `build_prime(scope, adopted_rows, example_chain)`, the re-injectable block of §1.
-> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
-
-- **skillpack** — APE's `write_skill`, `skill_markdown` and `slugify`, re-exported.
-  ⚠ OWED: `write_skill` writes the description unquoted, so a description containing `": "` makes
-  unparseable frontmatter; every description ChainCompiler generates is colon-free, and the quoting belongs in APE
-  (SkillTree, from its 1.0, writes a tree's descriptions as quoted YAML).
-
-> **END OF STATE FENCE**
-
+- **skillpack** — APE's `write_skill`, `skill_markdown` and `slugify`, re-exported. APE, from its 0.2.1, writes a
+  description as a YAML scalar, quoted and escaped wherever plain text would not parse back to itself, so a
+  description holding a colon and a space, a quote or a line break makes frontmatter that parses; every build file
+  requires that release.
 The console command named `chaincompiler` is installed by the agent tier (§7).
 
 ## §5 The three chain compilers — ACCC, CORCC, SCCC
@@ -284,10 +279,13 @@ CoRs holds every one, each reached by reading into its branch.
 **personapack** (`packages/personapack`) is a library of ready bundles. Each `PackEntry` carries the
 bundle, its invocation terms, provenance, an activation grade — `seed` < `proven-in-forge` <
 `tested-with-receipt` — the receipt behind the grade, and its domain. It holds ten: the three seed
-personas, four proven in the AEGIS forge (Aegis, SdnaSynth, HormoziAegis, FrameBudgetGuardian), and three
-tested with a live model (Bodhisattva, SamayaReviewer, ParamitaReader).
-⚠ OWED: the forge script and the receipts behind the two upper grades live in the author's private
-repositories, not in this repository, so a reader of a release cannot check them.
+personas, five proven in the forge (Aegis, SdnaSynth, HormoziAegis, FrameBudgetGuardian and ParamitaReader), and two
+tested with a live model (Bodhisattva and SamayaReviewer).
+What stands behind a grade is in the package's folder, so a grade is checked from a release: `proven-in-forge` by the
+package's own test, which seats every persona through `make_gba` and checks the agent closed; `tested-with-receipt`
+by `packages/personapack/evidence/` — for Bodhisattva the script that seats it, the task the seated session was given
+and what it wrote; for SamayaReviewer the file it reviewed, the defects planted in it, what it found and what a
+session without the persona found. A persona carries the grade the evidence in that folder supports.
 
 > **END OF STATE FENCE**
 
@@ -395,7 +393,9 @@ beside it, is checked on its own.
   agent that needs another one through the mint.
 - **Done is a check.** A task handed to agents — one, or siblings passing work across their routes — is finished when
   a check passes against what was made, never when it feels finished. The check is one command kept with the project
-  it is about (`chainaios.done`, `chaincompiler done set|show|check`): exit 0 is done, anything else is not, every run
+  it is about (`chainaios.done`, `chaincompiler done set|show|check`): `done check` exits 0 when the task is done and
+  anything else when it is not, 2 when the project carries no check, while `done show` only prints the check, or that
+  there is none, and exits 0; every run
   is kept in the check's own record, and the agent slot's call runs it once the agent has ended and reports `done`.
   The check file sits in the project the agent writes in, so the call reads the check before the agent has the
   project and runs the one it read, whatever the file holds afterwards.
@@ -405,8 +405,7 @@ beside it, is checked on its own.
   without one stays in the root's region. Lords grow on warrant, never one per leaf.
 - **The `bandit-chain-system` skill** every GBA receives is package data of `chainaios`
   (`data/bandit-chain-system/SKILL.md`), read through `importlib.resources` (`gba.py`'s `_BCS_SKILL`) and written into
-  the GBA byte for byte, so an installed `chainaios` carries it as an editable one does. The repository's
-  `.claude/skills/` copy and the plugin's `skills/` copy equal it, each a file and not a link, and
+  the GBA byte for byte, so an installed `chainaios` carries it as an editable one does. The plugin's `skills/` copy equals it, a file and not a link, and
   `scripts/check_versions.py` refuses a copy that differs (§16). `test_make_gba_is_a_persistent_aios` finds it in a GBA
   and compares its bytes with the package data's, whichever way `chainaios` was installed.
 
@@ -485,8 +484,8 @@ absolute paths after an install.
 The law is `.claude/rules/01-everything-is-a-tree.md`: no bare forest — every set is rooted and every
 region reachable from every other. The substrate fact it rests on is `.claude/rules/02-the-autoload-mechanism.md`:
 Claude Code loads one layer of `.claude/skills/`, and descending is a Read into the child's folder.
-⚠ OWED: this repository's own `.claude/skills/` is still a flat forest; rooting it waits on a layout
-decision (BACKLOG).
+This repository's own dev skills keep that law: they are one tree, `cc-skills/tree/`, eight skills under one root,
+and the repository's `.claude/skills/` holds one skill, the entry that names the tree's root (§17).
 SkillTree's search, from its 1.0, reads any query — one with no word in it finds nothing, and an operator word is a
 word; ChainCompiler's doors to it, `si_search` and `chaincompiler gba search`, send it the query's words alone,
 lowercased, and answer a query with no word with nothing.
@@ -511,6 +510,13 @@ nothing; the grammar's `lint` refuses whatever in a code is neither a vocabulary
 the separator before it builds the tag chain rulecatcher reads; and a search query with no word finds nothing.
 
 > **END OF STATE FENCE**
+
+**What the dense regime does on real text.** The fourth question — does the glyph lift retrieval in embedding space —
+is measured by `packages/glyphsteer/experiments/dense_retrieval_lift.py` through `eval.retrieval_lift_dense`, its
+result kept beside it (`experiments/results/dense_retrieval_lift.json`): on 13,054 reviews of 232 products from Amazon Fine Food Reviews (926 queries; the annotation each review's own star rating, so a perfect annotator; the model `paraphrase-multilingual-MiniLM-L12-v2`), MRR is 0.410 with no glyph, 0.416 with the facet said in words, 0.413 with the glyph on both sides, 0.411 at best under the anchor reshape (`reshape w=1`) and 0.068 at `reshape w=8`, where the facet outranks the topic; ranking only the documents annotated with the facet gives 0.608. So the glyph's direction in an
+embedding space is real and too weak to steer a ranking, the reshape buys the facet only by giving up the topic, and
+what steers is the annotation used as a filter — the lexical regime's tag. GlyphSteer steers by the tag; the dense
+regime stays a measurement.
 
 ## §12 The archetype compiler
 
@@ -569,7 +575,8 @@ contribution is a pull request that adds an entry; `contribute.yml` runs the bas
 `scripts/validate_registry.py` against the PR's data, read-only and without secrets, and admits a valid
 entry as `unverified`. Only a maintainer promotes one (`scripts/promote.py`). A registry entry can itself
 be a child registry, so marketplaces federate into a tree (the market package's `walk_federation`); the plan is
-`FEDERATION.md`. ASPIRATIONAL: a hosted endpoint, cross-user discovery and a reputation tier.
+`FEDERATION.md`. A hosted endpoint, discovery across users and a reputation tier are no part of ChainCompiler:
+they are the network's that encloses its marketplace.
 
 > **END OF STATE FENCE**
 
@@ -613,16 +620,19 @@ SkillTome's (§13).
 
 > **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
 
-`.claude-plugin/plugin.json` and `marketplace.json` make the repository its own one-plugin marketplace.
+`.claude-plugin/plugin.json` and `marketplace.json` make the repository its own marketplace: the plugin, and the base skill
+package it depends on.
 The payload is `skills/`: the eight capability skills generated from the compiler build-functions by
 `scripts/build_meta_ape_skills.py` (APE's four and the four `*CC`), `bandit-chain-system`, `glyphsteer`
 and `glyphsteer-dense`, `report-missed-skill`, the two style chain systems minted through the doors
 (`adam-curtis-narration-style`, `explain-something-fractally`, each with its parts and its tree),
 and `bigdog`; `.mcp.json` registers the navigator (below). Each capability skill opens the base skill package's
 `understand-something` before it makes anything, where that package is installed. `plugin.json` names the package as
-a dependency, so installing the plugin installs it, from the release in which an install list this plugin's installer
-holds carries the base skill package; until then the manifest names no dependency, since Claude Code refuses to load
-a plugin whose dependency no install list it holds can supply. The plugin's
+a dependency, so installing the plugin installs it. Claude Code looks a dependency up in the marketplace the plugin
+was installed from and refuses to load a plugin whose dependency that marketplace cannot supply, so this repository's
+own `marketplace.json` lists `paia-base-kit` beside the plugin, at its public repository, and the public install list
+carries both. `plugin.json` also names the plugin's icon, `assets/icon.png`, rendered from `assets/icon.svg`: an
+attention chain, two foci and the held focus. The plugin's
 version (`plugin.json`, `marketplace.json`) is the release version (§18), so it moves on every release: an installed
 plugin updates only when it does.
 `skills/bigdog/build.py` exports rulecatcher's scope with no time in it — no decision's `created_at`, no rule's
@@ -673,11 +683,11 @@ prerequisite, and nothing is installed into the user's own Python:
   (`scripts/build_meta_ape_skills.py`, `skills/bigdog/build.py`) write from and the hand-written skills carry.
 - A step that needs this repository's source — a script under `packages/*/experiments`, the dense sidecar's compose
   file, a package's test run — says it needs a clone of the public repository.
-- A shipped skill that has a working copy under the repository's own `.claude/skills/` (`bandit-chain-system`,
-  `glyphsteer`, `glyphsteer-dense`, `report-missed-skill`) keeps that copy byte for byte, a file of its own and not a
-  link nor reached through a linked folder, and so does every other
-  `SKILL.md` under a `.claude/skills/` folder or a package's own folder that carries a shipped skill's name (the
-  glyphsteer package keeps one in its own `.claude/skills/`).
+- A `SKILL.md` under a `.claude/skills/` folder or a package's own folder that carries a shipped skill's name (the
+  glyphsteer package keeps one in its own `.claude/skills/`) equals that shipped skill byte for byte, a file of its
+  own and not a link nor reached through a linked folder. The dev skills' tree carries four shipped skills as nodes
+  under their coordinate names, generated from the shipped files and held to them by `build_dev_skills.py --check`
+  (§17).
 - The plugin's manifests describe how it gets its Python — through uv, from PyPI — and not as `./install.sh`.
 - `scripts/check_versions.py` (§18) refuses a shipped skill whose code has no such line, or whose line misses a
   distribution the code it runs imports — the lazy reaches it knows are in its `LAZY` table.
@@ -731,9 +741,14 @@ which a release runs on its tip before its PR is opened: the generated files reg
 frontmatter of every `SKILL.md`, the greps for every reading the release replaced and for a machine path, the publish
 dry run into a local bare copy, and the tee probe of the plugin's launcher (§16, §18) — with their tests in
 `scripts/tests/`, each listed in `scripts/CLAUDE.md`. `.claude/` is the working surface for an agent
-developing this repository: the rules named in §0 and the skills `chaincompiler` (orientation),
-`archetype-compiler`, `bandit-chain-system`, `glyphsteer`, `glyphsteer-dense`, `metaformal-self-test`
-(test by observing real runs), `report-missed-skill` and `skilltree` (a copy of SkillTree's own skill).
+developing this repository: the rules named in §0 and one skill, `cc-dev`, the entry to the dev skills. Those are one
+tree in `cc-skills/`: `cc-skills/src/` keeps the four dev-only skills by hand — `chaincompiler` (orientation),
+`archetype-compiler`, `metaformal-self-test` (test by observing real runs) and `skilltree` (a copy of SkillTree's own
+skill) — and `scripts/build_dev_skills.py` materializes `cc-skills/tree/` from them and from four shipped skills
+(`bandit-chain-system`, `glyphsteer`, `glyphsteer-dense`, `report-missed-skill`), eight skills under one root, and
+writes the entry; its `--check` builds the tree again in scratch space and names every file that is not what its
+sources make, which the release check runs and `scripts/tests/test_build_dev_skills.py` proves on a planted edit.
+`assets/` holds the roadmap image, the plugin's icon and its source, and the README's figures.
 
 ## §18 Home, versions and publishing
 
@@ -772,7 +787,7 @@ Each package's distribution is named for its folder, save four whose bare names 
 `accc`, `archetype` and `si` publish as `chaincompiler-accc`, `chaincompiler-archetype` and `chaincompiler-si`, and
 `skillchain` as `skillchain-compiler`; import names do not change. `rulecatcher` is held on PyPI already, as this
 project's. In a clone, `install.sh` installs the fifteen editable with `--no-deps` and their outside dependencies —
-`pydantic-stack-core`, `agent-prompt-engineering` ≥ 0.2.0, `agent-skilltree` ≥ 1.0.0 — from PyPI. A release is proven
+`pydantic-stack-core`, `agent-prompt-engineering` ≥ 0.2.1, `agent-skilltree` ≥ 1.0.0 — from PyPI. A release is proven
 by its release flow (`.claude/rules/22-seq-chaincompiler-release.md`): a clean clone of what publishes with
 `./install.sh`, the wheel proof before the merge, and after it the install from PyPI and the plugin proof (§16, §19).
 PyPI holds all fifteen names as this project's, every one at v0.3.1, the first whole version of the line, and at each
@@ -791,7 +806,7 @@ among them, the release re-applying every GBA under `personas/` so each carries 
 among the fifteen, an optional extra's included, is pinned to it exactly (`==`), so one pinned distribution brings the
 whole release and nothing newer. Every build file declares every distribution its source imports — a lazy import as an
 optional extra — and a build file that declares `agent-prompt-engineering` or `agent-skilltree` declares it at the
-lower bound `install.sh` states (`>=0.2.0`, `>=1.0.0`); every other outside dependency keeps the bound its own build
+lower bound `install.sh` states (`>=0.2.1`, `>=1.0.0`); every other outside dependency keeps the bound its own build
 file gives it. `scripts/set_version.py <version>` writes the version into every one of those places, and
 `scripts/check_versions.py` refuses a tree in which any of them differs from the newest changelog entry, a dependency
 among the fifteen is not pinned to it, a build file leaves an import of its source undeclared (an AST walk of each
@@ -913,8 +928,8 @@ project it was given, and the record of made agents is in the user's configurati
 record, for the run, as `kb/made-agents.json` in the agent's own folder — which every rebuild keeps — and when the run
 ends the launcher, which is outside the agent's sandbox, carries its rows into the user's record
 (`chaincompiler agent record <file>`); the call carries them too and names the agents made in its report.
-An agent working in this repository gets the orientation skill `.claude/skills/chaincompiler` and the
-`bandit-chain-system` skill.
+An agent working in this repository gets the dev skills' tree (§17), the orientation skill `chaincompiler` and the
+`bandit-chain-system` skill among its branches.
 
 ## §21 Its versions
 
@@ -949,6 +964,20 @@ A version is released whole, by the release flow, and holds everything its line 
   a project's done-check, run by the agent slot's call (§8 · §20); a seat that asks for the build tool (§14 · §20);
   `gba search` printing the file the Read tool opens and `gba check` naming an edited body (§8); the usage hook's log
   in the session's own configuration folder (§16); the public checks on `main` and pull requests (§19).
-- **after 0.5.1** — what `BACKLOG.md` still holds open: each waits on the author's call, on a package that is not
-  ChainCompiler's, or on a server or a community.
+- **0.6.0 — the list emptied.** The dev skills as one tree in one folder (§10 · §17); the plugin's icon, and the base
+  skill package installed with the plugin as its dependency (§16); the persona pack's evidence in the package's
+  folder, each grade the one that evidence supports (§6); the dense regime measured on real text (§11); APE 0.2.1
+  required, whose skill writer escapes a description (§4); `done show` answering 0 when a project carries no check
+  (§8). What is held, and what reopens it, is §22.
 
+## §22 Held ideas
+
+An idea held here is no task: nothing is built for it until what reopens it has happened.
+
+- **Search over the tree for composing a chain.** A tree search (Monte Carlo tree search, as LATS 2310.04406 uses it)
+  that chooses which skills go into a skill chain and in what order, in place of the agent's own judgment; never for
+  looking a skill up, which coordinates and the index already do. Reopened by recorded cases — kept in an agent's
+  `kb/` or the reports queue — where the agent's own choice of skills produced a chain that failed its done-check and
+  a different choice from the same tree passed it.
+- **A short paper on GlyphSteer.** Its material is §11's measurements: the lexical lift on the toy corpus, the three
+  dense probes, and the dense regime's result on real text. Reopened by its author.

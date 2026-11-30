@@ -7,6 +7,7 @@ What builds, checks and releases ChainCompiler, run from the repository root (`D
 | `update_site.py` | renders `roadmap.json` and the README changelog into the roadmap SVG, `site/data.json` and the board |
 | `check_changelog.py` | the deploy gate: the README changelog parses, and in CI carries a new entry |
 | `build_meta_ape_skills.py` | writes the eight capability skills into `skills/`, each with its uv line |
+| `build_dev_skills.py` | materializes the dev skills' tree, `cc-skills/tree/`, and its entry skill from `cc-skills/src/` and four shipped skills; `--check` names a file that is not what its sources make |
 | `build_blog.py` | builds the site's development log |
 | `uvline.py` | the one wording of a shipped skill's uv line and of the plugin's server launch (`server_launch`), read by the generators, the version gate and the plugin proof |
 | `build_server_tools.py` | writes `server/initialize.json` and `server/tools.json`, what the plugin's launcher answers with, from the real server's own answers to `initialize` and `tools/list`; `--check` refuses a stale one |

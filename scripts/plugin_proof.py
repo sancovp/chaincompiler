@@ -41,6 +41,7 @@ PREFIX, MARKER = "seat-", ".plugin-seat"
 KEEP_ENV = ("HOME", "USER", "LOGNAME", "PATH", "LANG", "TERM", "TMPDIR")
 REPO = Path(__file__).resolve().parent.parent
 PLUGIN, MARKETPLACE = "chaincompiler", "chaincompiler"
+DEPENDENCY = "paia-base-kit"   # the base skill package the plugin names as a dependency (DESIGN.md §16)
 SERVER = "self-interpreter"
 # Claude Code's note, in a tool search's result, that a configured server did not connect — naming this one
 FAILED_NOTE = re.compile(rf"configured MCP servers failed to connect.*?plugin:{PLUGIN}:{re.escape(SERVER)} \(", re.S)
@@ -145,6 +146,7 @@ def cmd_install(seat: str, version: str, marketplace: str) -> int:
     except (json.JSONDecodeError, ValueError):
         pass
     entry = next((p for p in listed if p.get("id") == f"{PLUGIN}@{MARKETPLACE}"), {})
+    base_kit = next((p for p in listed if str(p.get("id", "")).startswith(f"{DEPENDENCY}@")), {})
     cached = Path(entry.get("installPath", "")) if entry.get("installPath") else None
     mcp = json.loads((cached / ".mcp.json").read_text()) if cached and (cached / ".mcp.json").is_file() else {}
     server = mcp.get("mcpServers", {}).get(SERVER, {})
@@ -154,6 +156,7 @@ def cmd_install(seat: str, version: str, marketplace: str) -> int:
         "marketplace_added": steps[1]["exit"] == 0,
         "plugin_installed": steps[2]["exit"] == 0,
         "listed_enabled_at_the_release": entry.get("enabled") is True and entry.get("version") == version,
+        "its_dependency_installed_and_enabled": base_kit.get("enabled") is True,
         "cached_copy_holds_every_shipped_skill": bool(cached_skills) and cached_skills == shipped_skills(REPO),
         "mcp_pins_the_release": {k: server.get(k) for k in server_launch(version)} == server_launch(version)
                                 and bool(cached) and all((cached / "server" / f).is_file()
@@ -161,7 +164,8 @@ def cmd_install(seat: str, version: str, marketplace: str) -> int:
     }
     report = {"checks": checks, "pass": all(checks.values()), "steps": steps,
               "cached_copy": strip(str(cached), s) if cached else None, "cached_skills": cached_skills,
-              "cached_mcp": mcp, "listed": {k: entry.get(k) for k in ("id", "version", "enabled", "scope")}}
+              "cached_mcp": mcp, "listed": {k: entry.get(k) for k in ("id", "version", "enabled", "scope")},
+              "dependency": {k: base_kit.get(k) for k in ("id", "version", "enabled", "scope")}}
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["pass"] else 1
 
@@ -313,7 +317,7 @@ def grade(transcript: Path, work: Path, version: str, allowed: list[str]) -> dic
                   or (c["name"] == "Read" and c["input"].get("file_path", "").endswith(f"{name}/SKILL.md"))]
     uv_runs = [c for c in calls if c["name"] == "Bash" and not c["error"] and c["answered"]
                and any(re.search(rf"uv run --no-project\b.*--with\s+\"?{re.escape(d)}(\[[^\]]*\])?"
-                                 rf"{'==' + re.escape(version) if d != 'agent-prompt-engineering' else '>=0.2.0'}",
+                                 rf"{'==' + re.escape(version) if d != 'agent-prompt-engineering' else '>=0.2.1'}",
                                  c["input"].get("command", ""))
                        for n, d in CAPABILITIES.items() if n in skill_seen)]
     hand_written = sorted({c["input"].get("file_path", "") for c in calls if c["name"] in ("Write", "Edit", "MultiEdit")

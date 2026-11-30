@@ -46,7 +46,7 @@ sequenceDiagram
     St-->>E: Q3 = steered Δ (does the reshape amplify Q2?)
 ```
 
-## Runtime flow 3 — Dense retrieval with anchor reshape (ASPIRATIONAL until Q1–Q3 clear)
+## Runtime flow 3 — Dense retrieval with anchor reshape (measured on real text: it does not steer; ASPIRATIONAL as a product until Q1–Q3 clear)
 
 ```mermaid
 sequenceDiagram

@@ -17,7 +17,7 @@ def test_pack_loads_ten_entries():
 
 def test_grade_distribution():
     counts = Counter(e.activation_grade for e in pp.PACK.values())
-    assert counts == {"seed": 3, "proven-in-forge": 4, "tested-with-receipt": 3}
+    assert counts == {"seed": 3, "proven-in-forge": 5, "tested-with-receipt": 2}
 
 
 def test_every_entry_grade_is_valid():
@@ -89,3 +89,15 @@ def test_package_every_bundle(tmp_path: Path):
     for name in pp.PACK:
         path = pc.package(pp.bundle(name), out_dir=str(tmp_path / name))
         assert path.name == "SKILL.md" and path.exists()
+
+
+def test_every_receipt_that_names_a_file_names_one_that_is_there():
+    # a receipt points at this package's own tests or at its `evidence/` folder; in a clone both are there
+    here = Path(__file__).resolve().parent.parent
+    if not (here / "evidence").is_dir():
+        pytest.skip("the evidence folder is the repository's, not the wheel's")
+    for e in pp.PACK.values():
+        if e.activation_grade == "seed":
+            continue
+        named = e.receipt.split(" — ")[0].strip()
+        assert named and (here / named).exists(), f"{e.bundle.name}: {named!r} is not in the package's folder"

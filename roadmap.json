@@ -1,7 +1,7 @@
 {
   "project": "ChainCompiler",
   "tagline": "A compiler-compiler for cognition.",
-  "updated": "2026-06-16",
+  "updated": "2026-11-30",
   "phases": [
     {
       "id": "P0",
@@ -57,7 +57,7 @@
     {
       "id": "P4",
       "title": "Marketplace",
-      "status": "in_progress",
+      "status": "done",
       "blurb": "ChainCompiler's own marketplace: it lists what an instance makes and holds, and an instance publishes to it by itself.",
       "items": [
         "Registry + publish/search ✓ (local)",
@@ -65,8 +65,7 @@
         "The registry lists an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax, beside a skill, a tree, an exchange, a tool server and a child registry ✓",
         "The marketplace's code lives in a ChainCompiler package of its own, chaincompiler-market ✓",
         "An instance publishes what it makes by itself ✓",
-        "Hosted endpoint (aspirational)",
-        "Cross-user discovery (aspirational)"
+        "A hosted endpoint and discovery across users are the enclosing network's, no part of this project"
       ]
     },
     {
@@ -79,39 +78,41 @@
         "Marketplace IS a git repo (registry.json) ✓",
         "Contribution gate: validate + queue + gated promote ✓",
         "Untrusted-by-default; sandboxed CI; provenance ✓",
-        "Child marketplaces federate under the parent ✓ (reputation: aspirational)"
+        "Child marketplaces federate under the parent ✓ (a reputation tier is the enclosing network's)"
       ]
     },
     {
       "id": "P6",
       "title": "Skill OS",
-      "status": "in_progress",
+      "status": "done",
       "blurb": "Organize → observe → improve the global skill namespace. Shared human/agent interface.",
       "items": [
         "Organize: coordinates and the metadata gate, ccmarket check-metadata (done)",
         "report-missed-skill + reports store ✓",
         "Analytics: the plugin's usage hook and ccmarket usage (done)",
         "Frontend: ccmarket dashboard — the tree, its usage, the skills never used, the open reports (done)",
-        "Improve loop: the skill-improver agent works the report queue (done); the live watch and treeing the user's own library are the author's call (pending)"
+        "Improve loop: the skill-improver agent works the report queue (done)",
+        "The repository's own dev skills are one tree under one root (done)"
       ]
     },
     {
       "id": "P7",
       "title": "Plugin",
-      "status": "in_progress",
+      "status": "done",
       "blurb": "Bundle the whole thing as ONE installable Claude Code plugin.",
       "items": [
         "plugin.json + marketplace.json manifests (done)",
         "bundles the capability skills + the SI MCP (done)",
         "commands, an agent and a usage hook in the plugin (done)",
-  "an icon for the plugin's listing — the author's to choose (pending)",
-        "one-command install / distribute — moved to P10 Distribution"
+        "an icon for the plugin's listing (done)",
+        "one-command install / distribute — moved to P10 Distribution",
+        "installs the base skill package with it, as its dependency (done)"
       ]
     },
     {
       "id": "P8",
       "title": "GlyphSteer (research)",
-      "status": "in_progress",
+      "status": "done",
       "blurb": "Dual-regime retrieval steering: an LLM annotates a corpus with a compiled glyph vocabulary that steers search (lexical facet + dense direction) and is hidden at return time. HoneyC pointed at the index.",
       "items": [
         "The sidecar split (indexed-form ≠ returned-form) + HIDE invariant ✓",
@@ -120,7 +121,7 @@
         "Bilinear anchor reshape (steer.sim_eff) — pure numpy ✓",
         "Dense sidecar: ONNX/fastembed Docker image, no torch, /embed over HTTP ✓",
         "Dense Q1-Q3 measured: emoji-direction real but model-dependent (bge-en collapses, XLM-R doesn't) ✓",
-        "Dense Q4 on a real corpus + arXiv short paper (aspirational)"
+        "Dense Q4 on a real corpus: MRR 0.410 with no glyph, 0.413 with it, 0.608 for a filter on the annotation (13,054 real reviews) ✓"
       ]
     },
     {
@@ -153,7 +154,7 @@
     {
       "id": "P11",
       "title": "Replication",
-      "status": "in_progress",
+      "status": "done",
       "blurb": "What ChainCompiler is for: it specializes itself and puts out an instance of itself — its library, its build tool and its agent, with a registry of what that instance holds — which another person fills and runs as their own.",
       "items": [
         "Repo scaffolder: a tree, a registry naming its parent and a served tree ✓",
@@ -165,7 +166,7 @@
         "The agent slot: the binding, the launcher, the call and the install wizard general for any agent make_gba makes, CompiloApe its default filling ✓",
         "The navigator: a record of every AIOS a person has made, and the four moving tools over it ✓",
         "Every maker opens the base skill package's understanding first, then ChainCompiler's own context, then makes ✓",
-        "The plugin installs the base skill package as a dependency (waits on the base skill package being published)"
+        "The plugin installs the base skill package as a dependency ✓"
       ]
     }
   ]

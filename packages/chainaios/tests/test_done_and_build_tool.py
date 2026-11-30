@@ -46,7 +46,8 @@ def test_a_check_that_cannot_run_is_not_done(tmp_path):
 
 def test_the_commands_set_show_and_check(tmp_path):
     run = CliRunner().invoke
-    assert run(main, ["done", "show", str(tmp_path)]).exit_code == 2
+    shown = run(main, ["done", "show", str(tmp_path)])
+    assert shown.exit_code == 0 and "carries no done-check" in shown.output
     made = run(main, ["done", "set", str(tmp_path), "--task", "ready", "--", *READY])
     assert made.exit_code == 0, made.output
     assert json.loads(run(main, ["done", "show", str(tmp_path)]).output)["check"] == READY

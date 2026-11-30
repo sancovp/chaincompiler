@@ -338,13 +338,15 @@ def done_set(project: Path, command: tuple[str, ...], task: str) -> None:
 @done.command("show")
 @click.argument("project", type=click.Path(file_okay=False, path_type=Path))
 def done_show(project: Path) -> None:
-    """Print the check PROJECT carries and its last runs; exits 2 when it carries none."""
+    """Print the check PROJECT carries and its last runs, or that it carries none. It exits 0 either way: saying
+    that a project has no check is an answer, and `done check` is the command whose exit says whether a task is
+    done."""
     import json
     from .done import read_check
     kept = read_check(project)
     if kept is None:
         click.echo(f"{project} carries no done-check")
-        raise SystemExit(2)
+        return
     click.echo(json.dumps(kept, indent=2))
 
 

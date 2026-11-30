@@ -11,5 +11,6 @@ whether PyPI holds a release against a PyPI whose project JSON trails its versio
 release in one form and not the other, and whose cache can still serve a copy from before the upload; `test_release_check.py` plants
 each kind of finding of `../release_check.py` and sees it named, each part finding nothing on a clean stand-in, and the
 command itself exiting 1 naming a finding, 0 with none; `test_usage_hook.py` runs the plugin's usage hook as Claude
-Code runs it and reads the line it logs; `test_bigdog_build.py` builds bigdog's rule export twice in a copy of its
+Code runs it and reads the line it logs; `test_build_dev_skills.py` holds the dev skills' tree to its sources, a node edited by hand named;
+`test_bigdog_build.py` builds bigdog's rule export twice in a copy of its
 folder and sees the same bytes, with no time in them (`DESIGN.md` §16 · §17 · §18 · §19). Run them from the repository root: `python3 -m pytest scripts/tests`.

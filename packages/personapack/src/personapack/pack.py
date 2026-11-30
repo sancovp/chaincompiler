@@ -7,16 +7,16 @@ provenance strata, three honest grades (entry.GRADES):
   seed                the corcc SEED_PERSONAS (BANDIT/EINSTEIN/FEYNMAN) as
                       DEGENERATE bundles: empty description blocks, acs derived
                       from the CoR's own chain — identity carried entirely by the CoR.
-  proven-in-forge     the four compiloape/aegis personas (Aegis, SdnaSynth,
-                      HormoziAegis, FrameBudgetGuardian) — CoR specs + real atoms
-                      VENDORED VERBATIM from `base/compiloape/aegis/forge_aegis.py`
-                      (a cross-repo script, so copied rather than imported).
-  tested-with-receipt Bodhisattva, SamayaReviewer, ParamitaReader — seated into
-                      real GBAs by a live LLM which left artifacts under
-                      `proof/` in the author's private aios-research repository.
+  proven-in-forge     the four AEGIS personas (Aegis, SdnaSynth, HormoziAegis,
+                      FrameBudgetGuardian), their CoR specs and atoms copied from the forge
+                      script of ChainCompiler's maker agent, and ParamitaReader — each
+                      seated through `make_gba` and closed by this package's own test.
+  tested-with-receipt Bodhisattva and SamayaReviewer — seated into real GBAs by a live
+                      LLM which left what it made; the build script, the task and what
+                      was made are in this package's `evidence/` folder.
 
 Honesty notes:
-  - BODHISATTVA is fully recoverable (cues and all) from `proof/siddhi-test/
+  - BODHISATTVA is fully recoverable (cues and all) from `evidence/siddhi-test/
     build_siddhi.py`; its 5 ATOMS are that script's `ATOMS`, verbatim.
   - SAMAYA_REVIEWER / PARAMITA_READER: their `.py` build scripts were NOT retained.
     NAME + BLURB + MOVE ORDER are recovered VERBATIM from the surviving proof GBAs
@@ -146,10 +146,10 @@ FBG_ACS = (
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# STRATUM 3 — VENDORED from the proof runs (tested-with-receipt)
+# STRATUM 3 — VENDORED from the proof runs (`evidence/`)
 # ══════════════════════════════════════════════════════════════════════════════
 
-# vendored VERBATIM (cues and all) from proof/siddhi-test/build_siddhi.py (the author's private aios-research repository)
+# vendored VERBATIM (cues and all) from evidence/siddhi-test/build_siddhi.py
 BODHISATTVA = PersonaSpec(
     name="Bodhisattva",
     blurb="deliberates every action through the 9 considerations, re-typed for the LLM substrate, "
@@ -447,7 +447,9 @@ def _build_pack() -> dict[str, PackEntry]:
               "ascend, then transcend. |Failures⟩ is never terminal.",
         provenance="compiloape/aegis/forge_aegis.py — the 2023 'Aegis, the Transcendent Guardian' "
                    "EWSO megaprompt, compiled through the forge (kill-criteria checks pass)",
-        grade="proven-in-forge", receipt="", domain="mentorship/mastery-progression"))
+        grade="proven-in-forge",
+        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
+                "make_gba and the agent is closed", domain="mentorship/mastery-progression"))
     entries.append(_e(
         _bundle(SDNA_SYNTH, SDNA_SYNTH_BLOCKS, SDNA_SYNTH_ACS),
         terms=("synthesize a character", "constructor", "von Neumann", "mint", "SDNA"),
@@ -456,7 +458,9 @@ def _build_pack() -> dict[str, PackEntry]:
               "the tape that copies its own stages into the thing it builds.",
         provenance="compiloape/aegis/forge_aegis.py — Aegis's SDNA_Synth character-creation command "
                    "(the progenitor arm; = roll_up_algebra/construct_into)",
-        grade="proven-in-forge", receipt="", domain="meta/character-synthesis"))
+        grade="proven-in-forge",
+        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
+                "make_gba and the agent is closed", domain="meta/character-synthesis"))
     entries.append(_e(
         _bundle(HORMOZI_AEGIS, HORMOZI_BLOCKS, HORMOZI_ACS),
         terms=("grand slam offer", "value stack", "trim and stack", "cost vs value"),
@@ -465,7 +469,9 @@ def _build_pack() -> dict[str, PackEntry]:
               "the high-value-low-cost into the packaged UltimateDeliverable.",
         provenance="compiloape/aegis/forge_aegis.py — HormoziAegis, minted LIVE through SDNA_Synth "
                    "as the trim-and-stack specimen",
-        grade="proven-in-forge", receipt="", domain="offers/value-engineering"))
+        grade="proven-in-forge",
+        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
+                "make_gba and the agent is closed", domain="offers/value-engineering"))
     entries.append(_e(
         _bundle(FRAME_BUDGET_GUARDIAN, FBG_BLOCKS, FBG_ACS),
         terms=("frame budget", "60fps", "level of detail (LOD)", "millisecond budget"),
@@ -474,9 +480,11 @@ def _build_pack() -> dict[str, PackEntry]:
               "next spike — hold the world live.",
         provenance="compiloape/aegis/forge_aegis.py — designed by a live Sonnet running SDNA_Synth "
                    "(probes/frame-budget-guardian.md, run 2), then minted into the Aegis AIOS",
-        grade="proven-in-forge", receipt="", domain="realtime-graphics/performance"))
+        grade="proven-in-forge",
+        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
+                "make_gba and the agent is closed", domain="realtime-graphics/performance"))
 
-    # ── receipts (grade: tested-with-receipt) — vendored from the proof runs ──
+    # ── the proof runs — Bodhisattva and SamayaReviewer tested with a receipt, ParamitaReader proven in the forge ──
     entries.append(_e(
         _bundle(BODHISATTVA, BODHISATTVA_BLOCKS, BODHISATTVA_ACS),
         terms=("bodhicitta", "the nine considerations", "skillful means (upaya)", "emptiness",
@@ -485,11 +493,11 @@ def _build_pack() -> dict[str, PackEntry]:
               "attractors: deliberate an action through the 9 considerations, SEAL it with "
               "bodhicitta, and accept on PROCESS not surface — catching the facade-of-non-breaking "
               "transgression a string check misses.",
-        provenance="aios-research (private): proof/siddhi-test/build_siddhi.py — the 9 considerations "
+        provenance="evidence/siddhi-test/build_siddhi.py — the 9 considerations "
                    "(traditional Mahayana bodhisattva ethics) re-typed for the LLM substrate",
         grade="tested-with-receipt",
-        receipt="aios-research (private): proof/siddhi-test/ — build_siddhi.py seats BODHISATTVA into the "
-                "siddhi-aios GBA (14-move CoR, closed tree, CLAUDE.md melt-gauge rendered)",
+        receipt="evidence/siddhi-test/ — build_siddhi.py seats BODHISATTVA into an agent (14-move CoR, closed "
+                "tree); TASK-build.md is the task the seated session was given and deliverable.md what it wrote",
         domain="ethics/action-deliberation"))
     entries.append(_e(
         _bundle(SAMAYA_REVIEWER, SAMAYA_REVIEWER_BLOCKS, SAMAYA_REVIEWER_ACS),
@@ -498,12 +506,11 @@ def _build_pack() -> dict[str, PackEntry]:
               "to (vow → really-done → witnessed → consequences-for-lying). Seated on code review it "
               "makes leaving a findable defect unfound a broken vow: enumerate, hunt silent "
               "failures / leaks / aliasing / identity bugs / edge cases, then accept on process.",
-        provenance="aios-research (private): proof/geom-test/ — 'samaya' (Vajrayana samaya vow) bound to a "
-                   "code-review CoR",
+        provenance="evidence/geom-test/ — 'samaya' (Vajrayana samaya vow) bound to a code-review CoR",
         grade="tested-with-receipt",
-        receipt="aios-research (private): proof/geom-test/ — reviewer-aios GBA seated with SAMAYA_REVIEWER; "
-                "found-A-words.md + found-B-geometry.md + BUGS-KEY2.md record 20+ real defects it "
-                "found in buggy2.py (shadowed builtins, mutable defaults, TOCTOU, resource leaks …)",
+        receipt="evidence/geom-test/ — an agent seated with SAMAYA_REVIEWER reviewed buggy2.py; "
+                "found-B-geometry.md is what it found, found-A-words.md what a session without the persona "
+                "found, and BUGS-KEY2.md the fourteen defects planted",
         domain="code-review/defect-finding"))
     entries.append(_e(
         _bundle(PARAMITA_READER, PARAMITA_READER_BLOCKS, PARAMITA_READER_ACS),
@@ -511,12 +518,11 @@ def _build_pack() -> dict[str, PackEntry]:
         notes="'paramita' (the perfections — diligence, patience) binds a no-shortcut reading "
               "discipline: never grep-and-guess; follow every import and call to the file that "
               "actually decides the value, exhaust the trace, then verify.",
-        provenance="aios-research (private): proof/retrieval-test/ — the paramitas (Mahayana perfections) "
-                   "bound to a codebase-reading CoR",
-        grade="tested-with-receipt",
-        receipt="aios-research (private): proof/retrieval-test/ — reader-aios GBA seated with PARAMITA_READER, "
-                "run over the multi-file pkg/ codebase (config→profiles→overrides→steps→pipeline "
-                "import chain) as an import-following retrieval proof",
+        provenance="the paramitas (Mahayana perfections) bound to a codebase-reading CoR, seated into an agent "
+                   "and run over a small multi-file codebase; no record of what that session found was kept",
+        grade="proven-in-forge",
+        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
+                "make_gba and the agent is closed",
         domain="code-retrieval/reading"))
 
     return {e.bundle.name.lower(): e for e in entries}

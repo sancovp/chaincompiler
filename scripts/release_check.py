@@ -13,7 +13,7 @@ installed packages, so only a clean tree with its own packages imported is the t
                `build_grade_legend()`, every GBA under `personas/` re-applied through `_apply_tree`, and
                `build_server_tools.py --check` — each output equal to the committed file, a generated file the commit
                lacks named as the public `deploy.yml` names an untracked one, and the count of stub bodies unchanged
-  frontmatter  every `SKILL.md` under `skills/`, `.claude/skills/`, `personas/` and `packages/`, dot-folders entered,
+  frontmatter  every `SKILL.md` under `skills/`, `.claude/skills/`, `cc-skills/`, `personas/` and `packages/`, dot-folders entered,
                parses to a mapping with a string `name` and a string `description`
   sentences    each line of `--replaced` — a reading the release rewrote away, taken from the lines its diff removes —
                found nowhere in the source home's tracked text, searched with whitespace flattened so a reading wrapped
@@ -62,7 +62,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PARTS = ("generated", "frontmatter", "sentences", "publish", "tee")
 GENERATED = ("site/data.json", "assets/roadmap.svg", ".claude/rules/chaincompiler_states.md")
-SKILL_ROOTS = ("skills", ".claude/skills", "personas", "packages")
+SKILL_ROOTS = ("skills", ".claude/skills", "cc-skills", "personas", "packages")
 IMPORTED = ("chainaios", "chaincompiler", "accc", "corcc", "sccc", "si", "honeyc", "rulecatcher")
 MACHINE = re.compile(r"/Users/[A-Za-z]|/home/[A-Za-z]|/private/(tmp|var)/|/var/folders")
 MACHINE_STATED = "/private/(tmp|var)/|/var/folders"          # a line stating the pattern itself is no finding
@@ -162,7 +162,7 @@ def stubs(d: Path) -> int:
     return sum(1 for p in d.rglob("SKILL.md") if STUB_RE.search(p.read_text(encoding="utf-8", errors="replace")))
 
 
-def part_generated(root: Path, py: str, steps: tuple[str, ...] = ("site", "skills", "legend", "gbas", "server")) -> list[str]:
+def part_generated(root: Path, py: str, steps: tuple[str, ...] = ("site", "skills", "legend", "gbas", "devskills", "server")) -> list[str]:
     top, prefix = toplevel(root)
     found = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -200,6 +200,10 @@ def part_generated(root: Path, py: str, steps: tuple[str, ...] = ("site", "skill
                 found.append(f"re-applying the GBAs changed the count of stub bodies: {before} → {after}")
             found += [f"personas/{rel} differs once its GBA is re-applied"
                       for rel in tree_diff(copy / "personas", committed / "personas")]
+        if "devskills" in steps:
+            r = run([py, "scripts/build_dev_skills.py", "--check"], copy)
+            if r.returncode:
+                found.append(f"the dev skills' tree is not what its sources make: {tail(r)}")
         if "server" in steps:
             r = run([py, "scripts/build_server_tools.py", "--check"], copy, timeout=300)
             if r.returncode:

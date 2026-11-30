@@ -1,7 +1,7 @@
 <svg viewBox="0 0 3062 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
 <rect x="0" y="0" width="3062" height="436" rx="14" fill="#ffffff"/>
 <text x="40" y="44" font-size="22" font-weight="800" fill="#15151a">ChainCompiler — roadmap</text>
-<text x="40" y="68" font-size="13" fill="#5e5e66">A compiler-compiler for cognition.  ·  updated 2026-06-16</text>
+<text x="40" y="68" font-size="13" fill="#5e5e66">A compiler-compiler for cognition.  ·  updated 2026-11-30</text>
 <rect x="40" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="56" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P0</text>
 <rect x="168" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
@@ -53,10 +53,10 @@
 <text x="806" y="258" font-size="11" fill="#15151a">•  Turn trees / masters into MCPs</text>
 <text x="806" y="278" font-size="11" fill="#15151a">•  ChainCompiler compiles itself</text>
 <path d="M1020 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
-<rect x="1040" y="96" width="232" height="300" rx="11" fill="#eef4ff" stroke="#3b6fd4" stroke-width="1.6"/>
-<text x="1056" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#3b6fd4">P4</text>
-<rect x="1168" y="112" width="88" height="20" rx="10" fill="#3b6fd4"/>
-<text x="1212" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">▸ in progress</text>
+<rect x="1040" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="1056" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P4</text>
+<rect x="1168" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="1212" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
 <text x="1056" y="154" font-size="16" font-weight="800" fill="#15151a">Marketplace</text>
 <text x="1056" y="176" font-size="11.5" fill="#5e5e66">ChainCompiler's own</text>
 <text x="1056" y="192" font-size="11.5" fill="#5e5e66">marketplace: it lists what an</text>
@@ -68,8 +68,7 @@
 <text x="1056" y="306" font-size="11" fill="#15151a">•  The registry lists an AIOS, a ski…</text>
 <text x="1056" y="326" font-size="11" fill="#15151a">•  The marketplace's code lives in a…</text>
 <text x="1056" y="346" font-size="11" fill="#15151a">•  An instance publishes what it mak…</text>
-<text x="1056" y="366" font-size="11" fill="#15151a">•  Hosted endpoint (aspirational)</text>
-<text x="1056" y="386" font-size="11" fill="#15151a">•  Cross-user discovery (aspirationa…</text>
+<text x="1056" y="366" font-size="11" fill="#15151a">•  A hosted endpoint and discovery a…</text>
 <path d="M1270 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
 <rect x="1290" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="1306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P5</text>
@@ -87,10 +86,10 @@
 <text x="1306" y="326" font-size="11" fill="#15151a">•  Untrusted-by-default; sandboxed C…</text>
 <text x="1306" y="346" font-size="11" fill="#15151a">•  Child marketplaces federate under…</text>
 <path d="M1520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
-<rect x="1540" y="96" width="232" height="300" rx="11" fill="#eef4ff" stroke="#3b6fd4" stroke-width="1.6"/>
-<text x="1556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#3b6fd4">P6</text>
-<rect x="1668" y="112" width="88" height="20" rx="10" fill="#3b6fd4"/>
-<text x="1712" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">▸ in progress</text>
+<rect x="1540" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="1556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P6</text>
+<rect x="1668" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="1712" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
 <text x="1556" y="154" font-size="16" font-weight="800" fill="#15151a">Skill OS</text>
 <text x="1556" y="176" font-size="11.5" fill="#5e5e66">Organize → observe → improve</text>
 <text x="1556" y="192" font-size="11.5" fill="#5e5e66">the global skill namespace.</text>
@@ -100,11 +99,12 @@
 <text x="1556" y="274" font-size="11" fill="#15151a">•  Analytics: the plugin's usage hoo…</text>
 <text x="1556" y="294" font-size="11" fill="#15151a">•  Frontend: ccmarket dashboard — th…</text>
 <text x="1556" y="314" font-size="11" fill="#15151a">•  Improve loop: the skill-improver …</text>
+<text x="1556" y="334" font-size="11" fill="#15151a">•  The repository's own dev skills a…</text>
 <path d="M1770 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
-<rect x="1790" y="96" width="232" height="300" rx="11" fill="#eef4ff" stroke="#3b6fd4" stroke-width="1.6"/>
-<text x="1806" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#3b6fd4">P7</text>
-<rect x="1918" y="112" width="88" height="20" rx="10" fill="#3b6fd4"/>
-<text x="1962" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">▸ in progress</text>
+<rect x="1790" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="1806" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P7</text>
+<rect x="1918" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="1962" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
 <text x="1806" y="154" font-size="16" font-weight="800" fill="#15151a">Plugin</text>
 <text x="1806" y="176" font-size="11.5" fill="#5e5e66">Bundle the whole thing as ONE</text>
 <text x="1806" y="192" font-size="11.5" fill="#5e5e66">installable Claude Code plugin.</text>
@@ -113,11 +113,12 @@
 <text x="1806" y="258" font-size="11" fill="#15151a">•  commands, an agent and a usage ho…</text>
 <text x="1806" y="278" font-size="11" fill="#15151a">•  an icon for the plugin's listing …</text>
 <text x="1806" y="298" font-size="11" fill="#15151a">•  one-command install / distribute …</text>
+<text x="1806" y="318" font-size="11" fill="#15151a">•  installs the base skill package w…</text>
 <path d="M2020 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
-<rect x="2040" y="96" width="232" height="300" rx="11" fill="#eef4ff" stroke="#3b6fd4" stroke-width="1.6"/>
-<text x="2056" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#3b6fd4">P8</text>
-<rect x="2168" y="112" width="88" height="20" rx="10" fill="#3b6fd4"/>
-<text x="2212" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">▸ in progress</text>
+<rect x="2040" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="2056" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P8</text>
+<rect x="2168" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="2212" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
 <text x="2056" y="154" font-size="16" font-weight="800" fill="#15151a">GlyphSteer (research)</text>
 <text x="2056" y="176" font-size="11.5" fill="#5e5e66">Dual-regime retrieval steering:</text>
 <text x="2056" y="192" font-size="11.5" fill="#5e5e66">an LLM annotates a corpus with</text>
@@ -132,7 +133,7 @@
 <text x="2056" y="358" font-size="11" fill="#15151a">•  Bilinear anchor reshape (steer.si…</text>
 <text x="2056" y="378" font-size="11" fill="#15151a">•  Dense sidecar: ONNX/fastembed Doc…</text>
 <text x="2056" y="398" font-size="11" fill="#15151a">•  Dense Q1-Q3 measured: emoji-direc…</text>
-<text x="2056" y="418" font-size="11" fill="#15151a">•  Dense Q4 on a real corpus + arXiv…</text>
+<text x="2056" y="418" font-size="11" fill="#15151a">•  Dense Q4 on a real corpus: MRR 0.…</text>
 <path d="M2270 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
 <rect x="2290" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="2306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P9</text>
@@ -170,10 +171,10 @@
 <text x="2556" y="406" font-size="11" fill="#15151a">•  the install from PyPI waits until…</text>
 <text x="2556" y="426" font-size="11" fill="#15151a">•  a release published only by the a…</text>
 <path d="M2770 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
-<rect x="2790" y="96" width="232" height="300" rx="11" fill="#eef4ff" stroke="#3b6fd4" stroke-width="1.6"/>
-<text x="2806" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#3b6fd4">P11</text>
-<rect x="2918" y="112" width="88" height="20" rx="10" fill="#3b6fd4"/>
-<text x="2962" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">▸ in progress</text>
+<rect x="2790" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="2806" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P11</text>
+<rect x="2918" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="2962" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
 <text x="2806" y="154" font-size="16" font-weight="800" fill="#15151a">Replication</text>
 <text x="2806" y="176" font-size="11.5" fill="#5e5e66">What ChainCompiler is for: it</text>
 <text x="2806" y="192" font-size="11.5" fill="#5e5e66">specializes itself and puts out</text>

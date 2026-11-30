@@ -76,9 +76,9 @@ direction). This is the self-expansion principle (every dir is an AIOS) applied 
 
 ## Open debts this law exposes (the audit backlog)
 
-- ⚠️ **This very `.claude/skills/` dir is a flat forest** (8 sibling skills, no root, no coords). The
-  dev surface violates its own first law. It must be **treeified** (one root, Read-breadcrumbs, coords)
-  — the canonical dogfood. Rooting it waits on a layout decision (`BACKLOG.md`).
+None open. This repository's own dev skills are one tree — `cc-skills/tree/`, eight skills under one root, built
+by `scripts/build_dev_skills.py` — and `.claude/skills/` holds only the entry that names its root
+(`DESIGN.md` §10 · §17).
 
 ## Triggers
 

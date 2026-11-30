@@ -9,10 +9,10 @@ description blocks, attention chains and at least one chain of reasoning that us
 - its domain,
 - and an activation grade, `seed` < `proven-in-forge` < `tested-with-receipt`, with the receipt behind the grade.
 
-`seat(name)` returns the keyword arguments `chainaios.make_gba` takes, so one call seats a persona as an agent. The
-library holds ten: the three seed personas, four proven in the AEGIS forge (Aegis, SdnaSynth, HormoziAegis,
-FrameBudgetGuardian) and three tested with a live model (Bodhisattva, SamayaReviewer, ParamitaReader). The forge script
-and the receipts behind the two upper grades are not in the repository yet, so a reader cannot check them.
+`seat(name)` returns the keyword arguments `chainaios.make_gba` takes, so one call seats a persona as an agent. The library holds ten: the three seed personas, five proven in the forge (Aegis, SdnaSynth, HormoziAegis,
+FrameBudgetGuardian and ParamitaReader) and two tested with a live model (Bodhisattva and SamayaReviewer). What stands
+behind each grade is in the repository: the package's own test seats every persona into an agent and checks it
+closed, and its `evidence/` folder holds the build script, the task and what the two tested personas made.
 
 ## Install
 

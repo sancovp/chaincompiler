@@ -1,0 +1,172 @@
+{
+  "corpus": "Amazon Fine Food Reviews (public, CC0), the copy jhan21/amazon-food-reviews-dataset",
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "products": 232,
+  "documents": 13054,
+  "queries": 926,
+  "selection": "every product with at least 20 five-star and 20 one-or-two-star reviews; up to 30 distinct reviews of each kind per product, seed 0; title and text, first 400 characters",
+  "annotation": "the review's own star rating gives its glyph, so the annotator is the gold label",
+  "k": 10,
+  "arms": {
+    "baseline": {
+      "matched": {
+        "n": 463,
+        "mrr": 0.5193116332273962,
+        "precision@10": 0.2697624190064795,
+        "facet_share@10": 0.6537796976241901
+      },
+      "all": {
+        "n": 926,
+        "mrr": 0.4104109165089858,
+        "precision@10": 0.21490280777537796,
+        "facet_share@10": 0.5
+      },
+      "crossed": {
+        "n": 463,
+        "mrr": 0.30151019979057553,
+        "precision@10": 0.16004319654427646,
+        "facet_share@10": 0.34622030237581
+      }
+    },
+    "word": {
+      "matched": {
+        "n": 463,
+        "mrr": 0.5219611218902196,
+        "precision@10": 0.27451403887688985,
+        "facet_share@10": 0.661123110151188
+      },
+      "all": {
+        "n": 926,
+        "mrr": 0.4157801259038826,
+        "precision@10": 0.2195464362850972,
+        "facet_share@10": 0.5143628509719222
+      },
+      "crossed": {
+        "n": 463,
+        "mrr": 0.3095991299175457,
+        "precision@10": 0.16457883369330456,
+        "facet_share@10": 0.3676025917926566
+      }
+    },
+    "glyph": {
+      "matched": {
+        "n": 463,
+        "mrr": 0.5148566677550203,
+        "precision@10": 0.27429805615550756,
+        "facet_share@10": 0.6725701943844492
+      },
+      "all": {
+        "n": 926,
+        "mrr": 0.4126759010800014,
+        "precision@10": 0.21943844492440606,
+        "facet_share@10": 0.5170626349892009
+      },
+      "crossed": {
+        "n": 463,
+        "mrr": 0.3104951344049824,
+        "precision@10": 0.16457883369330456,
+        "facet_share@10": 0.36155507559395245
+      }
+    },
+    "reshape w=1": {
+      "matched": {
+        "n": 463,
+        "mrr": 0.5040767709161224,
+        "precision@10": 0.2613390928725702,
+        "facet_share@10": 0.7058315334773219
+      },
+      "all": {
+        "n": 926,
+        "mrr": 0.4110145239242558,
+        "precision@10": 0.21241900647948167,
+        "facet_share@10": 0.5589632829373651
+      },
+      "crossed": {
+        "n": 463,
+        "mrr": 0.31795227693238926,
+        "precision@10": 0.16349892008639313,
+        "facet_share@10": 0.41209503239740825
+      }
+    },
+    "reshape w=2": {
+      "matched": {
+        "n": 463,
+        "mrr": 0.4412463832989804,
+        "precision@10": 0.22483801295896327,
+        "facet_share@10": 0.7209503239740822
+      },
+      "all": {
+        "n": 926,
+        "mrr": 0.3735350456689817,
+        "precision@10": 0.18660907127429807,
+        "facet_share@10": 0.5995680345572355
+      },
+      "crossed": {
+        "n": 463,
+        "mrr": 0.305823708038983,
+        "precision@10": 0.14838012958963284,
+        "facet_share@10": 0.4781857451403887
+      }
+    },
+    "reshape w=4": {
+      "matched": {
+        "n": 463,
+        "mrr": 0.2741831426903768,
+        "precision@10": 0.12591792656587475,
+        "facet_share@10": 0.7406047516198704
+      },
+      "all": {
+        "n": 926,
+        "mrr": 0.248880470629182,
+        "precision@10": 0.1101511879049676,
+        "facet_share@10": 0.6595032397408208
+      },
+      "crossed": {
+        "n": 463,
+        "mrr": 0.22357779856798715,
+        "precision@10": 0.09438444924406048,
+        "facet_share@10": 0.5784017278617711
+      }
+    },
+    "reshape w=8": {
+      "matched": {
+        "n": 463,
+        "mrr": 0.07324932337233345,
+        "precision@10": 0.028725701943844495,
+        "facet_share@10": 0.7647948164146868
+      },
+      "all": {
+        "n": 926,
+        "mrr": 0.06776449685156025,
+        "precision@10": 0.025593952483801297,
+        "facet_share@10": 0.7180345572354213
+      },
+      "crossed": {
+        "n": 463,
+        "mrr": 0.06227967033078704,
+        "precision@10": 0.0224622030237581,
+        "facet_share@10": 0.6712742980561556
+      }
+    },
+    "filter": {
+      "matched": {
+        "n": 463,
+        "mrr": 0.642739244577978,
+        "precision@10": 0.3935205183585313,
+        "facet_share@10": 1.0
+      },
+      "all": {
+        "n": 926,
+        "mrr": 0.6079925092941032,
+        "precision@10": 0.37257019438444927,
+        "facet_share@10": 1.0
+      },
+      "crossed": {
+        "n": 463,
+        "mrr": 0.5732457740102284,
+        "precision@10": 0.3516198704103672,
+        "facet_share@10": 1.0
+      }
+    }
+  }
+}

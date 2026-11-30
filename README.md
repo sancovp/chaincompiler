@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-446%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-455%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -376,6 +376,31 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.6.0 — 2026-11-30
+
+Every open item of the backlog, closed or moved to the project it is about.
+
+- **The dev skills are one tree.** The eight skills an agent developing this repository uses are materialized into
+  `cc-skills/tree/` under one root by `scripts/build_dev_skills.py`, from the four dev-only skills in
+  `cc-skills/src/` and four shipped skills; `.claude/skills/` holds one skill, the entry that names the root. The
+  release check rebuilds the tree and names any file that is not what its sources make (§10 · §17).
+- **The plugin installs the base skill package.** `plugin.json` names `paia-base-kit` as a dependency and the
+  plugin's own marketplace file lists it at its public repository, so one install brings both; the plugin proof
+  checks the dependency installed and enabled (§16).
+- **The plugin has an icon** — an attention chain, two foci and the held focus (`assets/icon.png`).
+- **The persona pack's grades are checkable from a release.** `packages/personapack/evidence/` holds what stands
+  behind the two personas tested with a live model, and the package's own test what stands behind the forge grade.
+  ParamitaReader moves from `tested-with-receipt` to `proven-in-forge`: no record of its tested run was kept (§6).
+- **GlyphSteer's dense regime, measured on real text.** on 13,054 reviews of 232 products from Amazon Fine Food Reviews (926 queries; the annotation each review's own star rating, so a perfect annotator; the model `paraphrase-multilingual-MiniLM-L12-v2`), MRR is 0.410 with no glyph, 0.416 with the facet said in words, 0.413 with the glyph on both sides, 0.411 at best under the anchor reshape (`reshape w=1`) and 0.068 at `reshape w=8`, where the facet outranks the topic; ranking only the documents annotated with the facet gives 0.608. The glyph's direction in an embedding space is
+  real and too weak to steer a ranking; the annotation used as a filter does the steering (§11).
+- **`agent-prompt-engineering` 0.2.1 is required**, whose skill writer quotes and escapes a description, so a
+  description holding a colon and a space makes frontmatter that parses (§4).
+- **`chaincompiler done show` exits 0 when a project carries no check**: it prints that there is none. `done check`
+  still exits 2 there (§8).
+- **Tree search for composing chains and the GlyphSteer paper are held ideas**, each with what reopens it (§22). The
+  backlog holds no open task, and every phase of the roadmap is done.
+- Suite: 455 passed in `pytest packages`.
 
 ### v0.5.1 — 2026-11-29
 
@@ -1048,19 +1073,19 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `chaincompiler` | the base | 9 |
 | `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 9 |
 | `chainaios` | the agent tier (GBA · COG · HBA), the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 106 |
-| `personacc` / `personapack` | personas | 16 / 29 |
+| `personacc` / `personapack` | personas | 16 / 30 |
 | `goldenreq` | the acceptance gate and its five effects | 15 |
-| `glyphsteer` | retrieval steering | 53 |
+| `glyphsteer` | retrieval steering | 61 |
 | `archetype` | archetype-as-state-machine compiler | 11 |
 | `market` (`ccmarket`) | the exchange, the reports queue, the usage count, the dashboard, the metadata gate, the registry and its federation | 35 |
 | `si` | the self-interpreter: the navigator and the build tool | 17 |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.0.0; import `skilltree`) | — (its own suite) |
 
-**446 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**455 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 
-Every known defect is marked **⚠ OWED** in [`DESIGN.md`](DESIGN.md), with its task in [`BACKLOG.md`](BACKLOG.md).
+The backlog holds no open task. What is held as an idea, and what would reopen it, is [`DESIGN.md`](DESIGN.md) §22.
 
 ---
 

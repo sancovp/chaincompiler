@@ -6,13 +6,14 @@
 Writes the version into every package's `pyproject.toml` `version` and every `__version__` a package defines, the
 plugin's version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, the pin in `.mcp.json`, the
 self-interpreter's version in its stored answer `server/initialize.json` (the release is the server's version), and
-every uv-line pin in the shipped skills and their copies (`skills/`, the working copies in `.claude/skills/`, the
-`bandit-chain-system` package data); it pins every dependency among the fifteen, an optional extra's included, with
+every uv-line pin in the shipped skills and their copies (`skills/` and the `bandit-chain-system` package
+data); it pins every dependency among the fifteen, an optional extra's included, with
 `==`. It edits text in place and touches nothing else: the README changelog entry is the author's, and the GBAs under
 `personas/` are re-applied by the release flow so each carries the same bytes. `check_versions.py` is its gate.
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 import tomllib
@@ -55,11 +56,9 @@ def skill_pins(text: str, names: list[str], version: str) -> str:
 
 
 def skill_files(root: Path = ROOT) -> list[Path]:
-    """Every file a uv line can live in: the shipped skills, their working copies, the package-data copy and a package's
-    own copy of a shipped skill."""
+    """Every file a uv line can live in: the shipped skills, the package-data copy and a package's own copy of a
+    shipped skill. The dev skills' tree is rebuilt from them (`build_dev_skills.py`)."""
     files = [p for p in (root / "skills").rglob("*.md")]
-    for name in ("bandit-chain-system", "glyphsteer", "glyphsteer-dense", "report-missed-skill"):
-        files += list((root / ".claude" / "skills" / name).rglob("*.md"))
     files += list((root / "packages").glob("*/src/*/data/**/*.md"))
     files += list((root / "packages").glob("*/.claude/skills/**/*.md"))     # a package's own copy of a shipped skill
     return sorted(set(files))
@@ -82,10 +81,17 @@ def set_version(version: str, root: Path = ROOT) -> list[str]:
     for init in sorted((root / "packages").glob("*/src/*/__init__.py")):
         text = init.read_text(encoding="utf-8")
         write(init, re.sub(r'(?m)^(__version__\s*=\s*)"[^"]*"', rf'\g<1>"{version}"', text), changed, root)
-    for manifest in (root / ".claude-plugin" / "plugin.json", root / ".claude-plugin" / "marketplace.json",
-                     root / "server" / "initialize.json"):
+    for manifest in (root / ".claude-plugin" / "plugin.json", root / "server" / "initialize.json"):
         text = manifest.read_text(encoding="utf-8")
         write(manifest, re.sub(r'("version"\s*:\s*)"[^"]*"', rf'\g<1>"{version}"', text), changed, root)
+    # the marketplace file lists other plugins beside this one (its dependency): only this plugin's entry moves
+    market = root / ".claude-plugin" / "marketplace.json"
+    listing = json.loads(market.read_text(encoding="utf-8"))
+    own = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["name"]
+    for entry in listing.get("plugins", []):
+        if entry.get("name") == own:
+            entry["version"] = version
+    write(market, json.dumps(listing, indent=2, ensure_ascii=False) + "\n", changed, root)
     mcp = root / ".mcp.json"
     write(mcp, re.sub(r"chaincompiler-si==[0-9][0-9A-Za-z.]*", f"chaincompiler-si=={version}",
                       mcp.read_text(encoding="utf-8")), changed, root)
@@ -102,7 +108,8 @@ def main(argv: list[str]) -> int:
     print(f"set {argv[0]} in {len(changed)} file(s):")
     for c in changed:
         print("  ", c)
-    print("then: re-apply every GBA under personas/, regenerate the capability skills, and run check_versions.py")
+    print("then: re-apply every GBA under personas/, regenerate the capability skills, rebuild the dev skills' tree "
+          "(build_dev_skills.py), and run check_versions.py")
     return 0
 
 

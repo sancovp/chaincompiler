@@ -33,8 +33,6 @@ def tree(tmp_path: Path) -> Path:
     for d in ("packages", "skills", ".claude-plugin", "personas", "server"):
         shutil.copytree(REPO / d, root / d, ignore=SKIP, symlinks=True)
     (root / ".claude" / "skills").mkdir(parents=True)
-    for s in ("bandit-chain-system", "glyphsteer", "glyphsteer-dense"):
-        shutil.copytree(REPO / ".claude" / "skills" / s, root / ".claude" / "skills" / s)
     return root
 
 
@@ -185,12 +183,6 @@ def test_a_command_without_its_uvx_line_is_refused(tree):
     refused(tree, "skills/report-missed-skill/SKILL.md", "states no `uvx --from")
 
 
-def test_a_copy_that_differs_is_refused(tree):
-    p = tree / ".claude/skills/glyphsteer/SKILL.md"
-    p.write_text(p.read_text(encoding="utf-8") + "\nan edit made in one copy only\n", encoding="utf-8")
-    refused(tree, ".claude/skills/glyphsteer/SKILL.md", "differs from skills/glyphsteer/SKILL.md")
-
-
 def test_a_packages_own_copy_of_a_shipped_skill_that_differs_is_refused(tree):
     p = tree / "packages/glyphsteer/.claude/skills/glyphsteer/SKILL.md"
     p.write_text(p.read_text(encoding="utf-8") + "\nan older reading kept in the package's own copy\n", encoding="utf-8")
@@ -223,3 +215,19 @@ def test_a_copy_under_a_linked_folder_above_it_is_refused(tree):
     skills.symlink_to("../../../skills")
     refused(tree, "packages/glyphsteer/.claude/skills/glyphsteer/SKILL.md",
             "is reached through the link packages/glyphsteer/.claude/skills")
+
+
+def test_set_version_moves_only_the_plugins_own_marketplace_entry(tree):
+    # the marketplace file lists the plugin's dependency beside it; a version that entry carries is its own
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("set_version", REPO / "scripts" / "set_version.py")
+    sv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sv)
+    market = tree / ".claude-plugin/marketplace.json"
+    listing = json.loads(market.read_text(encoding="utf-8"))
+    other = next(p for p in listing["plugins"] if p["name"] != "chaincompiler")
+    other["version"] = "1.2.3"
+    market.write_text(json.dumps(listing, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    sv.set_version("9.9.9", tree)
+    after = {p["name"]: p.get("version") for p in json.loads(market.read_text(encoding="utf-8"))["plugins"]}
+    assert after == {"chaincompiler": "9.9.9", other["name"]: "1.2.3"}

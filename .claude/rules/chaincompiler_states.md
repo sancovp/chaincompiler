@@ -17,11 +17,11 @@ shipped).
 | P1 · Project Surface — `../../BACKLOG.md` | ● | ● | ● |
 | P2 · Exchange — `../../BACKLOG.md` | ● | ● | ● |
 | P3 · Self-Hosting & Self-Interpreter — `../../BACKLOG.md` | ● | ● | ● |
-| P4 · Marketplace — `../../BACKLOG.md` | ● | ● |   |
+| P4 · Marketplace — `../../BACKLOG.md` | ● | ● | ● |
 | P5 · Federation — `../../BACKLOG.md` | ● | ● | ● |
-| P6 · Skill OS — `../../BACKLOG.md` | ● | ● |   |
-| P7 · Plugin — `../../BACKLOG.md` | ● | ● |   |
-| P8 · GlyphSteer (research) — `../../BACKLOG.md` | ● | ● |   |
+| P6 · Skill OS — `../../BACKLOG.md` | ● | ● | ● |
+| P7 · Plugin — `../../BACKLOG.md` | ● | ● | ● |
+| P8 · GlyphSteer (research) — `../../BACKLOG.md` | ● | ● | ● |
 | P9 · The chapter rung (SkillTome's) — `../../BACKLOG.md` | ● | ● | ● |
 | P10 · Distribution — `../../BACKLOG.md` | ● | ● | ● |
-| P11 · Replication — `../../BACKLOG.md` | ● | ● |   |
+| P11 · Replication — `../../BACKLOG.md` | ● | ● | ● |

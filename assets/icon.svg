@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#15151a"/>
+  <!-- an attention chain: [focus] ⇒ [focus] ⇒ |held| -->
+  <rect x="52" y="196" width="104" height="120" rx="18" fill="none" stroke="#6ea8fe" stroke-width="18"/>
+  <rect x="204" y="196" width="104" height="120" rx="18" fill="none" stroke="#6ea8fe" stroke-width="18"/>
+  <g stroke="#e8e8ec" stroke-width="12" stroke-linecap="round" fill="none">
+    <path d="M166 244 H192 M166 268 H192"/>
+    <path d="M318 244 H344 M318 268 H344"/>
+  </g>
+  <g fill="#e8e8ec">
+    <path d="M186 232 L204 256 L186 280 Z"/>
+    <path d="M338 232 L356 256 L338 280 Z"/>
+  </g>
+  <rect x="368" y="176" width="20" height="160" rx="8" fill="#16a34a"/>
+  <rect x="404" y="212" width="40" height="88" rx="12" fill="#16a34a"/>
+  <rect x="460" y="176" width="20" height="160" rx="8" fill="#16a34a"/>
+</svg>

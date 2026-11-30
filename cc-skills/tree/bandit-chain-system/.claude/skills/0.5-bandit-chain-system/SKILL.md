@@ -1,6 +1,6 @@
 ---
-name: bandit-chain-system
-description: How the bandit (the default ChainSelector persona) rolls up the AC→CoR→SC algebra and CLOSES it into a domain-specific persona — a self-contained "bandit chain system" that builds its own KB and improves itself via GlyphSteer chains. Use when asked to mint a domain agent, "roll up an algebra", close a chain system, make a self-improving persona, or hierarchicalize the bandit over its own parts.
+name: 0.5-bandit-chain-system
+description: "[0.5] How the bandit (the default ChainSelector persona) rolls up the AC\u2192CoR\u2192SC algebra and CLOSES it into a domain-specific persona \u2014 a self-contained \"bandit chain system\" that builds its own KB and improves itself via GlyphSteer chains. Use when asked to mint a domain agent, \"roll up an algebra\", close a chain system, make a self-improving persona, or hierarchicalize the bandit over its own parts."
 ---
 
 # Bandit Chain System — roll up the algebra, close it, make it self-improve
@@ -11,7 +11,7 @@ flavors: given a task you pick an arm — **select** a golden chain (exploit) or
 **construct** a new one (explore). This skill is your headline construct move:
 **roll up the AC→CoR→SC algebra and CLOSE it** into a *domain-specific persona*.
 
-**Run its Python** from a plugin install with `uv run --no-project --with chainaios==0.5.1 --with glyphsteer==0.5.1 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`.
+**Run its Python** from a plugin install with `uv run --no-project --with chainaios==0.6.0 --with glyphsteer==0.6.0 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`.
 
 ## What "roll up an algebra and close it" means
 
@@ -92,3 +92,5 @@ assert view.closed                              # every component closed + maste
   isn't, it doesn't belong in the rollup.
 - **The CoR is the bandit, not a flavor** — keep the select/construct decision in the
   persona; that is what makes it self-improving rather than a frozen script.
+
+_(leaf — this is an actual skill.)_

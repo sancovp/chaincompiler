@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chaincompiler-si"
-version = "0.5.1"
+version = "0.6.0"
 description = "Self-Interpreter for the ChainCompiler chain dialect — an MCP that is also a skill"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["chaincompiler==0.5.1", "chainaios==0.5.1", "chaincompiler-accc==0.5.1", "corcc==0.5.1", "sccc==0.5.1", "chaincompiler-market==0.5.1", "agent-skilltree>=1.0.0", "fastmcp>=4.1,<5"]
+dependencies = ["chaincompiler==0.6.0", "chainaios==0.6.0", "chaincompiler-accc==0.6.0", "corcc==0.6.0", "sccc==0.6.0", "chaincompiler-market==0.6.0", "agent-skilltree>=1.0.0", "fastmcp>=4.1,<5"]
 
 [project.scripts]
 si-server = "si.server:main"

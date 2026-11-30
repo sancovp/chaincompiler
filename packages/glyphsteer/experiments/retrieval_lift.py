@@ -1,8 +1,7 @@
 """Q4: does the glyph sidecar lift retrieval over the no-annotation baseline?
 
-The LEXICAL arm runs with zero deps (run this file directly). The dense arm is
-ASPIRATIONAL until the magnitude probe (Q1-Q3) clears — wire it once the nudge is
-shown to be big enough to reorder.
+The LEXICAL arm runs with zero deps (run this file directly). The dense arm, on a real
+corpus, is `dense_retrieval_lift.py`.
 
 Run:  python experiments/retrieval_lift.py
 """

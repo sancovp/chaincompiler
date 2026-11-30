@@ -19,9 +19,10 @@ The release version is the newest README changelog entry. Refused, each named wi
   - a shipped skill whose code has no uv line before its first code block, or a uv line that misses a distribution
     the code it runs imports (a lazy or optional import included), pins a sibling to another version, or names an
     outside distribution without its lower bound;
-  - a copy of `bandit-chain-system`, `glyphsteer` or `glyphsteer-dense` — and any other `SKILL.md` under a
-    `.claude/skills/` folder or a package's own folder that carries a shipped skill's name — that is not byte-identical
-    to its source, is a link, or is reached through a linked folder;
+  - a copy of `bandit-chain-system` — and any `SKILL.md` under a `.claude/skills/` folder or a package's own folder
+    that carries a shipped skill's name — that is not byte-identical to its source, is a link, or is reached through a
+    linked folder (the dev skills' tree carries shipped skills under their coordinate names, and
+    `build_dev_skills.py --check` holds it to its sources);
   - a package folder whose `LICENSE` is missing or differs from the repository's.
 Exit 0 with nothing refused; exit 1 naming every refusal.
 """
@@ -42,7 +43,7 @@ sys.path.insert(0, str(HERE))
 from update_site import parse_changelog  # noqa: E402
 from uvline import server_launch  # noqa: E402
 
-LOWER = {"agent-prompt-engineering": "0.2.0", "agent-skilltree": "1.0.0"}
+LOWER = {"agent-prompt-engineering": "0.2.1", "agent-skilltree": "1.0.0"}
 LICENSE = "MIT"         # the repository's LICENSE, as every package's metadata states it
 SETUPTOOLS = 77         # the first setuptools that reads `license = "MIT"` (an SPDX expression)
 
@@ -320,10 +321,7 @@ def skill_name(p: Path) -> str | None:
 
 
 def check_copies(root: Path, r: Report) -> None:
-    pairs = [(root / "packages/chainaios/src/chainaios/data/bandit-chain-system/SKILL.md", root / "skills/bandit-chain-system/SKILL.md"),
-             (root / "packages/chainaios/src/chainaios/data/bandit-chain-system/SKILL.md", root / ".claude/skills/bandit-chain-system/SKILL.md"),
-             (root / "skills/glyphsteer/SKILL.md", root / ".claude/skills/glyphsteer/SKILL.md"),
-             (root / "skills/glyphsteer-dense/SKILL.md", root / ".claude/skills/glyphsteer-dense/SKILL.md")]
+    pairs = [(root / "packages/chainaios/src/chainaios/data/bandit-chain-system/SKILL.md", root / "skills/bandit-chain-system/SKILL.md")]
     pairs += [(pairs[0][0], p) for p in sorted((root / "personas").glob("*/.claude/skills/bandit-chain-system/SKILL.md"))]
     # every other hand-kept SKILL.md carrying a shipped skill's name — under a `.claude/skills/` folder or a package's own
     # folder — is a copy of it (a SkillTree node under `skills/*-tree/` and a GBA's generated body are not: the

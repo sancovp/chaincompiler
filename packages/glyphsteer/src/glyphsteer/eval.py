@@ -8,7 +8,7 @@ Q4 retrieval   : on labeled data, does annotate→steer beat the no-annotation b
                  (MRR / recall@k), lexically and densely?
 
 The dense part (Q1–Q3) needs a dense backend — the sidecar, or the `dense` or `st` extra
-(`dense.py`); the lexical arm of Q4 runs with zero deps. ASPIRATIONAL: the dense arm of Q4.
+(`dense.py`); the lexical arm of Q4 runs with zero deps, and its dense arm takes vectors already made.
 """
 from __future__ import annotations
 
@@ -102,3 +102,56 @@ def retrieval_lift_lexical(corpus: list[Chunk], queries: list[dict],
         return {"mrr": float(np.mean(mrrs)), f"recall@{k}": float(np.mean(recs))}
 
     return {"baseline": run(base_con, False), "steered": run(ann_con, True), "k": k}
+
+
+def retrieval_lift_dense(plain: np.ndarray, annotated: np.ndarray, anchors: dict, queries: list[dict], *,
+                         weights: tuple = (1, 2, 4), k: int = 10) -> dict:
+    """Dense Q4: what the glyph does to ranking in embedding space, arm by arm, on vectors already made.
+
+    `plain` and `annotated` are the (n, dim) matrices of the documents embedded clean and with their glyph
+    appended. `anchors` maps a glyph to its vector. Each query is a dict: `plain` (the query embedded clean),
+    `word` (with the facet said in words, or None), `glyph` (with the facet's glyph appended), `facet` (the glyph
+    asked for), `relevant` (a bool mask over the documents), `right` (a bool mask of the documents annotated with
+    the facet), `exclude` (a document index left out of the ranking, or None) and `group` (a name the report
+    splits by, `all` added).
+
+    The arms: `baseline` (clean query, clean documents) · `word` (the facet in words, clean documents) ·
+    `glyph` (the glyph on both sides) · `reshape w=<w>` (the glyph on both sides, ranked by `steer.sim_eff` with
+    the facet's anchor at weight w) · `filter` (the documents annotated with the facet, ranked by clean cosine —
+    what the lexical regime's facet does). Each reports MRR, precision@k and the share of the top k annotated
+    with the facet.
+    """
+    D, Dg = np.atleast_2d(plain), np.atleast_2d(annotated)
+    names = ["baseline", "word", "glyph"] + [f"reshape w={w}" for w in weights] + ["filter"]
+    got: dict = {n: {} for n in names}
+
+    def score(name: str, group: str, scores: np.ndarray, q: dict) -> None:
+        scores = np.asarray(scores, dtype=float).copy()
+        if q.get("exclude") is not None:
+            scores[q["exclude"]] = -np.inf
+        order = np.argsort(-scores)
+        if q.get("exclude") is not None:
+            order = order[order != q["exclude"]]
+        rel, right = np.asarray(q["relevant"], dtype=bool), np.asarray(q["right"], dtype=bool)
+        hits = np.flatnonzero(rel[order])
+        row = (1.0 / (hits[0] + 1) if len(hits) else 0.0, float(rel[order[:k]].mean()),
+               float(right[order[:k]].mean()))
+        for g in (group, "all"):
+            got[name].setdefault(g, []).append(row)
+
+    for q in queries:
+        g = q.get("group", "all")
+        a = np.asarray(anchors[q["facet"]])[None, :]
+        score("baseline", g, cosine(q["plain"], D), q)
+        if q.get("word") is not None:
+            score("word", g, cosine(q["word"], D), q)
+        score("glyph", g, cosine(q["glyph"], Dg), q)
+        for w in weights:
+            score(f"reshape w={w}", g, sim_eff(q["glyph"], Dg, a, [w]), q)
+        score("filter", g, np.where(np.asarray(q["right"], dtype=bool), cosine(q["plain"], D), -np.inf), q)
+    return {"k": k, "arms": {
+        n: {g: {"n": len(rows), "mrr": float(np.mean([r[0] for r in rows])),
+                f"precision@{k}": float(np.mean([r[1] for r in rows])),
+                f"facet_share@{k}": float(np.mean([r[2] for r in rows]))}
+            for g, rows in groups.items()}
+        for n, groups in got.items() if groups}}
