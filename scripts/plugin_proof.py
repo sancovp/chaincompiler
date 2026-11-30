@@ -14,8 +14,7 @@ files, never from the session's account.
                                                            copy; print a JSON report, exit 0 only when every check holds
     python3 plugin_proof.py run SEAT --prompt-file F --out T.jsonl [--allowed-tools …]
                                                            check the seat's python3 imports none of the fifteen, then a
-                                                           headless session on the user's own login whose only addition
-                                                           is the cached copy; stream-json transcript to --out
+                                                           headless session on the user's own login whose only additions are the cached copy and its dependency's; stream-json transcript to --out
     python3 plugin_proof.py grade T.jsonl --work DIR --version V [--allowed-tools …]
                                                            grade a session from its transcript and the files in DIR
     python3 plugin_proof.py remove ROOT SEAT               remove a seat — refused unless SEAT is a marked `seat-*`
@@ -181,6 +180,14 @@ def python_imports_none(env: dict, cwd: Path) -> dict:
     return {"python3": which, "importable": sorted(m for m, ok in found.items() if ok), "checked": bool(found)}
 
 
+def plugin_dirs(listed: list[dict]) -> list[str]:
+    """The folders a session is given so that the plugin loads: its own installed copy, then its dependency's. Claude
+    Code refuses a plugin given by its folder whose dependency is not loaded beside it, and an install brings both."""
+    own = [p["installPath"] for p in listed if p.get("id") == f"{PLUGIN}@{MARKETPLACE}" and p.get("installPath")]
+    deps = [p["installPath"] for p in listed if str(p.get("id", "")).startswith(f"{DEPENDENCY}@") and p.get("installPath")]
+    return own + deps
+
+
 def cmd_run(seat: str, prompt_file: str, out: str, allowed: list[str]) -> int:
     s = require_seat(seat)
     listed = json.loads(subprocess.run(["claude", "plugin", "list", "--json"], cwd=s, capture_output=True, text=True,
@@ -206,12 +213,15 @@ def cmd_run(seat: str, prompt_file: str, out: str, allowed: list[str]) -> int:
     pre = python_imports_none(env, work)
     (Path(out).with_suffix(".env.json")).write_text(json.dumps(
         {**pre, "env_keys": sorted(env), "uv_cache_empty_before": True, "allowed_tools": allowed,
-         "plugin_dir": strip(entry["installPath"], s), "usage_log": str(usage_log)}, indent=2))
+         "plugin_dir": strip(entry["installPath"], s),
+         "plugin_dirs": [strip(d, s) for d in plugin_dirs(listed)], "usage_log": str(usage_log)}, indent=2))
     if not pre["checked"] or pre["importable"]:
         print(json.dumps({"ok": False, "why": "the seat's python3 imports some of the fifteen", "pre": pre}))
         return 1
     cmd = ["claude", "-p", Path(prompt_file).read_text(), "--output-format", "stream-json", "--verbose",
-           "--setting-sources", "project,local", "--plugin-dir", entry["installPath"]]
+           "--setting-sources", "project,local"]
+    for folder in plugin_dirs(listed):
+        cmd += ["--plugin-dir", folder]
     if allowed:
         cmd += ["--allowedTools", *allowed]
     sidecar = Path(out).with_suffix(".env.json")       # the session's start: its init event carries no timestamp

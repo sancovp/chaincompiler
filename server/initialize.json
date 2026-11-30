@@ -15,6 +15,6 @@
  "protocolVersion": "2025-11-25",
  "serverInfo": {
   "name": "self-interpreter",
-  "version": "0.6.0"
+  "version": "0.6.1"
  }
 }

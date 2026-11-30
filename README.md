@@ -377,6 +377,14 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 
 ## Changelog
 
+### v0.6.1 — 2026-11-30
+
+- **The plugin proof gives its session the plugin and its dependency.** v0.6.0's own plugin proof found that a
+  session handed only the plugin's installed copy loads no plugin: Claude Code refuses a plugin given by its folder
+  whose dependency is not loaded beside it. An install from the marketplace brings both and was unaffected; the
+  proof's runner now passes the base skill package's installed copy too (§16).
+- Suite: 455 passed in `pytest packages`.
+
 ### v0.6.0 — 2026-11-30
 
 Every open item of the backlog, closed or moved to the project it is about.

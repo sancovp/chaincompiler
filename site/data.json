@@ -172,6 +172,14 @@
   ],
   "changelog": [
     {
+      "version": "v0.6.1",
+      "date": "2026-11-30",
+      "changes": [
+        "**The plugin proof gives its session the plugin and its dependency.** v0.6.0's own plugin proof found that a",
+        "Suite: 455 passed in `pytest packages`."
+      ]
+    },
+    {
       "version": "v0.6.0",
       "date": "2026-11-30",
       "changes": [

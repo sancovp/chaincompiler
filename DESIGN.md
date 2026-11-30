@@ -702,7 +702,8 @@ from a transcript and the files, never from the session's account.
   release's version, and its cached copy holds every shipped skill, the launcher with its `initialize.json` and
   `tools.json`, and a `.mcp.json` launching it pinned to that release.
 - **The run** — a headless session on the user's own login (the install's configuration is signed out), whose only
-  addition is that cached copy (`--plugin-dir`), and whose `python3` imports none of the fifteen (checked in the same
+  additions are that cached copy and its dependency's (`--plugin-dir`, once each, since Claude Code refuses a plugin
+  given by its folder whose dependency is not loaded beside it), and whose `python3` imports none of the fifteen (checked in the same
   environment before the session). The plugin's server connects — the session's start lists it connected, or still
   connecting (`pending`) and the session is then offered or answered one of its tools, and no note of Claude Code's,
   in a tool search's result, says it failed to connect; that proves the launcher answered, and only one of the
@@ -969,6 +970,8 @@ A version is released whole, by the release flow, and holds everything its line 
   folder, each grade the one that evidence supports (§6); the dense regime measured on real text (§11); APE 0.2.1
   required, whose skill writer escapes a description (§4); `done show` answering 0 when a project carries no check
   (§8). What is held, and what reopens it, is §22.
+- **0.6.1 — the plugin proof hands its session the dependency.** The session is given the plugin's installed copy and
+  the base skill package's, so the plugin loads as an install loads it (§16).
 
 ## §22 Held ideas
 

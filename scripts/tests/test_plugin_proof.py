@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from plugin_proof import TASK, grade  # noqa: E402
+from plugin_proof import TASK, grade, plugin_dirs  # noqa: E402
 
 import accc  # noqa: E402
 
@@ -233,3 +233,12 @@ def test_a_skill_the_usage_hook_logged_passes_and_a_run_that_named_no_log_is_not
     (tmp_path / "t.env.json").unlink()
     g = graded(tmp_path, work, session(), [SERVER_TOOL])
     assert g["pass"] is True and g["evidence"]["usage_log_named"] is False
+
+
+def test_the_session_is_given_the_plugin_and_its_dependency():
+    # a plugin given by its folder loads only with its dependency beside it
+    listed = [{"id": "other@elsewhere", "installPath": "/x/other"},
+              {"id": "paia-base-kit@chaincompiler", "installPath": "/x/kit"},
+              {"id": "chaincompiler@chaincompiler", "installPath": "/x/cc"}]
+    assert plugin_dirs(listed) == ["/x/cc", "/x/kit"]
+    assert plugin_dirs(listed[2:]) == ["/x/cc"]
