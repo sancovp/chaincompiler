@@ -18,6 +18,12 @@ cd "$(dirname "$0")"
 #   - setuptools>=77 : the build backend every package's build file requires (77 is the first that reads
 #     `license = "MIT"`); the packages below build without isolation, so this environment's own setuptools builds
 #     them, and a fresh environment carries none, or an older one
+# A distribution a renamed package used to carry, installed editable from a ChainCompiler checkout, is removed first: its
+# path file would otherwise put the old name's copy ahead of the release. Nothing installed from elsewhere is named.
+# A failure to read the installs is reported and never stops the install.
+OLD=$(python3 scripts/superseded_installs.py) || { echo "install.sh: could not read this environment's installs; removing none" >&2; OLD=""; }
+if [ -n "$OLD" ]; then python3 -m pip uninstall -y $OLD; fi
+
 python3 -m pip install "setuptools>=77" "pydantic-stack-core>=0.1.4" "agent-prompt-engineering>=0.2.1" "agent-skilltree>=1.1.0" numpy lark pyyaml click "fastmcp>=4.1,<5"
 
 # The monorepo packages, editable. Layering (imports point DOWN, enforced by .importlinter):

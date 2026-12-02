@@ -295,3 +295,136 @@ def test_a_skillchain_whose_step_lives_only_in_a_tree_compiles(tmp_path: Path):
     build_tree("steps", "the steps", [("prepare", src)], tmp_path / "skills" / "steps")
     md = sccc.package("flow", "[skill:prepare] ⇒ |Done|", out_dir=str(tmp_path / "out"), skills_dir=str(tmp_path / "skills"))
     assert md.is_file()
+
+
+# ── an AIOS reads its own folder ─────────────────────────────────────────────
+def _nested_aios(root: Path) -> Path:
+    """An AIOS inside another: a folder carrying `.claude`, holding a skill SkillTree's gate refuses."""
+    inner = root / "tools" / "helper"
+    (inner / ".claude" / "skills" / "nameless").mkdir(parents=True)
+    (inner / ".claude" / "skills" / "nameless" / "SKILL.md").write_text("---\ndescription: d\n---\n")
+    (inner / "CLAUDE.md").write_text("# a helper\n")
+    return inner
+
+
+def test_an_aios_reads_its_own_folder_and_a_nested_aios_is_read_on_its_own(tmp_path: Path):
+    root = a_project(tmp_path)
+    inner = _nested_aios(root)
+    outer = Aios.adopt(root, write=False)
+    r = outer.check()
+    assert not [f for f in r["findings"] if f["at"].startswith("tools/helper")]     # the inner AIOS's are its own
+    assert [str(x["folder"]) for x in outer.kinds["aios"]] == [str(root)]
+    assert not [s for s in outer.skills() if "tools/helper" in str(s.folder)]
+    own = Aios.adopt(inner, write=False).check()
+    assert any(f["kind"] == "skill-frontmatter" and f["at"].endswith("nameless") for f in own["findings"])
+
+
+def test_a_tree_the_aios_holds_is_read_with_it(tmp_path: Path):
+    from chainaios import build_tree
+    root = tmp_path / "proj"
+    (root / ".claude" / "rules").mkdir(parents=True)
+    src = tmp_path / "src"
+    for opt in ("fast", "careful"):
+        (src / opt).mkdir(parents=True)
+        (src / opt / "SKILL.md").write_text(f"---\nname: {opt}\ndescription: {opt}\n---\nbody\n")
+    build_tree("approach", "the ways", [("fast", src / "fast"), ("careful", src / "careful")], root / "skills" / "approach")
+    assert any((p / ".claude").is_dir() for p in (root / "skills" / "approach").rglob("*") if p.is_dir())  # nodes carry .claude
+    names = {s.name for s in Aios.adopt(root, write=False).skills()}
+    assert {"0-approach", "0.1-fast", "0.2-careful"} <= names               # every node of the tree, read with it
+
+
+def test_every_finding_carries_its_why(tmp_path: Path):
+    root = a_project(tmp_path)
+    (root / "skills" / "nameless").mkdir()
+    (root / "skills" / "nameless" / "SKILL.md").write_text("---\ndescription: d\n---\n")
+    findings = Aios.adopt(root, write=False).check()["findings"]
+    assert findings and all("why" in f for f in findings)
+    assert all(f["why"] for f in findings if f["detector"] == "chainaios.aios")
+
+
+def test_a_name_the_aios_gives_resolves_under_a_folder_carrying_a_devdir(tmp_path: Path):
+    """A starting skillchain in `skills/`, which carries an empty `.claude/` (the scaffold every folder carries), is the
+    AIOS's own name: it resolves and the AIOS checks clean, though `skills/` is an AIOS whose skills are its own."""
+    root = tmp_path / "plugin"
+    for d in (".claude/rules", "skills/.claude/skills", "skills/entry"):
+        (root / d).mkdir(parents=True)
+    (root / "CLAUDE.md").write_text("# a plugin\n\nIts starting skillchain is `entry`.\n")
+    (root / "skills" / "entry" / "SKILL.md").write_text("---\nname: entry\ndescription: the entry\n---\nbody\n")
+    a = Aios.adopt(root, write=False)
+    assert a.main == "entry" and a.find_skill("entry") == root / "skills" / "entry"
+    r = a.check()
+    assert "missing-starting-skillchain" not in {f["kind"] for f in r["findings"]}
+    assert not a.skills()                                                   # held by the AIOS `skills/` is, not this one
+
+
+def test_a_choice_point_the_aios_names_resolves_in_an_aios_inside_it(tmp_path: Path):
+    root = tmp_path / "outer"
+    (root / ".claude").mkdir(parents=True)
+    for opt in ("fast", "slow"):
+        (root / "inner" / "pick" / opt).mkdir(parents=True)
+        (root / "inner" / "pick" / opt / "SKILL.md").write_text(f"---\nname: {opt}\ndescription: {opt}\n---\n")
+    (root / "inner" / ".claude").mkdir()
+    a = Aios.adopt(root, choices=["pick"], write=False)
+    assert sorted(o["name"] for o in a.options("pick")) == ["fast", "slow"]
+    assert "missing-choice-point" not in {f["kind"] for f in a.check()["findings"]}
+    assert not a.skills()
+
+
+def test_an_aios_whose_own_root_is_a_tree_reads_every_node_of_it(tmp_path: Path):
+    root = tmp_path / "tree-root"
+    (root / ".claude").mkdir(parents=True)
+    (root / "skilltree.json").write_text("{}")
+    (root / "node" / ".claude" / "skills" / "leaf").mkdir(parents=True)
+    (root / "node" / ".claude" / "skills" / "leaf" / "SKILL.md").write_text("---\nname: leaf\ndescription: d\n---\n")
+    assert [s.name for s in Aios.adopt(root, write=False).skills()] == ["leaf"]
+
+
+def test_aios_check_prints_each_findings_why(tmp_path: Path):
+    from click.testing import CliRunner
+    from chainaios.cli import main as cli
+    root = a_project(tmp_path)
+    (root / "skills" / "nameless").mkdir()
+    (root / "skills" / "nameless" / "SKILL.md").write_text("---\ndescription: d\n---\n")
+    Aios.adopt(root)
+    out = CliRunner().invoke(cli, ["aios", "check", str(root)]).output
+    assert "skill-frontmatter" in out and " — why: " in out
+
+
+def test_a_starting_skillchain_held_only_by_an_aios_made_inside_is_reported_missing(tmp_path: Path):
+    """A skillchain name resolves through every folder carrying a devdir but stops at an AIOS made inside the folder
+    (its own `aios.json`), which is checked on its own — so `check` names it missing; a choice point, found by the
+    compiler's rule, stops at none."""
+    root = tmp_path / "outer"
+    (root / ".claude").mkdir(parents=True)
+    (root / "CLAUDE.md").write_text("# outer\n\nIts starting skillchain is `entry`.\n")
+    inner = root / "inner"
+    Aios.make(inner, domain="inner", record=False)
+    (inner / "entry").mkdir()
+    (inner / "entry" / "SKILL.md").write_text("---\nname: entry\ndescription: d\n---\n")
+    a = Aios.adopt(root, write=False)
+    assert a.find_skill("entry") is None
+    assert "missing-starting-skillchain" in {f["kind"] for f in a.check()["findings"]}
+
+
+def test_the_walk_keeps_a_trees_nodes_from_a_relative_root(tmp_path: Path, monkeypatch):
+    from chainaios.aios import _folders
+    root = tmp_path / "tree-root"
+    (root / "node" / "child" / ".claude" / "skills" / "leaf").mkdir(parents=True)
+    (root / "node" / ".claude").mkdir()
+    (root / "skilltree.json").write_text("{}")
+    monkeypatch.chdir(root)
+    assert Path("node/child/.claude/skills/leaf") in {Path(f) for f in _folders(Path("."))}
+
+
+def test_a_choice_point_in_build_output_is_no_option(tmp_path: Path):
+    """No walk of an AIOS reads a folder no program's source lives in: a stale `build/pick/` holds no option of the
+    choice point `pick`, and `check` names it missing."""
+    root = tmp_path / "outer"
+    (root / ".claude").mkdir(parents=True)
+    for skip in ("build", "dist", "node_modules"):
+        for opt in ("fast", "slow"):
+            (root / skip / "pick" / opt).mkdir(parents=True)
+            (root / skip / "pick" / opt / "SKILL.md").write_text(f"---\nname: {opt}\ndescription: {opt}\n---\n")
+    a = Aios.adopt(root, choices=["pick"], write=False)
+    assert a.options("pick") == []
+    assert "missing-choice-point" in {f["kind"] for f in a.check()["findings"]}

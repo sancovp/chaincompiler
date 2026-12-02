@@ -93,6 +93,11 @@ def _index(skills_dir: str | None):
 _COORD = re.compile(r"^\d+(\.\d+)*-")
 
 
+SKIP = frozenset({".git", "node_modules", "__pycache__", ".venv", ".pytest_cache", "dist", "build"})
+"""The folders no program's source lives in: no walk for a choice point, an AIOS's skills or its kinds reads one (the
+one set; `chainaios.aios` imports it)."""
+
+
 def _bare(name: str) -> str:
     """A materialized folder's name without the coordinate SkillTree prefixes it with (`0.1-approach` → `approach`)."""
     return _COORD.sub("", name, count=1)
@@ -103,12 +108,16 @@ def choice_node(node: str, root: str | Path | None, *, exclude: tuple = ()) -> d
     tree under `root` (a `skilltree.json`), its children the options, each with its coordinate; else a folder of that
     name — a materialized node's coordinate prefix ignored — whose skill folders are the options, read from the folder
     itself or, for a materialized node, its `.claude/skills/`, each named without its coordinate. Folders under one of
-    `exclude` are never read. None when no such node holds an option."""
+    `exclude`, and under a folder no program's source lives in (`SKIP`), are never read. None when no such node holds
+    an option."""
     if not root or not Path(root).exists():
         return None
     root = Path(root)
     skip = [Path(x).resolve() for x in exclude]
-    kept = lambda p: not any(s == p.resolve() or s in p.resolve().parents for s in skip)
+    def kept(p: Path) -> bool:
+        if any(part in SKIP for part in p.relative_to(root).parts):
+            return False
+        return not any(s == p.resolve() or s in p.resolve().parents for s in skip)
     for manifest in sorted(m for m in root.rglob("skilltree.json") if kept(m)):
         try:
             tree = json.loads(manifest.read_text(encoding="utf-8")).get("skilltree")
@@ -180,9 +189,8 @@ def package(name: str, sequence: str, *, out_dir: str, skills_dir: str | None = 
             choices[s.ref] = node
     spec = {
         "name": slugify(name),
-        # NOTE: no ": " prefix in the default — write_skill (APE) does not YAML-escape
-        # the description; a plain scalar containing ": " emits unparseable frontmatter.
-        # (The step refs keep their `kind:name` form — colon-no-space is YAML-safe.)
+        # the default is written as it is: write_skill writes a description as a YAML scalar,
+        # quoted and escaped wherever plain text would not parse back to itself
         "description": description or (
             f"Skillchain — {' → '.join(f'{s.kind}:{s.ref}' for s in steps)}"
             + (f" → {held}" if held else "")

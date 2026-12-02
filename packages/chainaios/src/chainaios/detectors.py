@@ -17,8 +17,8 @@ from pathlib import Path
 
 from skilltree import Detector, Problem, Skill
 
-DEVDIRS = (".claude", ".heaven", ".agents", ".cave", ".onionmorph", ".starsystem")
-_SKIP = {"node_modules", "__pycache__", ".git", ".venv"}
+DEVDIRS = (".claude", ".heaven", ".agents", ".cave", ".onionmorph", ".starsystem")   # the one list; aios imports it
+
 
 
 def _skill(folder: Path) -> Skill | None:
@@ -55,8 +55,8 @@ def _target(row: dict, node_dir: Path) -> Path:
 
 
 def _kinds_under(folder: Path) -> set[str]:
-    """The kinds of chain an AIOS folder holds: what its tree's manifest names, and what each skill folder beneath it
-    is marked as."""
+    """The kinds of chain an AIOS folder holds: what its tree's manifest names, and what each skill folder of its own
+    is marked as — never one of an AIOS inside it, which is read on its own."""
     found: set[str] = set()
 
     def walk(node) -> None:
@@ -75,12 +75,12 @@ def _kinds_under(folder: Path) -> set[str]:
             except ValueError:
                 continue
             walk(data.get("skilltree", data))
-    for md in folder.rglob("SKILL.md"):
-        if _SKIP & set(md.parts):
-            continue
-        k = _skill_kind(md.parent)
-        if k:
-            found.add(k)
+    from .aios import _folders                         # the AIOS's own folders: a nested AIOS's chains are its own
+    for sub in _folders(folder):
+        if (sub / "SKILL.md").is_file():
+            k = _skill_kind(sub)
+            if k:
+                found.add(k)
     return found
 
 

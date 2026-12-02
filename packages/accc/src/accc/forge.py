@@ -46,8 +46,8 @@ def package(name: str, ac: str, *, out_dir: str, description: str | None = None)
     it. The dir/SKILL.md wrapper is just so any agent auto-loads it.
     """
     foci, held = parse_ac(ac)
-    # NOTE: no ": " in the default — write_skill (APE) does not YAML-escape the
-    # description, and a plain scalar containing ": " emits unparseable frontmatter.
+    # the default is written as it is: write_skill writes a description as a YAML scalar,
+    # quoted and escaped wherever plain text would not parse back to itself
     desc = description or (
         f"Attention template (how to think) — attend to {', '.join(foci)}"
         + (f" → hold {held}" if held else "") + "."

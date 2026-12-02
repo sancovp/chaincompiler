@@ -128,3 +128,29 @@ def test_the_detectors_read_a_skill_through_skilltrees_type(tmp_path: Path):
     row = det.detect(ac)
     assert row["what_for"] == "folded over two lines"
     assert [p.kind for p in det.check(row, ac)] == ["no-chain"]
+
+
+def test_an_aios_holds_no_chain_that_only_an_aios_inside_it_holds(tmp_path: Path):
+    """The chains an AIOS is found holding are its own: a chain of reasoning in a nested AIOS is that AIOS's."""
+    root = tmp_path / "outer"
+    (root / ".claude").mkdir(parents=True)
+    cor = root / "inner" / ".claude" / "skills" / "my-cor"
+    cor.mkdir(parents=True)
+    (cor / "SKILL.md").write_text("---\nname: my-cor\ndescription: a cor\nkind: chain-of-reasoning\n---\n```rune\n[A] ⇒ |B|\n```\n")
+    det = Aios()
+    outer = {p.kind for p in det.check({"skill_path": str(root)}, root)}
+    inner = {p.kind for p in det.check({"skill_path": str(root / "inner")}, root / "inner")}
+    assert "no-chain-of-reasoning" in outer
+    assert "no-chain-of-reasoning" not in inner
+
+
+def test_a_chain_in_build_output_is_none_the_aios_holds(tmp_path: Path):
+    """The detector's walk is the AIOS's: a folder no program's source lives in (`build`, `dist`, a test cache) holds
+    no chain the AIOS is found holding."""
+    root = tmp_path / "outer"
+    (root / ".claude").mkdir(parents=True)
+    for skip in ("build", "dist", ".pytest_cache"):
+        cor = root / skip / "my-cor"
+        cor.mkdir(parents=True)
+        (cor / "SKILL.md").write_text("---\nname: my-cor\ndescription: a cor\nkind: chain-of-reasoning\n---\n")
+    assert "no-chain-of-reasoning" in {p.kind for p in Aios().check({"skill_path": str(root)}, root)}

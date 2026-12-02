@@ -73,8 +73,8 @@ def package(persona: Persona, *, out_dir: str, description: str | None = None):
     """Compile the CoR to a publishable `<name>/SKILL.md` package."""
     spec = persona.spec
     chain = cor_chain(spec)
-    # NOTE: no ": " in the default — write_skill (APE) does not YAML-escape the
-    # description, and a plain scalar containing ": " emits unparseable frontmatter.
+    # the default carries the persona's blurb as it is: write_skill writes a description as a YAML scalar,
+    # quoted and escaped wherever plain text would not parse back to itself
     desc = description or (
         f"Chain-of-reasoning (spoken, ends in a decision) — {spec.blurb}."
         if spec.blurb else "Chain-of-reasoning — spoken reasoning that ends in a decision."

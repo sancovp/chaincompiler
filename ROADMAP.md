@@ -126,9 +126,16 @@ manifest; every `SKILL.md` read and written through SkillTree's skill type; the 
 market package; the plugin proof on the base skill package's clean seat and release check. In v0.7.0: every part ✓, on SkillTree 1.1.0 and the base skill package 0.2.0, the dev skills' tree built
 through chainaios's door ✓, and an existing project adopted and checked with every file it holds unchanged ✓.
 
+## P14 — An AIOS reads its own folder &nbsp;`done`
+
+An AIOS's skills, kinds and chains read from its own folder, down to an AIOS inside it, which is read on its own, and
+every finding carrying why it is wrong — so a viewer measures each AIOS once (`DESIGN.md` §8 · §21, v0.7.1). In v0.7.1:
+every part ✓, the stale installs a renamed package left removed by `install.sh` ✓, and this machine's environments
+installed again after every merge ✓.
+
 ## P13 — The design covers the code &nbsp;`planned`
 
-`DESIGN.md` is what anyone reads instead of the code (rule 26): every file of the code named in it or a page of
+`DESIGN.md` is what anyone reads instead of the code (the host AIOS's design law): every file of the code named in it or a page of
 `design/` it reaches, with why it exists and what it connects to, and every written file beside it placed in it or
 absorbed — the ground-truth process run on ChainCompiler.
 

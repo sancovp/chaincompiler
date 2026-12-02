@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-484%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-496%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -381,6 +381,37 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.7.1 — 2026-12-02
+
+An AIOS reads its own folder.
+
+- **An AIOS's reading stops at an AIOS inside it.** Its skills, its kinds and the chains the AIOS detector finds it
+  holding are read from its folder down to a folder that carries a devdir — another AIOS, read on its own — save one
+  inside a tree it holds (under its `skilltree.json` or `gba.json`), so a viewer measuring every AIOS of a tree counts
+  each finding once, at the AIOS it belongs to (§8), from whatever path its folder is given by. Measured on v0.7.0, a project adopted with `write=False` held 69
+  findings, 63 of them its 21 nested AIOSes'.
+- **A name an AIOS gives resolves past the folders that stop its own reading.** Its starting and development
+  skillchains are found through every folder inside it that carries a devdir, short of an AIOS made inside it (its own
+  `aios.json` or `gba.json`), the walk v0.7.0 read them by — a plugin whose `skills/` carries an empty `.claude/` keeps
+  its starting skillchain; its choice points are found by the chain compiler's own rule, which stops at no folder —
+  though none of those skills counts among its own (§8).
+- **Every finding carries its `why`.** `Aios.check()`'s findings hold what is wrong, why it is wrong and what fixes it,
+  and `chaincompiler aios check` prints all three. The walk is one: `DEVDIRS` is one tuple, and the folders no
+  program's source lives in (`build`, `dist`, the test caches) are one set, `sccc.forge.SKIP`, which the detector's
+  read and the chain compiler's lookup of a choice point leave out as the AIOS's own walk does — a stale `build/`
+  no longer answers a choice point.
+- **A renamed package's old install is removed.** `install.sh` first removes each editable install of a checkout's
+  `packages/<folder>` that the checkout no longer builds (`scripts/superseded_installs.py`), which would otherwise put the
+  old name's copy ahead of the release; each package's name is read from its build file as TOML, and a checkout whose
+  names cannot all be read names nothing, and a failure to read them never stops the install (§18).
+- **The release flow installs this machine's environments again** after every merge, each then importing the release.
+- **The plugin proof never reads a listing it could not read as an absent base package.** When `claude plugin list
+  --json` fails or answers no list, `plugin_proof.py` says so, with the command's exit and its last line, instead of
+  "not installed"; the listing is read once a run, and one that does not answer in a minute is refused the same way.
+- **The public documents** name the host AIOS's design gate and law as the host AIOS's; `corcc`'s comment on the
+  persona's description says what `write_skill` does.
+- Suite: 496 passed in `pytest packages`.
 
 ### v0.7.0 — 2026-12-02
 
@@ -1132,7 +1163,7 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 84 |
 | `chaincompiler` | the base | 9 |
 | `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 13 |
-| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 127 |
+| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 131 |
 | `personacc` / `personapack` | personas | 16 / 30 |
 | `goldenreq` | the acceptance gate and its five effects | 15 |
 | `glyphsteer` | retrieval steering | 61 |
@@ -1142,7 +1173,7 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through | — (exercised by `sccc`'s tests) |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.1.0; import `skilltree`) | — (its own suite) |
 
-**484 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**496 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 

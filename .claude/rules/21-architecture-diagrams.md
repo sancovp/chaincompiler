@@ -68,6 +68,7 @@ flowchart TB
     TYPE(["THE ONE TYPE — skill dir = name/SKILL.md"])
     MINT["22-seq-mint-attention-chain — the mint dev flow"]
     REL["22-seq-chaincompiler-release — the release dev flow"]
+    WALK["22-seq-aios-reads-its-own-folder — the dev flow of the general AIOS's folder walk"]
 
     CA --> CHAIN
     CA --> CC
@@ -105,6 +106,9 @@ flowchart TB
     ST -. organizes .-> TYPE
     MINT -. runs through .-> CHAIN
     MINT -. runs through .-> CA
+    WALK -. runs through .-> CA
+    WALK -. runs through .-> CHAIN
+    WALK -.->|"its release is cut by"| REL
     REL -. runs through .-> GEN
     REL -. runs through .-> PLUG
     REL -. runs through .-> PUB

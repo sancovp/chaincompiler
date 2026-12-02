@@ -48,9 +48,7 @@ def test_shape_only_language_accepts_any_vocabulary(tmp_path: Path):
 
 
 def test_default_description_yields_parseable_frontmatter(tmp_path: Path):
-    """Regression: write_skill (APE) does not YAML-escape descriptions, so a default
-    description containing ': ' emits unparseable SKILL.md frontmatter. The *CC
-    defaults must therefore be colon-free (2026-08-12; found minting real ACs)."""
+    """Every *CC default description gives SKILL.md frontmatter that parses back to itself."""
     import yaml
 
     from accc import package

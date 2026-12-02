@@ -345,7 +345,8 @@ def aios_check(folder: Path) -> None:
     errors = sum(f["level"] == "error" for f in r["findings"])
     click.echo(f"ok={r['ok']}  ·  case {r['case']}  ·  {len(r['findings'])} findings, {errors} errors")
     for f in r["findings"]:
-        click.echo(f"  {f['level']} {f['kind']} at {f['at']}: {f['detail']}" + (f" — fix: {f['fix']}" if f["fix"] else ""))
+        click.echo(f"  {f['level']} {f['kind']} at {f['at']}: {f['detail']}" + (f" — why: {f['why']}" if f.get("why") else "")
+                   + (f" — fix: {f['fix']}" if f["fix"] else ""))
     raise SystemExit(0 if r["ok"] else 1)
 
 

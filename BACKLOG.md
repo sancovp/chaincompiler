@@ -8,9 +8,18 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 ---
 
-## P13 — The design covers the code (`DESIGN.md` READ ORDER, rule 26)
+## P14 — An AIOS reads its own folder (v0.7.1, `DESIGN.md` §8 · §18 · §21)
 
-- [ ] every code file named in `DESIGN.md` or a page of `design/` it reaches, with why it exists and what it connects to: `check_design_covers_code.py` names 158 of 233 unnamed at v0.7.0 (the seven files 0.7.0 added are named)
+- [x] `Aios`'s reading — its skills, its kinds, the chains the AIOS detector finds it holding — stops at a folder inside it that carries a devdir, another AIOS read on its own, save one inside a tree it holds (under its `skilltree.json` or `gba.json`); measured on v0.7.0: `base/onionmorph` adopted held 69 findings, 63 of them its 21 nested AIOSes'
+- [x] every finding `Aios.check()` returns carries its `why`
+- [x] `install.sh` removes an editable install of a checkout's `packages/<folder>` the checkout no longer builds (`scripts/superseded_installs.py`): `accc`, `archetype`, `si`, `skillchain` and `framework` were shadowing the release in this machine's environments
+- [x] the release flow's after-merge stage 7: this machine's environments that run ChainCompiler from the canonical home installed again (our CompiloApe instance, the copy in use's `.venv`), each importing the release
+- [x] the public documents name the host AIOS's design gate and law as the host AIOS's; `corcc`'s comment on the persona's description says what `write_skill` does
+- [x] (v0.7.1) 0.7.1 released whole by `22-seq-chaincompiler-release`
+
+## P13 — The design covers the code (`DESIGN.md` READ ORDER, the host AIOS's design law)
+
+- [ ] every code file named in `DESIGN.md` or a page of `design/` it reaches, with why it exists and what it connects to: the host AIOS's design coverage gate names 158 of 233 unnamed at v0.7.0 (the seven files 0.7.0 added are named)
 - [ ] the written files beside the design (`ROADMAP.md`, `FEDERATION.md`, `REBUILD-SPEC.md`, `DIETC-AIOS-REBUILD.md`, the README above its changelog) placed as pages of the design, a program's source, or absorbed and deleted; its fenced state moved to the board — the ground-truth process
 
 ## P12 — The SDK (v0.7.0, `DESIGN.md` §21)

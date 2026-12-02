@@ -75,6 +75,8 @@ class NoBaseKit(SystemExit):
 
 _KIT: dict[str, object] = {}
 _GIVEN: list[str] = []          # the folder `--base-kit` named, when it named one
+_KIT_DIR: list[Path] = []       # the base package's folder, once found this run
+KIT_LISTING_SECONDS = 60        # how long `claude plugin list --json` is given before its listing counts as unread
 
 
 def version_of(folder: Path) -> tuple[int, ...]:
@@ -88,18 +90,41 @@ def version_of(folder: Path) -> tuple[int, ...]:
 
 def kit_dir() -> Path:
     """The base skill package's plugin folder: the one `--base-kit` or `PAIA_BASE_KIT` names, else the newest installed
-    copy `claude plugin list --json` names on this login."""
+    copy `claude plugin list --json` names on this login — found once a run and kept, so a lookup that failed is never
+    run again from the path that reports it."""
+    if _KIT_DIR:
+        return _KIT_DIR[0]
+    found = _find_kit_dir()
+    _KIT_DIR.append(found)
+    return found
+
+
+def _find_kit_dir() -> Path:
     named = _GIVEN[0] if _GIVEN else os.environ.get("PAIA_BASE_KIT")
     if named:
         d = Path(named).resolve()
         if not (d / "tools" / "clean_seat.py").is_file():
             raise NoBaseKit(f"{named} is not the base skill package's plugin folder (no tools/clean_seat.py in it)")
         return d
+    # a listing that could not be read says nothing about what is installed, so it is refused as unread, never as absent
+    unread = "could not read the plugins installed on this login: `claude plugin list --json` "
+    retry = " — run it again, or name the base package's plugin folder with --base-kit or PAIA_BASE_KIT"
     try:
-        listed = json.loads(subprocess.run(["claude", "plugin", "list", "--json"], capture_output=True, text=True,
-                                           stdin=subprocess.DEVNULL).stdout or "[]")
-    except (OSError, json.JSONDecodeError):
-        listed = []
+        run = subprocess.run(["claude", "plugin", "list", "--json"], capture_output=True, text=True,
+                             stdin=subprocess.DEVNULL, timeout=KIT_LISTING_SECONDS)
+    except OSError as e:
+        raise NoBaseKit(f"{unread}could not start ({e}){retry}") from e
+    except subprocess.TimeoutExpired as e:
+        raise NoBaseKit(f"{unread}did not answer in {KIT_LISTING_SECONDS} s{retry}") from e
+    if run.returncode != 0:
+        said = (run.stderr or run.stdout).strip().splitlines()[-1:] or ["no message"]
+        raise NoBaseKit(f"{unread}exited {run.returncode}: {said[0]}{retry}")
+    try:
+        listed = json.loads(run.stdout)
+    except json.JSONDecodeError as e:
+        raise NoBaseKit(f"{unread}did not answer JSON{retry}") from e
+    if not isinstance(listed, list):
+        raise NoBaseKit(f"{unread}did not answer a list{retry}")
     found = [Path(p["installPath"]) for p in listed if isinstance(p, dict)
              and str(p.get("id", "")).startswith(f"{DEPENDENCY}@") and p.get("installPath")
              and (Path(p["installPath"]) / "tools" / "clean_seat.py").is_file()]

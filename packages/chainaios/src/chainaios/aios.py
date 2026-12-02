@@ -33,10 +33,14 @@ from skilltree.detect import check_row, detect_found
 
 from chaincompiler import slugify
 
+from sccc.forge import SKIP          # the folders no program's source lives in: one set, the compiler's
+
+from .detectors import DEVDIRS
+
 MANIFEST = "aios.json"
 GBA_MANIFEST = "gba.json"
 VERSION = 1
-SKIP = {".git", "node_modules", "__pycache__", ".venv", ".pytest_cache", "dist", "build"}
+TREE_MANIFEST = "skilltree.json"
 GRADES = ("🏆", "✅", "⚠️", "❌")                         # best first; ❌ is demoted out of what a choice recalls
 _RANK = {g: i for i, g in enumerate(GRADES)}
 _STARTING = re.compile(r"starting skillchain[^`\n]*`([^`]+)`", re.I)
@@ -54,17 +58,34 @@ def _rel(path: Path, root: Path) -> str:
         return str(path.resolve())
 
 
-def _folders(root: Path):
-    """Every folder under `root`, `root` first, leaving out the folders no program's source lives in, and another
-    AIOS made inside it (it is checked on its own)."""
+def _carries_devdir(folder: Path) -> bool:
+    return any((folder / d).is_dir() for d in DEVDIRS)
+
+
+def _folders(root: Path, names: bool = False):
+    """Every folder of the AIOS at `root`, `root` first: the folders under it, leaving out the folders no program's
+    source lives in, an AIOS made inside it (its own `aios.json` or `gba.json`) and any other folder inside it that
+    carries a devdir — each of those is another AIOS, read on its own — save a folder inside a tree the AIOS holds
+    (under a `skilltree.json` or `gba.json` of its own), whose nodes each carry `.claude` and are the tree's.
+
+    With `names`, the folders a name the AIOS gives resolves against — its starting and development skillchains: the
+    same walk, through every folder that carries a devdir as well, since a name the AIOS's own `CLAUDE.md` or manifest
+    gives refers to the skill wherever it lies under the folder; an AIOS made inside it is still left out."""
+    root = Path(root)
     yield root
+    in_tree = {os.path.normpath(root): (root / TREE_MANIFEST).is_file() or (root / GBA_MANIFEST).is_file()}
     for dirpath, dirnames, _ in os.walk(root):
         here = Path(dirpath)
+        tree = in_tree.get(os.path.normpath(dirpath), False)      # one spelling for a folder, whatever root was given
         keep = []
         for d in sorted(dirnames):
             sub = here / d
             if d in SKIP or (sub / MANIFEST).is_file() or (sub / GBA_MANIFEST).is_file():
                 continue
+            starts_tree = (sub / TREE_MANIFEST).is_file()
+            if not names and not tree and not starts_tree and _carries_devdir(sub):
+                continue
+            in_tree[os.path.normpath(sub)] = tree or starts_tree
             keep.append(d)
             yield sub
         dirnames[:] = keep
@@ -252,8 +273,13 @@ class Aios:
 
     def find_skill(self, name: str) -> Path | None:
         """The folder of the skill named `name` — by its frontmatter name, its folder's name, or its folder's name
-        after a coordinate prefix."""
-        for skill in self.skills():
+        after a coordinate prefix — anywhere under the AIOS's folder, a folder carrying a devdir included, short of an
+        AIOS made inside it (its own manifest), which is checked on its own (`_folders` with `names`); a skill found
+        under a folder carrying a devdir counts among no `skills()` of the AIOS."""
+        for sub in _folders(self.root, names=True):
+            if not (sub / "SKILL.md").is_file():
+                continue
+            skill = Skill.read(sub, errors="replace")
             folder = Path(skill.folder)
             bare = folder.name.split("-", 1)[1] if re.match(r"^\d+(\.\d+)*-", folder.name) else folder.name
             if name in (skill.name, folder.name, bare):
@@ -305,7 +331,10 @@ class Aios:
     def options(self, node: str) -> list[dict]:
         """The proven options of a choice point, each with its coordinate, found by the one rule the chain compiler
         resolves a choice step by (`sccc.choice_node`): a node of any tree in the folder, else a folder of that name
-        holding skill folders — the grades kept in `kb/` never read as one."""
+        holding skill folders — the grades kept in `kb/` never read as one. A choice point is a name the AIOS gives
+        in its main skillchain, so it resolves through every folder carrying a devdir by the compiler's rule, which,
+        unlike `find_skill`'s walk, leaves out no folder a manifest marks; like every walk of an AIOS it reads no folder
+        in `SKIP`; what the AIOS holds as its own is `skills()`."""
         from sccc import choice_node
         hit = choice_node(node, self.root, exclude=(self.kb,))
         return hit["options"] if hit else []
@@ -412,4 +441,4 @@ class Aios:
                     "rebuild it through `_apply_tree`")
         return {"root": str(self.root), "case": self.case, "ok": not any(p.level == "error" for _, p in findings),
                 "findings": [{"at": at, "kind": p.kind, "level": p.level, "detail": p.detail, "file": p.file,
-                              "fix": p.fix, "detector": p.detector} for at, p in findings]}
+                              "why": p.why, "fix": p.fix, "detector": p.detector} for at, p in findings]}

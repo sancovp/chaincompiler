@@ -1,5 +1,5 @@
-<svg viewBox="0 0 3562 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
-<rect x="0" y="0" width="3562" height="436" rx="14" fill="#ffffff"/>
+<svg viewBox="0 0 3812 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<rect x="0" y="0" width="3812" height="436" rx="14" fill="#ffffff"/>
 <text x="40" y="44" font-size="22" font-weight="800" fill="#15151a">ChainCompiler — roadmap</text>
 <text x="40" y="68" font-size="13" fill="#5e5e66">A compiler-compiler for cognition.  ·  updated 2026-11-30</text>
 <rect x="40" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
@@ -229,5 +229,23 @@
 <text x="3306" y="256" font-size="11.5" fill="#5e5e66">process.</text>
 <text x="3306" y="282" font-size="11" fill="#15151a">•  Every code file named in DESIGN.m…</text>
 <text x="3306" y="302" font-size="11" fill="#15151a">•  The written files beside the desi…</text>
+<path d="M3520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="3540" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="3556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P14</text>
+<rect x="3668" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="3712" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
+<text x="3556" y="154" font-size="16" font-weight="800" fill="#15151a">An AIOS reads its own folder</text>
+<text x="3556" y="176" font-size="11.5" fill="#5e5e66">An AIOS's skills, kinds and</text>
+<text x="3556" y="192" font-size="11.5" fill="#5e5e66">chains are read from its own</text>
+<text x="3556" y="208" font-size="11.5" fill="#5e5e66">folder, down to an AIOS inside</text>
+<text x="3556" y="224" font-size="11.5" fill="#5e5e66">it, which is read on its own;</text>
+<text x="3556" y="240" font-size="11.5" fill="#5e5e66">every finding carries why it is</text>
+<text x="3556" y="256" font-size="11.5" fill="#5e5e66">wrong, so a viewer measures</text>
+<text x="3556" y="272" font-size="11.5" fill="#5e5e66">each AIOS once.</text>
+<text x="3556" y="298" font-size="11" fill="#15151a">•  Aios's reading stops at a folder …</text>
+<text x="3556" y="318" font-size="11" fill="#15151a">•  Every finding Aios.check returns …</text>
+<text x="3556" y="338" font-size="11" fill="#15151a">•  install.sh removes an editable in…</text>
+<text x="3556" y="358" font-size="11" fill="#15151a">•  The release flow installs this ma…</text>
+<text x="3556" y="378" font-size="11" fill="#15151a">•  The public documents name the hos…</text>
 <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c4c4bf"/></marker></defs>
 </svg>

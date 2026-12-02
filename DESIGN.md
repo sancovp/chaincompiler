@@ -262,7 +262,8 @@ as the instruction to recall the options under that node's coordinate, read thei
 GENERAL AIOS). The node is found by one rule, `sccc.choice_node`, the one an AIOS reads its options by too: a node of
 any tree in the skills folder, its children the options with their coordinates; else a folder of that name — a
 materialized node's coordinate prefix ignored — whose skill folders are the options, each named without its
-coordinate. A skill step resolves to its package, and to a tree's node only where no package holds it.
+coordinate; a folder no program's source lives in (`sccc.forge.SKIP`: `.git`, `node_modules`, `__pycache__`, `.venv`,
+`.pytest_cache`, `dist`, `build`, the one set an AIOS's walks leave out too) holds none. A skill step resolves to its package, and to a tree's node only where no package holds it.
 `packages/sccc/tests/test_choice_step.py` proves the step's grammar, its resolution to a folder and to a tree's node with
 its coordinate, its roll-up as the instruction to choose, and its refusal of a node that holds no option.
 
@@ -457,6 +458,22 @@ of it.
   the manifest, returning the AIOS as adopt would record it — the form a viewer measures a folder through. `Aios.load(folder)` opens either, `Aios.check()` runs the detectors' checks on it and the
   manifest's own (every chain and choice point it names exists), and the agent slot seats any AIOS with a manifest
   (§20). The record lists every AIOS whose folder carries `aios.json` or `gba.json`.
+- **An AIOS reads its own folder.** Its skills, its kinds and the chains its detector finds it holding are read from
+  its folder and the folders under it, down to a folder that carries a devdir — an empty `.claude/` included, since a
+  folder that carries a devdir is an AIOS: that folder is another AIOS, read and checked on its own (`Aios.adopt(<its
+  folder>, write=False).check()`, or `Aios.load` when it holds a manifest), and none of what it holds is the outer
+  one's — so a viewer measuring every AIOS of a tree counts each finding once, at the AIOS it belongs to. A folder
+  inside a tree the AIOS holds — under a `skilltree.json` or a `gba.json` of its own, every node of which carries
+  `.claude`, the AIOS's own root included when it holds one — is the tree's, and read with it; a folder inside it that
+  carries its own `aios.json` or `gba.json` is an AIOS made inside it, read on its own. A name the AIOS itself gives —
+  its starting and development skillchains, which its `CLAUDE.md` or manifest names, and the choice points its main
+  skillchain names — resolves under its whole folder, through every folder inside it that carries a devdir, since the
+  AIOS refers to that skill wherever it lies: a starting or development skillchain stops only at an AIOS made inside it
+  (its own `aios.json` or `gba.json`), and a choice point is found by the chain compiler's own rule for a choice step
+  (§5), which stops at none; a skill found that way is resolved, never counted among the AIOS's own. The folders no
+  program's source lives in (`.git`, `node_modules`, `__pycache__`, `.venv`, `.pytest_cache`, `dist`, `build`) are read
+  by none of these walks. Every finding `check` returns carries the finding's own words: what is wrong, why it is wrong
+  and what fixes it, and `chaincompiler aios check` prints all three.
 - **The general makes nothing particular.** The patterns a particular system requires of its AIOSes — a design, a
   board, a map — are that system's detectors, plugged into SkillTree beside ChainCompiler's (§10); `Aios.check()`
   runs whatever is installed and names none of it.
@@ -762,7 +779,9 @@ prerequisite, and nothing is installed into the user's own Python:
 release once its packages are on PyPI (§18). Its seat is the base skill package's clean seat, `clean_seat.py`, and its
 structure check that package's `plugin_check.py` (`../paia-base-kit/DESIGN.md` §9), found in the installed copy of the
 base package — the `installPath` `claude plugin list --json` gives, or a folder `--base-kit` or `PAIA_BASE_KIT` names —
-and imported from there; a session's seat takes the base package at 0.2.1 or newer, the first whose seat keeps the tool
+and imported from there, the listing read once a run; a listing that could not be read (the command failing, not
+answering within a minute, or answering no list) is refused as unread, with what it did, and never as a base package
+not installed; a session's seat takes the base package at 0.2.1 or newer, the first whose seat keeps the tool
 servers of the plugin a session is given, and `plugin_proof.py` refuses an older one, naming it. `plugin_proof.py`
 keeps only what is this plugin's own — its install checks beyond the general ones (the release's version, every shipped
 skill nested ones included, the launcher's files, the pinned server), the check that the session's `python3` imports
@@ -870,7 +889,16 @@ Each package's distribution is named for its folder, save four whose bare names 
 `accc`, `archetype` and `si` publish as `chaincompiler-accc`, `chaincompiler-archetype` and `chaincompiler-si`, and
 `skillchain` as `skillchain-compiler`; import names do not change. `rulecatcher` is held on PyPI already, as this
 project's. In a clone, `install.sh` installs the fifteen editable with `--no-deps` and their outside dependencies —
-`pydantic-stack-core`, `agent-prompt-engineering` ≥ 0.2.1, `agent-skilltree` ≥ 1.0.0 — from PyPI. A release is proven
+`pydantic-stack-core`, `agent-prompt-engineering` ≥ 0.2.1, `agent-skilltree` ≥ 1.1.0 — from PyPI; before them it
+removes each editable install of a ChainCompiler checkout's `packages/<folder>` whose distribution the checkout no longer
+builds — the name a renamed package carried before, which would otherwise shadow the release in that environment —
+named by `scripts/superseded_installs.py` — in the environment whose `python3` runs it, from this checkout or any
+other ChainCompiler checkout on the machine, each package's name read from its build file's `[project] name` as TOML,
+and nothing from a checkout one of whose package folders has no name that can be read, nor any install of anything
+that is no ChainCompiler checkout's package (its test, `scripts/tests/test_superseded_installs.py`, names an old name
+beside its rename and a package gone; names no live package however its build file writes its name; and names nothing
+installed from elsewhere, nor from a checkout read in part, nor from an install record that is no object); a failure of
+that script is reported and never stops the install. A release is proven
 by its release flow (`.claude/rules/22-seq-chaincompiler-release.md`): a clean clone of what publishes with
 `./install.sh`, the wheel proof before the merge, and after it the install from PyPI and the plugin proof (§16, §19).
 PyPI holds all fifteen names as this project's, every one at v0.3.1, the first whole version of the line, and at each
@@ -1063,6 +1091,16 @@ A version is released whole, by the release flow, and holds everything its line 
   door (§17); the plugin proof on the base package's clean seat and release check, keeping only its own checks and
   grade (§16). Proven as every release is: and an existing project folder adopted, `Aios.check()` run on it, and every
   file of it outside `aios.json` the same bytes before and after.
+- **0.7.1 — an AIOS reads its own folder.** `Aios`'s reading stops at a folder inside it that carries a devdir, save
+  one inside a tree it holds, so an AIOS's findings are its own and a viewer measures each AIOS once, while a name the
+  AIOS gives resolves anywhere under its folder (§8, an AIOS reads its own folder); every finding `check` returns
+  carries its `why`, and `aios check` prints it; `install.sh` removes the editable installs a renamed or dropped package
+  left behind (§18); the plugin proof refuses a plugin listing it could not read as unread (§16); the release flow
+  installs this machine's environments again after the merge. The documents a public reader is given name the host
+  AIOS's design gate and its law as the host AIOS's, never as files of this repository, and the chain compilers'
+  comments on a default description say what the code does. Proven as every release is, the walk by its own flow
+  (`.claude/rules/22-seq-aios-reads-its-own-folder.md`): every AIOS of the source home's bands measured before and
+  after, no name an AIOS gives lost and no skill read by no AIOS.
 
 ## §22 Held ideas
 

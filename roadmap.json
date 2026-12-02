@@ -191,8 +191,21 @@
       "status": "planned",
       "blurb": "DESIGN.md is what anyone reads instead of the code: every file of it named, with why it exists and what it connects to, through the ground-truth process.",
       "items": [
-        "Every code file named in DESIGN.md or a page of design/ it reaches, with why it exists and what it connects to (the coverage gate, check_design_covers_code.py, passing)",
+        "Every code file named in DESIGN.md or a page of design/ it reaches, with why it exists and what it connects to (the host AIOS's design coverage gate passing)",
         "The written files beside the design placed in it or absorbed, and its fenced state moved to the board"
+      ]
+    },
+    {
+      "id": "P14",
+      "title": "An AIOS reads its own folder",
+      "status": "done",
+      "blurb": "An AIOS's skills, kinds and chains are read from its own folder, down to an AIOS inside it, which is read on its own; every finding carries why it is wrong, so a viewer measures each AIOS once.",
+      "items": [
+        "Aios's reading stops at a folder inside it that carries a devdir, save one inside a tree it holds",
+        "Every finding Aios.check returns carries its why",
+        "install.sh removes an editable install of a name a renamed package used to carry",
+        "The release flow installs this machine's environments again after a merge",
+        "The public documents name the host AIOS's design gate and law as the host AIOS's"
       ]
     }
   ]

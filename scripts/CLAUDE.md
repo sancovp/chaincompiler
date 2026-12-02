@@ -12,6 +12,7 @@ What builds, checks and releases ChainCompiler, run from the repository root (`D
 | `uvline.py` | the one wording of a shipped skill's uv line and of the plugin's server launch (`server_launch`), read by the generators, the version gate and the plugin proof |
 | `build_server_tools.py` | writes `server/initialize.json` and `server/tools.json`, what the plugin's launcher answers with, from the real server's own answers to `initialize` and `tools/list`; `--check` refuses a stale one |
 | `set_version.py` | writes one release version into every version line and pin |
+| `superseded_installs.py` | names each editable install of a ChainCompiler checkout's `packages/<folder>` the checkout no longer builds; `install.sh` removes them |
 | `check_versions.py` | the gate on the one version line, the build files' declarations, the skills' uv lines and every copy |
 | `upload_release.py` | the upload of a release's fifteen packages to PyPI from a clone at its publish commit, in dependency order, within PyPI's quota of four new projects in any 86,400 s, resuming from PyPI's state; `--whole` reads whether PyPI holds the release, from each version's JSON, both forms of its simple index list it, and its cache life has passed since each upload |
 | `release_check.py` | a release's own checks on its tip, before its PR: the generated files, the frontmatter sweep, the greps for every replaced reading and for a machine path, the publish dry run into a local bare copy, the tee probe of the plugin's launcher; exit 1 naming each finding |

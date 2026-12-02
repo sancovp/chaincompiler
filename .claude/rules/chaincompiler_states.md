@@ -27,3 +27,4 @@ shipped).
 | P11 · Replication — `../../BACKLOG.md` | ● | ● | ● |
 | P12 · The SDK — `../../BACKLOG.md` | ● | ● | ● |
 | P13 · The design covers the code — `../../BACKLOG.md` | ● |   |   |
+| P14 · An AIOS reads its own folder — `../../BACKLOG.md` | ● | ● | ● |

@@ -8,6 +8,7 @@ result — passes. Each bad session plants ONE failure and fails exactly the che
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -251,7 +252,7 @@ def test_the_session_is_given_the_plugin_and_its_dependency():
 # ── the base skill package: found, and held to the version a session's seat needs ───────────────────────────────────
 def a_kit(folder: Path, version: str) -> Path:
     """A base skill package's plugin folder at `version`, its programs the installed copy's own."""
-    real = plugin_proof.kit_dir()
+    real = plugin_proof._find_kit_dir()           # the installed copy, found without filling the run's cache
     (folder / ".claude-plugin").mkdir(parents=True)
     (folder / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "paia-base-kit", "version": version}))
     shutil.copytree(real / "tools", folder / "tools")
@@ -263,6 +264,7 @@ def fresh_kit(monkeypatch):
     """Each test finds the base package afresh: nothing named, nothing imported."""
     monkeypatch.setattr(plugin_proof, "_KIT", {})
     monkeypatch.setattr(plugin_proof, "_GIVEN", [])
+    monkeypatch.setattr(plugin_proof, "_KIT_DIR", [])
     monkeypatch.delenv("PAIA_BASE_KIT", raising=False)
 
 
@@ -280,6 +282,49 @@ def test_a_folder_that_is_not_the_base_kit_is_refused(tmp_path, fresh_kit, monke
         plugin_proof.kit_dir()
 
 
+def a_claude(folder: Path, body: str) -> str:
+    """A `claude` command on PATH that runs `body` (a shell script's lines) for whatever it is asked."""
+    folder.mkdir(parents=True, exist_ok=True)
+    exe = folder / "claude"
+    exe.write_text("#!/bin/sh\n" + body + "\n")
+    exe.chmod(0o755)
+    return f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"
+
+
+def test_a_listing_that_could_not_be_read_is_never_called_an_absent_base_kit(tmp_path, fresh_kit, monkeypatch):
+    for body, said in (("echo 'plugin store locked' >&2; exit 3", "exited 3: plugin store locked"),
+                       ("echo 'not json'", "did not answer JSON")):
+        monkeypatch.setenv("PATH", a_claude(tmp_path / str(len(said)), body))
+        monkeypatch.setattr(plugin_proof, "_KIT_DIR", [])
+        with pytest.raises(plugin_proof.NoBaseKit) as refused:
+            plugin_proof.kit_dir()
+        assert "could not read" in str(refused.value) and said in str(refused.value)
+        assert "not installed" not in str(refused.value)
+
+
+def test_the_listing_is_read_once_a_run(tmp_path, fresh_kit, monkeypatch):
+    kit = a_kit(tmp_path / "kit", "0.2.1")
+    count = tmp_path / "calls"
+    listing = json.dumps([{"id": "paia-base-kit@m", "installPath": str(kit)}])
+    monkeypatch.setenv("PATH", a_claude(tmp_path / "bin", f"echo x >> '{count}'; echo '{listing}'"))
+    assert plugin_proof.kit_dir() == kit and plugin_proof.kit_dir() == kit
+    plugin_proof.kit_for_sessions()
+    assert count.read_text().count("x") == 1
+
+
+def test_a_listing_that_hangs_is_refused_as_unread(tmp_path, fresh_kit, monkeypatch):
+    monkeypatch.setattr(plugin_proof, "KIT_LISTING_SECONDS", 1)
+    monkeypatch.setenv("PATH", a_claude(tmp_path / "bin", "sleep 5"))
+    with pytest.raises(plugin_proof.NoBaseKit, match="did not answer in 1 s"):
+        plugin_proof.kit_dir()
+
+
+def test_a_listing_read_without_the_base_kit_says_it_is_not_installed(tmp_path, fresh_kit, monkeypatch):
+    monkeypatch.setenv("PATH", a_claude(tmp_path / "bin", "echo '[]'"))
+    with pytest.raises(plugin_proof.NoBaseKit, match="not installed on this login"):
+        plugin_proof.kit_dir()
+
+
 def test_a_session_refuses_a_base_kit_whose_seat_keeps_the_plugins_servers_out(tmp_path, fresh_kit, monkeypatch):
     # 0.2.0's seat runs with --strict-mcp-config, which keeps this plugin's own self-interpreter out of the session
     monkeypatch.setenv("PAIA_BASE_KIT", str(a_kit(tmp_path / "old", "0.2.0")))
@@ -290,6 +335,7 @@ def test_a_session_refuses_a_base_kit_whose_seat_keeps_the_plugins_servers_out(t
 def test_a_session_takes_a_base_kit_at_or_past_the_seat_that_keeps_them(tmp_path, fresh_kit, monkeypatch):
     for v in ("0.2.1", "0.3.0"):
         monkeypatch.setattr(plugin_proof, "_KIT", {})
+        monkeypatch.setattr(plugin_proof, "_KIT_DIR", [])
         monkeypatch.setenv("PAIA_BASE_KIT", str(a_kit(tmp_path / v, v)))
         assert plugin_proof.kit_for_sessions().cmd_run
 

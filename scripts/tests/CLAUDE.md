@@ -4,7 +4,7 @@
 tree itself passing; `test_plugin_proof.py` holds the plugin proof's grader to its negative controls — a baseline
 transcript passes, and one planted failure each fails exactly its check — to the seconds it records from the
 session's start, and to what it keeps of the base skill package: the package found where named and refused where it is
-not, a session's seat refused below 0.2.1, each of the plugin's own install checks failing alone, the structure check
+not, a listing that could not be read refused as unread and never as an absent package, a session's seat refused below 0.2.1, each of the plugin's own install checks failing alone, the structure check
 the package's own; `test_server_launch.py` runs the plugin's server launcher against a fake `uv` and checks its stored
 answers against the real server; `test_skill_examples.py` runs every Python block of the eight capability skills and of
 `bandit-chain-system` alone, piped into `python3 -` in an empty folder, as a skill's uv line says to;
@@ -15,5 +15,5 @@ each kind of finding of `../release_check.py` and sees it named, each part findi
 command itself exiting 1 naming a finding, 0 with none; `test_usage_hook.py` runs the plugin's usage hook as Claude
 Code runs it and reads the line it logs; `test_build_dev_skills.py` holds the dev skills' tree to its sources, a node edited by hand named;
 `test_skill_files_through_skilltree.py` reads every package's source and refuses a `SKILL.md` parsed or written by hand, and holds the base's `write_skill` to the bytes APE renders and the gates to what Claude Code's loader reads;
-`test_bigdog_build.py` builds bigdog's rule export twice in a copy of its
+`test_superseded_installs.py` holds `../superseded_installs.py` to naming an old name beside its rename and a package the checkout no longer has, and nothing installed from elsewhere; `test_bigdog_build.py` builds bigdog's rule export twice in a copy of its
 folder and sees the same bytes, with no time in them (`DESIGN.md` §16 · §17 · §18 · §19). Run them from the repository root: `python3 -m pytest scripts/tests`.
