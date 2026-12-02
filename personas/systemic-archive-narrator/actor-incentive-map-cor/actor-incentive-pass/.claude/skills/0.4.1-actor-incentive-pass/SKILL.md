@@ -1,6 +1,7 @@
 ---
 name: 0.4.1-actor-incentive-pass
 description: "[0.4.1] attend (actor-incentive-map)"
+kind: attention-chain
 ---
 
 This is an **attention chain** — an INNER template for how to think about something (a scaffold for a section or for your thinking). Not necessarily spoken.

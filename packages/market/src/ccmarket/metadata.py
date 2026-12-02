@@ -13,20 +13,30 @@ import re
 from pathlib import Path
 
 import yaml
+from skilltree import Skill
 
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 COORD = re.compile(r"^0(?:\.\d+)*-")          # a tree's coordinates start at its root, `0`
 MAX_NAME, MAX_DESCRIPTION = 64, 1024
 
 
-def _frontmatter(path: Path) -> dict | None:
-    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")      # a file saved with Windows line ends
-    m = re.match(r"^---\n(.*?)\n---[ \t]*(?:\n|$)", text, re.S)       # the closing line may end the file
+def loader_frontmatter(skill: Skill) -> dict | None:
+    """A skill's frontmatter as Claude Code's loader reads it: the block SkillTree's skill type finds — a file saved
+    with Windows line ends, and a closing line that ends the file, included — read as YAML; None when there is none or
+    it is no mapping. The type finds the fields; YAML judges what the loader judges."""
+    if not skill.has_frontmatter:
+        return None
+    text = skill.text()
+    block = text[:len(text) - len(skill.body)].splitlines(keepends=True)[1:-1]
     try:
-        fm = yaml.safe_load(m.group(1)) if m else None
+        fm = yaml.safe_load("".join(block))
     except yaml.YAMLError:
         return None
     return fm if isinstance(fm, dict) else None
+
+
+def _frontmatter(path: Path) -> dict | None:
+    return loader_frontmatter(Skill.read(path.parent, errors="replace"))
 
 
 def _tree_places(root: Path) -> dict[Path, tuple[str, str | None]]:

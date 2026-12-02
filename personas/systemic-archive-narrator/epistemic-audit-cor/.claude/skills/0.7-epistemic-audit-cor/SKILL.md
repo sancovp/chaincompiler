@@ -1,6 +1,7 @@
 ---
 name: 0.7-epistemic-audit-cor
 description: "[0.7] no supernatural causation, no omnipotent hidden controllers, no anthropomorphized system \u2014 coordination claims require evidence of coordination"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

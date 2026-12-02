@@ -1,6 +1,7 @@
 ---
 name: 0.4-edge-typing-cor
 description: "[0.4] an arrow is not generic association, proximity is not causality, a container is not ownership \u2014 every relation gets an explicit type and a real direction"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

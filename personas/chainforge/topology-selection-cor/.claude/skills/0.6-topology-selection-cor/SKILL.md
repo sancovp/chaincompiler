@@ -1,6 +1,7 @@
 ---
 name: 0.6-topology-selection-cor
 description: "[0.6] the diagram type follows the system logic, never taste \u2014 relations or chronology, cycles or not, hierarchy or network, magnitude or membership"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

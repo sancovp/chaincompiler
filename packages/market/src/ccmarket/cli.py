@@ -209,5 +209,27 @@ def registry_promote(path: Path, name, to, by) -> None:
     click.echo(f"✓ {e.name} → {e.trust}")
 
 
+main.add_command(registry_promote, name="promote")      # the maintainer's door, at the top as the design names it
+
+
+@main.command(name="validate-registry")
+@click.argument("path", type=click.Path(exists=True, dir_okay=False, path_type=Path), default="registry.json")
+@click.option("--base", "base_ref", default="origin/main", help="the git ref whose registry the contribution changes")
+def validate_registry_cmd(path: Path, base_ref: str) -> None:
+    """The contribution gate: a pull request may only add `unverified` entries that carry provenance — never change
+    another entry's trust, remove an entry, or rename or re-parent the registry. PATH is the pull request's registry,
+    read as data; the registry at BASE is what it changes (none there: an empty registry of the same name). Exits 1
+    naming each refusal. `contribute.yml` runs the same gate from the base branch's `registry.py` alone, so a pull
+    request cannot change its own gate."""
+    from .registry import gate
+    errs, added = gate(path, base_ref)
+    if errs:
+        click.echo("✗ contribution rejected:")
+        for e in errs:
+            click.echo(f"  - {e}")
+        sys.exit(1)
+    click.echo(f"✓ contribution OK — {added} new entry(ies) queued as `unverified` (awaiting maintainer promotion).")
+
+
 if __name__ == "__main__":
     main()

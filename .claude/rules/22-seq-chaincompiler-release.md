@@ -40,9 +40,9 @@ error, never dropped]
 | the plugin's server, as Claude Code meets it | `server/launch.py` whole (`Launcher.run` · `start` · `to_server` · `pump_out` · `pump_err` · `go` · `fail`, `server_command`, `release`, `negotiate`) · `server/initialize.json`, `server/tools.json` and `scripts/build_server_tools.py` whole · `scripts/tests/test_server_launch.py` whole · `packages/si/src/si/server.py` (what the real server registers: tools only) · `packages/si/pyproject.toml` (its `fastmcp` requirement, which decides the `tools/list` a user's install answers) · the real server's stdio transport, the installed `mcp` package's `server/stdio.py` (it reads and writes UTF-8 whatever the locale) · what Claude Code sends a stdio server and what the real server answers, MEASURED at this tip, never recalled: the tee probe of THE PROOF below logs the first client message (Claude Code's MCP client opens with `server/discover` in the 2026-07-28 envelope and falls back to `initialize` when that is refused or unanswered), the `initialize` params (`protocolVersion`, `capabilities`), and the real server's own answer to the launcher's `initialize`, read from the real server's output, which the probe's wrapper logs beside the launcher's two streams; the real server's own answers to `server/discover` and `prompts/list` are asked of `python3 -m si.server` directly over stdio, the way `scripts/build_server_tools.py` asks it, because the launcher forwards neither |
 | the generators and what they write | `scripts/update_site.py` (`parse_changelog`, `render_board`, `main`) → `site/data.json`, `assets/roadmap.svg`, `.claude/rules/chaincompiler_states.md` · `scripts/build_meta_ape_skills.py` (`APE_RUN`, `CC_RUN`, `CC_CAPABILITIES`, `with_run_line`) → the eight capability skills in `skills/` · `skills/bigdog/build.py` (`build_grade_legend`) → `skills/bigdog/GRADE-LADDER.md` · `packages/chainaios/src/chainaios/gba.py` (`_BCS_SKILL`, `default_rule_blocks`, `_portable`/`_resolved`, `_apply_tree`) → every GBA under `personas/` · `packages/chainaios/src/chainaios/hba.py` · `packages/chainaios/src/chainaios/cog.py` |
 | what git does not carry | `.gitignore` (its `dist/` line drops every `personas/.<name>.src/dist/` except the two un-ignored root packages; the derived `.index.db`) |
-| the public repository's gates | `.github/workflows/deploy.yml` · `scripts/check_changelog.py` · `.github/workflows/contribute.yml` · `scripts/validate_registry.py` |
+| the public repository's gates | `.github/workflows/deploy.yml` · `scripts/check_changelog.py` · `.github/workflows/contribute.yml` · the market package's contribution gate, `gate` in `packages/market/src/ccmarket/registry.py` — `ccmarket validate-registry` calls it, and `contribute.yml` runs the base branch's `registry.py` by its path, on the standard library alone, installing nothing |
 | the checks | `examples/_all/run_all.py` · `examples/_all/bandit_self.py` · `examples/_all/test_all.py` · `examples/nutrition/build.py` · `examples/nutrition/test_nutrition_aios.py` · `scripts/tests/` · `scripts/whereimport.py` · `.importlinter` |
-| the plugin proof | `scripts/plugin_proof.py` (`new`, `install`, `run`, `grade`, `remove`; `CAPABILITIES`, `KEEP_ENV`; the `<transcript>.env.json` sidecar `run` writes twice — before its pre-check, then `started_at` just before the session — and `grade` reads) · `scripts/plugin-proof-task.md` · `scripts/tests/test_plugin_proof.py` · the clean seat it keeps: CompiloApe's `DESIGN.md` §1 THE CLEAN SEAT |
+| the plugin proof | `scripts/plugin_proof.py` (`kit_dir`, `kit`, `kit_for_sessions`, `own_install_checks`, `python_imports_none`, `cmd_run`, `grade`, `cmd_structure`; `CAPABILITIES`; the `<transcript>.env.json` sidecar the seat's `run` writes, `started_at` among it, into which `cmd_run` merges its pre-check and the seat's usage log, and which `grade` reads) · `scripts/plugin-proof-task.md` · `scripts/tests/test_plugin_proof.py` · the seat and the structure check it runs: the base skill package's `plugin/tools/clean_seat.py` and `plugin_check.py` and its `DESIGN.md` §9, in the installed copy `claude plugin list --json` names (0.2.1 or newer for a session) |
 | the release check and the upload driver | `scripts/release_check.py` whole (`extract` · `tree_diff` · `part_generated` · `part_frontmatter` · `history_line` · `part_sentences` · `part_publish` · `WRAPPER` · `read_tee_log` · `part_tee`) · `scripts/tests/test_release_check.py` whole · `scripts/upload_release.py` whole (`fetch` · `max_age` · `uploaded_at` · `held` · `indexed` · `whole` · `run`) · `scripts/tests/test_upload_release.py` whole · and what each part stands in for, read beside it: the public repository's `.github/workflows/deploy.yml` (its staleness gate fails a generated file that differs AND one that is untracked) · `scalable-publishing/bin/publish_unit.sh` and `scalable-publishing/bin/generate_unit_readme.py` (a unit whose entry names no template, as ChainCompiler's names none, publishes its folder's own README as it stands; one whose entry names its template has its README written whole from that template and its design) · `server/launch.py`'s `handle`, `pump_out`, `go` and `to_server` (the launcher swallows the client's `notifications/initialized` and sends its own only once the real server answered its `initialize`) · the README's section order (its history is `## Changelog` up to the next `## ` heading; `## Status` and `## License` come after it and are current text) |
 | the publish pipeline (in the source home's repository, outside this folder) | `scalable-publishing/publish-manifest.json` — the `chaincompiler` unit (its `release_per_publish`), the fifteen `chaincompiler-pkg-*` units and the `sancrev-marketplace` unit (its `watch_paths`) · `scalable-publishing/bin/absorb.py` whole (`run` · `_run` · `ledger_commit` · `unit_version` · `tag_runs` · `tag_held` · `make_tag`: the publish, the release guard and the tag), its job file `scalable-publishing/.cave/automations/absorber.json` and its state folder's `last_run.json` and `runs.jsonl` (scalable-publishing `DESIGN.md` §1 · §2) · `scalable-publishing/bin/select_units_for_paths.py` · `scalable-publishing/bin/publish_unit.sh` · `scalable-publishing/bin/publish_package.sh` (it builds a copy of one package folder in a fresh environment and refuses a version PyPI holds) · `scalable-publishing/bin/generate_unit_readme.py` · `scalable-publishing/bin/generate_marketplace.py` · `scalable-publishing/templates/readme/` (the README template library) · its edit flow, the skill `scalable-publishing/skills/edit-scalable-publishing` |
 | PyPI's state of the fifteen | `https://pypi.org/pypi/<name>/<version>/json` for whether PyPI holds a version (200 once it does, 404 before) and when its files were uploaded (`urls[].upload_time_iso_8601`) · `https://pypi.org/simple/<name>/`, which pip and uv read, in both its forms — the HTML page and the JSON form pip and uv ask for first (`Accept: application/vnd.pypi.simple.v1+json`) — for whether an install can find the version's files · `https://pypi.org/pypi/<name>/json` for which versions it holds and each held release's `requires_dist` — each served through a cache that can still answer as before an upload: the simple index for up to its `cache-control` max-age (600 s), its two forms cached apart, and a version's JSON 404 for up to 72 s after v0.3.3's uploads, so one reader can see a new version the next does not (scalable-publishing `DESIGN.md` §4) |
@@ -179,7 +179,7 @@ error, never dropped]
   `scripts/CLAUDE.md`, `scripts/tests/CLAUDE.md` and the stack's RCHK box, whose arrows name everything it runs:
   `update_site.py` · `build_meta_ape_skills.py` · the GBA re-apply through `chainaios` · `build_dev_skills.py` ·
   `build_server_tools.py` ·
-  `plugin_proof.py`'s seat · `server/launch.py` · `publish_unit.sh`.
+  the base package's clean seat, found through `plugin_proof.py` · `server/launch.py` · `publish_unit.sh`.
 - `server/launch.py` changes which messages it answers itself or how it tells the real server the client is
   initialized (`go`, `to_server`), so the tee probe's wrapper and `read_tee_log`'s checks move with it.
 - What PyPI answers on which page changes (a version's JSON, the project's JSON, the simple index), in which form, or
@@ -315,6 +315,10 @@ error, never dropped]
      prints nothing — both halves of the public `deploy.yml`'s staleness gate.
   7. Every symlink resolves (`find . -type l ! -exec test -e {} \; -print` prints nothing).
   8. `git show --stat HEAD` lists exactly the intended files.
+  9. The base package's release check on that clone, the files the public repository receives: `python3
+     scripts/plugin_proof.py structure <the clone> --ledger <source home>/base/chaincompiler/workspace/releases/plugin-versions.json`
+     prints `PASSED` and exits 0 — the versions equal, no payload changed at a version the ledger records, no
+     `CLAUDE.md` at the root, no machine path, `claude plugin validate --strict` passing.
 - unit selection: `git diff --name-only <merge-base>..<tip> | python3 scalable-publishing/bin/select_units_for_paths.py
   --manifest scalable-publishing/publish-manifest.json` names `chaincompiler` and every other unit the change is meant
   to republish, and no other — a `chaincompiler-pkg-*` unit never. Then the absorber's own dry run, from a detached
@@ -383,8 +387,11 @@ error, never dropped]
      but PyPI; the report shows every one of the fifteen downloaded from PyPI; `pip check` is clean; the source-tree
      proof's checks run from a clean clone at the publish commit against it, each with no failure, every module
      resolving into the venv.
-  3. THE PLUGIN PROOF: `scripts/plugin_proof.py new <root>` (a scratch root outside the world dir), `install <seat>
-     --version <release>` passing every check, `run <seat> --prompt-file scripts/plugin-proof-task.md --out <t>.jsonl
+  3. THE PLUGIN PROOF, on the base package's clean seat (0.2.1 or newer installed, else `--base-kit` naming one):
+     `scripts/plugin_proof.py new <root>` (a scratch root outside the world dir and outside Claude Code's own temporary
+     folder), `check <seat>` passing — the seat's positive control: its folder's instructions loaded, a plugin's own
+     tool server reached, no other server started — `install <seat>
+     --version <release>` passing every check, the seat's and the plugin's own, `run <seat> --prompt-file scripts/plugin-proof-task.md --out <t>.jsonl
      --allowed-tools Skill Read 'Bash(uv:*)' 'Bash(uvx:*)' mcp__plugin_chaincompiler_self-interpreter__si_reachable`
      exiting 0, `grade` passing every check, then `remove`; every proof names the seat `<seat>`. The seat's uv cache
      starts empty, so this is the cold start: the transcript's init event proves only that the launcher answered, the
@@ -393,7 +400,10 @@ error, never dropped]
      `started_at` `run` writes into the transcript's `.env.json` sidecar just before the session (before: the sidecar's
      keys without it; after: with it), since the init event carries no timestamp. A transcript whose sidecar has none —
      one `run` wrote before v0.3.3 — is graded from its first timestamped event, which is later than the session's
-     start, and the grade names which start it used.
+     start, and the grade names which start it used. Then the base package's release check on the clone stage 1 kept,
+     at the publish commit, recording the release's digest: `python3 scripts/plugin_proof.py structure <the clone>
+     --ledger <the copy in use>/base/chaincompiler/workspace/releases/plugin-versions.json --record` prints `PASSED … —
+     recorded`, and the ledger is saved as work on the default branch by its own path.
   4. the public repository: `gh run list -R <owner>/<name>` shows `deploy-site` succeeded on the publish commit,
      `git ls-remote --tags https://github.com/<owner>/<name> refs/tags/v<release>` names that publish commit, and a
      clean clone of it passes the clean-install proof.
@@ -449,7 +459,10 @@ after an upload, since a cache can hold a 404), not yet listed by both forms of 
 index's cache life (exit 3, read again) · `scripts/build_server_tools.py --check` — launcher answers (`initialize.json`, `tools.json`) that
 are not the real server's under the environment's `fastmcp` · `scripts/tests/test_server_launch.py` — a launcher that waits where it must
 answer, answers what the real server would not, loses, reorders or re-encodes a message, or leaves a request
-unanswered · `scripts/plugin_proof.py grade` — a plugin install that does not work · `scripts/release_check.py` — a
+unanswered · `scripts/plugin_proof.py grade` — a plugin install that does not work · `scripts/plugin_proof.py
+structure` — the base package's release check of the published bytes: unequal versions, a payload changed at a recorded
+version, a root `CLAUDE.md`, a machine path, a failing `claude plugin validate --strict` · `scripts/plugin_proof.py
+check` — a seat that loads no folder's instructions, keeps a plugin's own tool server out, or starts another server · `scripts/release_check.py` — a
 stale or missing generated file, a frontmatter that does not parse, a replaced reading still read (one wrapped across
 two lines, or sitting in the README's `## Status`, included), a machine path, a publish dry run that fails or whose
 generated files differ or go untracked, a tee probe whose launcher waits (a held `server/discover` included), answers

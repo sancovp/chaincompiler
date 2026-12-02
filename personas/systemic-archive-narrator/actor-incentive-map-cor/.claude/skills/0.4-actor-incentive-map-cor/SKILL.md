@@ -1,6 +1,7 @@
 ---
 name: 0.4-actor-incentive-map-cor
 description: "[0.4] model people through incentives, constraints, and institutional response \u2014 never through hidden intent"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

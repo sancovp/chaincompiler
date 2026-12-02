@@ -21,7 +21,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from skilltree import SkillTree, TreeNode, materialize, validate
+from skilltree import Skill, SkillTree, TreeNode, materialize, validate
 
 from .gba import GBA, make_gba
 from chaincompiler import skill_markdown, slugify   # the CC base
@@ -138,8 +138,8 @@ def make_cog(domain: str, root: str | Path, *, atoms: list[str],
     #    then the seat subdirs are added after and survive.
     src = root.parent / f".{root.name}.cogsrc"
     src.mkdir(parents=True, exist_ok=True)
-    (src / "SKILL.md").write_text(
-        skill_markdown(f"{domain}-cog", f"the {domain} COG — walk the C→G→O flow", _cog_flow(domain)))
+    Skill.parse(skill_markdown(f"{domain}-cog", f"the {domain} COG — walk the C→G→O flow",
+                               _cog_flow(domain))).write(src)
     tree = SkillTree(TreeNode(slugify(f"{domain}-cog"), "sc",
                               description=f"the {domain} COG default workflow", skill_src=str(src)))
     materialize(tree, root, coords=True)

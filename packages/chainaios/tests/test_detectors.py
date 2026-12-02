@@ -95,3 +95,36 @@ def test_an_agent_lists_itself_and_its_chains_in_its_own_marketplace_and_keeps_a
     after = load_registry(reg)
     assert next(e for e in after["entries"] if e["name"] == "triage")["trust"] == "verified"
     assert len(after["entries"]) > len(data["entries"]) and validate_registry(after) == []
+
+
+def test_a_placeholder_file_in_claude_skills_is_no_skill_folder(tmp_path: Path):
+    """An AIOS whose `.claude/skills/` holds only a `.gitkeep` is checked at its own folder, so the skillchain it
+    holds is found."""
+    root = tmp_path / "plain"
+    (root / ".claude" / "skills").mkdir(parents=True)
+    (root / ".claude" / "skills" / ".gitkeep").write_text("")
+    sc = root / "skills" / "flow"
+    sc.mkdir(parents=True)
+    (sc / "SKILL.md").write_text("---\nname: flow\ndescription: flow\n---\nx\n")
+    (sc / "chain.json").write_text('{"steps": [{"skill": "a"}]}')
+    det = Aios()
+    row = det.detect(root)
+    assert "no-skillchain" not in {p.kind for p in det.check(row, root)}
+
+
+def test_the_detectors_read_a_skill_through_skilltrees_type(tmp_path: Path):
+    """What a row shows comes from the skill as SkillTree reads it: a quoted description with a colon, the kind its
+    frontmatter states, and the chain its body carries."""
+    from chainaios.detectors import AttentionChain
+    ac = tmp_path / "attend"
+    ac.mkdir()
+    (ac / "SKILL.md").write_text('---\nname: attend\ndescription: "attend: closely"\nkind: attention-chain\n---\n'
+                                 "```rune\n[A] ⇒ |B|\n```\n")
+    det = AttentionChain()
+    row = det.detect(ac)
+    assert row["what_for"] == "attend: closely" and det.check(row, ac) == []
+    (ac / "SKILL.md").write_text("---\nname: attend\ndescription: >-\n  folded over\n  two lines\n"
+                                 "kind: attention-chain\n---\nno chain here\n")
+    row = det.detect(ac)
+    assert row["what_for"] == "folded over two lines"
+    assert [p.kind for p in det.check(row, ac)] == ["no-chain"]

@@ -1,6 +1,7 @@
 ---
 name: 0.8-legibility-render-cor
 description: "[0.8] topology before styling, color as category never decoration, and a viewer must be able to infer the intended reading order \u2014 density over budget splits into overview plus subsystems"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

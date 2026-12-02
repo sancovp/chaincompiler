@@ -7,7 +7,7 @@ maintainer's promotion; a registry can list child registries, so marketplaces fe
 """
 from __future__ import annotations
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"
 
 from .exchange import Exchange, Member, load_exchange
 from .exchange import build as build_exchange

@@ -1,6 +1,7 @@
 ---
 name: 0.5-causal-graph-cor
 description: "[0.5] an edge in the story requires a mechanism, a temporal order, and a survived rival explanation"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

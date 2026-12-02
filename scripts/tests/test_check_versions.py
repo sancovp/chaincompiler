@@ -96,8 +96,8 @@ def test_an_extra_sibling_not_pinned_exactly_is_refused(tree):
 
 
 def test_an_outside_dependency_without_its_lower_bound_is_refused(tree):
-    sub(tree / "packages/market/pyproject.toml", '"agent-skilltree>=1.0.0"', '"agent-skilltree"')
-    refused(tree, "packages/market/pyproject.toml", "lower bound >=1.0.0")
+    sub(tree / "packages/market/pyproject.toml", '"agent-skilltree>=1.1.0"', '"agent-skilltree"')
+    refused(tree, "packages/market/pyproject.toml", "lower bound >=1.1.0")
 
 
 def test_a_build_file_without_its_readme_is_refused(tree):
@@ -231,3 +231,20 @@ def test_set_version_moves_only_the_plugins_own_marketplace_entry(tree):
     sv.set_version("9.9.9", tree)
     after = {p["name"]: p.get("version") for p in json.loads(market.read_text(encoding="utf-8"))["plugins"]}
     assert after == {"chaincompiler": "9.9.9", other["name"]: "1.2.3"}
+
+
+def test_set_version_leaves_a_dependencys_range_alone(tree):
+    # plugin.json names the base skill package by a range of its own versions, never the release's number
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("set_version", REPO / "scripts" / "set_version.py")
+    sv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sv)
+    sv.set_version("9.9.9", tree)
+    pj = json.loads((tree / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    assert pj["version"] == "9.9.9"
+    assert pj["dependencies"] == [{"name": "paia-base-kit", "version": ">=0.2.0"}]
+
+
+def test_a_dependency_range_that_differs_from_the_design_is_refused(tree):
+    sub(tree / ".claude-plugin/plugin.json", '"version": ">=0.2.0"', f'"version": "{release(tree)}"')
+    refused(tree, ".claude-plugin/plugin.json", "paia-base-kit")

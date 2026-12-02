@@ -2,10 +2,12 @@
 """
 skillchain — compose Claude Code skills into a validated, packaged chain.
 
-A skillchain is an ordered list of steps. Two step kinds:
+A skillchain is an ordered list of steps. Three step kinds:
   • skill  — invoke a named skill (validated to exist on disk)
   • cor    — an Attention-Chain / Chain-of-Reasoning bridge between skills
              (an explicit reasoning step that routes one skill's output into the next)
+  • choice — a choice point: a node whose children are the proven options for the step; the run recalls them,
+             reads their grades, runs the best fit and grades the one it ran, or writes the gap when none fits
 
 The compiler:
   1. indexes every skill on disk (~/.claude/skills + ~/.claude/plugins),
@@ -29,6 +31,8 @@ Spec formats — see README.md. JSON is canonical; `.chain` is a light text DSL:
 """
 import argparse, json, os, re, sys, pathlib
 
+from skilltree import Skill
+
 HOME = pathlib.Path.home()
 SKILL_ROOTS = [HOME / ".claude" / "skills", HOME / ".claude" / "plugins"]
 
@@ -42,16 +46,12 @@ def _read(path):
 
 
 def _frontmatter(path):
-    txt = _read(path)
-    name = None
-    desc = None
-    m = re.search(r"^\s*name:\s*(.+?)\s*$", txt, re.MULTILINE)
-    if m:
-        name = m.group(1).strip().strip("\"'")
-    m = re.search(r"^\s*description:\s*(.+?)\s*$", txt, re.MULTILINE)
-    if m:
-        desc = m.group(1).strip().strip("\"'")
-    return name, desc
+    """A skill's name and description, read through SkillTree's skill type."""
+    try:
+        skill = Skill.read(pathlib.Path(path).parent, errors="replace")
+    except OSError:
+        return None, None
+    return skill.name, skill.description
 
 
 def index_skills(roots=SKILL_ROOTS):
@@ -132,6 +132,12 @@ def validate(spec, idx):
                 missing.append(step["skill"])
         elif "cor" in step:
             rows.append((i, "cor", (step["cor"][:48] + "…") if len(step["cor"]) > 48 else step["cor"], "ok", ""))
+        elif "choice" in step:
+            if step.get("options"):
+                rows.append((i, "choice", step["choice"], "ok", ""))
+            else:
+                rows.append((i, "choice", step["choice"], "NO-OPTIONS", ""))
+                missing.append(f"choice {step['choice']} (no options)")
         else:
             rows.append((i, "?", str(step), "BAD-STEP", ""))
             missing.append(f"step {i} (unknown kind)")
@@ -174,6 +180,22 @@ def compile_package(spec, idx, out_dir):
                 + (f"\n\n→ Capture its result as `{cap}`." if cap else "")
                 + "\n"
             )
+        elif "choice" in step:
+            node, coord = step["choice"], step.get("coord")
+            where = f"the node `{node}`" + (f" (coordinate `{coord}`)" if coord else "")
+            body.append(f"## Step {sidx} — choose among the proven options under `{node}`")
+            body.append(
+                f"This step is a choice point. Recall the options under {where}: "
+                f"`chaincompiler aios choose <this AIOS> {node}` lists them best-graded first"
+                + (f", and `chaincompiler gba search <this AIOS> \"<words>\" --scope {coord}` searches only them"
+                   if coord else "")
+                + ". Read each option's grade, run the best fit, then write the run's graded note against the option "
+                f"you ran: `chaincompiler aios grade <this AIOS> {node} <option> <🏆|✅|⚠️|❌> \"<note>\"`. "
+                f"When no option fits, write the gap for the dev space — `chaincompiler aios gap <this AIOS> {node} "
+                f"\"<what>\"` — and build nothing inside this run.\n\n"
+                "Its options when this chain was compiled: "
+                + ", ".join(f"`{o}`" for o in step.get("options", [])) + ".\n"
+            )
         elif "cor" in step:
             body.append(f"## Step {sidx} — reasoning bridge (CoR / AttentionChain)")
             body.append(
@@ -184,11 +206,8 @@ def compile_package(spec, idx, out_dir):
     body.append("## Done")
     body.append("Return the final step's output as the result of this chain.\n")
 
-    skill_md = f"---\nname: {name}\ndescription: {desc}\n---\n\n" + "\n".join(body)
-
     pkg = pathlib.Path(out_dir) / name
-    pkg.mkdir(parents=True, exist_ok=True)
-    (pkg / "SKILL.md").write_text(skill_md, encoding="utf-8")
+    Skill.new(name, desc, "\n".join(body)).write(pkg)      # written through SkillTree's skill type
     (pkg / "chain.json").write_text(json.dumps(spec, indent=2), encoding="utf-8")
     return pkg, deps
 

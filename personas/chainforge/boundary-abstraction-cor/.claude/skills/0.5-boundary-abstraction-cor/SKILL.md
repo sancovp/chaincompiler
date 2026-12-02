@@ -1,6 +1,7 @@
 ---
 name: 0.5-boundary-abstraction-cor
 description: "[0.5] a boundary defines inside, outside, interface, and crossing conditions \u2014 and abstraction layers stay stable across every chain"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

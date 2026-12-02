@@ -1,6 +1,7 @@
 ---
 name: 0.1.3-curtis-register
 description: "[0.1.3] attend (adam-curtis-narration-style)"
+kind: attention-chain
 ---
 
 This is an **attention chain** — an INNER template for how to think about something (a scaffold for a section or for your thinking). Not necessarily spoken.

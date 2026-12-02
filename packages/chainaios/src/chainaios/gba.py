@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from skilltree import SkillTree, TreeNode, materialize, validate, build_index, search as _tree_search
+from skilltree import Skill, SkillTree, TreeNode, materialize, validate, build_index, search as _tree_search
 
 from .bandit import roll_up_algebra, domain_bandit
 from .record import record_aios
@@ -269,9 +269,7 @@ def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
         (gba.kb / "README.md").write_text(
             f"# {gba.domain} KB\n\nReward record. One note per topic, each headed with a grade "
             f"(🏆 ✅ ⚠️ ❌). See ../CLAUDE.md for the loop.\n")
-    dst = gba.skills_root / "bandit-chain-system"
-    dst.mkdir(parents=True, exist_ok=True)
-    (dst / "SKILL.md").write_bytes(_BCS_SKILL.read_bytes())       # byte for byte, never re-encoded
+    Skill.parse(_BCS_SKILL.read_bytes().decode("utf-8")).write(gba.skills_root / "bandit-chain-system")  # its bytes
 
     # 4. THE LORDS — every `_lord` branch gets its own CLAUDE.md, so the tree is a
     #    FOREST OF LORDS you descend INTO (rule 01) and not one lord holding N described
@@ -514,9 +512,8 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
 
     # the default workflow, as a flow-skill IN the tree (agent = persona + skills + skillCHAIN + skilltree)
     loop_src = src / "loop"
-    loop_src.mkdir(exist_ok=True)
-    (loop_src / "SKILL.md").write_text(skill_markdown(
-        f"{domain}-loop", f"the {domain} default workflow (BanditChain) — walk it", _loop_flow(domain)))
+    Skill.parse(skill_markdown(f"{domain}-loop", f"the {domain} default workflow (BanditChain) — walk it",
+                               _loop_flow(domain))).write(loop_src)
     tree_dict["children"].append({
         "name": slugify(f"{domain}-loop"), "kind": "sc",
         "description": f"the {domain} default workflow — walk it", "skill_src": str(loop_src)})
@@ -627,9 +624,8 @@ def spawn_sibling(gba: GBA, name: str, atoms: list[str] | dict, *, blurb: str = 
     try:
         made = make_gba(name, sibling, atoms=atoms, blurb=blurb, persona=persona, role_block=role_block,
                         rule_blocks=rule_blocks)
-        route_src.mkdir(parents=True, exist_ok=True)
         described = f"route to the sibling agent {slug} — an agent of its own beside this one"
-        (route_src / "SKILL.md").write_text(skill_markdown(route, described, "\n".join([
+        Skill.parse(skill_markdown(route, described, "\n".join([
             f"# Route to the sibling agent `{slug}`", "",
             f"`{slug}` is an agent of its own, minted by this one. Its folder is `../{slug}/`, beside this agent's "
             f"folder, with its own role, loop, chains, index and `kb/`. None of it is a chain of this agent.", "",
@@ -639,7 +635,7 @@ def spawn_sibling(gba: GBA, name: str, atoms: list[str] | dict, *, blurb: str = 
             f"- What it makes it places in its own tree and records in its own `kb/`. This agent's tree holds only "
             f"this route.",
             f"- A task handed across this route is finished when the project's done-check passes "
-            f"(`chaincompiler done check <project>`), whichever agent did the last of it."])))
+            f"(`chaincompiler done check <project>`), whichever agent did the last of it."]))).write(route_src)
         tree_dict["children"].append({"name": route, "kind": "skill", "description": described,
                                       "skill_src": str(route_src)})
         _, n, lords = _apply_tree(gba, tree_dict)
@@ -691,11 +687,27 @@ def search(gba: GBA, query: str, *, scope_coord: str | None = None, limit: int =
     return hits
 
 
+def rebuild_gba(root: str | Path) -> tuple[int, int, int]:
+    """Write a GBA again from its own manifest, its sources beside it — the one path every tree change takes
+    (`_apply_tree`), here with the tree it already holds, so a generator's change or a new release reaches what it wrote.
+    Returns (violations, indexed_skills, lords)."""
+    g = load_gba(root)
+    return _apply_tree(g, _resolved(json.loads(g.manifest.read_text()), g.root))
+
+
 def load_gba(root: str | Path) -> GBA:
     """Re-open an existing GBA from disk (cold) by reading its manifest."""
     root = Path(root).resolve()
     man = json.loads((root / "gba.json").read_text())
     return GBA(domain=man.get("domain", man.get("name", root.name)), root=root, closed=True)
+
+
+def loads(skill: Skill) -> bool:
+    """Whether Claude Code's loader reads a skill: the frontmatter SkillTree's skill type finds, read as YAML, is a
+    mapping whose `name` and `description` are text (the market package's `loader_frontmatter`)."""
+    from ccmarket.metadata import loader_frontmatter
+    fm = loader_frontmatter(skill)
+    return isinstance(fm, dict) and isinstance(fm.get("name"), str) and isinstance(fm.get("description"), str)
 
 
 def _shape(node: dict) -> tuple:
@@ -716,14 +728,12 @@ def check_gba(root: str | Path) -> dict:
     """Re-check a GBA's closure on disk, after the fact — the gate `closed` names: every body its manifest names is
     present beside it; its materialized tree (`skilltree.json`) has the manifest's shape and validates with zero
     violations; every `SKILL.md` in the folder is a node of that tree or the `bandit-chain-system` copy, so a skill
-    written by hand into it is UNLISTED; and every `SKILL.md` has frontmatter that parses to a `name` and a
-    `description`. A folder below it holding its own `gba.json` is another agent — it and its `.<name>.src/` beside it
+    written by hand into it is UNLISTED; and every `SKILL.md`, read through SkillTree's skill type, has a frontmatter YAML reads as a
+    mapping with a `name` and a `description`. A folder below it holding its own `gba.json` is another agent — it and its `.<name>.src/` beside it
     are checked on their own. Every node's `SKILL.md` is also compared, byte for byte, with what its source
     materializes to — the manifest's tree written again into a scratch folder — so a body edited by hand inside
     the tree is EDITED. `make_gba` reports `closed` once, at creation; this reads it again."""
-    import re
     import tempfile
-    import yaml
     root = Path(root).resolve()
     manifest = json.loads((root / "gba.json").read_text())
     missing = _missing_sources(_resolved(manifest, root))
@@ -750,12 +760,7 @@ def check_gba(root: str | Path) -> dict:
         rel = p.relative_to(root).as_posix()
         if p.parent.resolve() not in expected and not any(n in p.resolve().parents for n in nested):
             unlisted.append(rel)
-        m = re.match(r"^---\n(.*?)\n---\n", p.read_text(), re.S)
-        try:
-            fm = yaml.safe_load(m.group(1)) if m else None
-        except yaml.YAMLError:
-            fm = None
-        if not (isinstance(fm, dict) and isinstance(fm.get("name"), str) and isinstance(fm.get("description"), str)):
+        if not loads(Skill.read(p.parent, errors="replace")):
             unparsed.append(rel)
     return {"root": str(root), "skills": len(skills), "missing_sources": missing, "violations": violations,
             "tree_matches_manifest": tree_matches, "unlisted_skills": unlisted, "unparsed_frontmatter": unparsed,

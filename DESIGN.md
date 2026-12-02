@@ -71,7 +71,7 @@ with its task in `BACKLOG.md`.
 document always states the current design and nothing else. What changed, what it replaced and why go in
 the README's `## Changelog` — the project's one history, gated by `scripts/check_changelog.py`.
 
-**Where work state lives.** `roadmap.json` holds the phases (P0–P10; rendered to the roadmap SVG, the site and
+**Where work state lives.** `roadmap.json` holds the phases (P0–P13; rendered to the roadmap SVG, the site and
 the board `.claude/rules/chaincompiler_states.md`, and mirrored in prose by `ROADMAP.md`) and `BACKLOG.md` holds
 the tasks under them. Both move in the same change as the work
 (`.claude/rules/00-keeping-roadmap-and-backlog-current.md`); the board is never edited by hand. A question only the
@@ -256,6 +256,16 @@ root gives its nodes.
 
 > **END OF STATE FENCE**
 
+A sequence may hold a **choice step**, `[choice:<node>]`: it names a node of the agent's tree whose children are the
+proven options for that step, so it resolves to that node's folder rather than to one skill, and the roll-up writes it
+as the instruction to recall the options under that node's coordinate, read their grades and run the best fit (§8, THE
+GENERAL AIOS). The node is found by one rule, `sccc.choice_node`, the one an AIOS reads its options by too: a node of
+any tree in the skills folder, its children the options with their coordinates; else a folder of that name — a
+materialized node's coordinate prefix ignored — whose skill folders are the options, each named without its
+coordinate. A skill step resolves to its package, and to a tree's node only where no package holds it.
+`packages/sccc/tests/test_choice_step.py` proves the step's grammar, its resolution to a folder and to a tree's node with
+its coordinate, its roll-up as the instruction to choose, and its refusal of a node that holds no option.
+
 Minting a chain through these doors, never by hand, follows `.claude/rules/22-seq-mint-attention-chain.md`.
 
 ## §6 Personas — personacc and personapack
@@ -329,6 +339,18 @@ session without the persona found. A persona carries the grade the evidence in t
   never fails a make — `make_gba` reports whether its row was recorded — and `carry` takes the rows of another record
   file into the user's, which is how what a seated agent makes reaches it (§20).
 - **`chainaios.slot`** is the agent slot: the binding, the launcher and the call (§20).
+- **`chainaios.aios`** is the general AIOS, the one object every maker calls: what every agent shape of §8 is a case of
+  (§8, THE GENERAL AIOS). With it chainaios is the SDK of this layer — every operation an instance offers is a function
+  of it, and the repository's scripts that do SDK work call it instead of holding the work themselves (§17). Its file
+  is `packages/chainaios/src/chainaios/aios.py`: `Aios.make`, `adopt`, `load`, `check`, the two places, and the
+  choice points read through `sccc.choice_node` (§5); its tests, `packages/chainaios/tests/test_aios.py`, adopt a
+  folder someone else made and prove every law of THE GENERAL AIOS (§8) on it, the choice point in a nested tree
+  among them.
+- **`chainaios.tree`** (`packages/chainaios/src/chainaios/tree.py`) is the door any instance builds a tree from
+  source folders through — `build_tree` roots the folders under one node and materializes the tree with
+  coordinates, refusing a source with no skill or no description — which `scripts/build_dev_skills.py` calls (§17);
+  `packages/chainaios/tests/test_tree_door.py` proves it and the GBA rebuild from its own manifest that the scripts
+  call.
 
 ## §8 The agent shapes — GBA, COG, HBA and the lattice
 
@@ -409,6 +431,36 @@ beside it, is checked on its own.
   `scripts/check_versions.py` refuses a copy that differs (§16). `test_make_gba_is_a_persistent_aios` finds it in a GBA
   and compares its bytes with the package data's, whichever way `chainaios` was installed.
 
+**THE GENERAL AIOS** (`chainaios.aios`). An AIOS is one kind everywhere: a folder that carries a devdir is an AIOS, a
+program its harness runs by reading it (§10). `Aios` is that kind as an object, and every agent shape here is a case
+of it.
+- **Two places, two chains.** An AIOS has a workspace, where its main skillchain runs and what it makes is saved, and a
+  dev space, where its development skillchain runs and its own program changes: a worktree of its repository, made by
+  whoever develops it, never the folder in use. The bandit's two arms are those two places: exploit is a run of the main
+  skillchain in the workspace, and explore is a change made in the dev space, which reaches the workspace only as a
+  version. A GBA is the case where the two places are one folder, so its explore arm, `construct_into`, writes into the
+  agent's own tree.
+- **Choices inside the one main skillchain.** The main skillchain is one chain, and a step of it may be a choice point:
+  a node of the AIOS's tree whose children are the proven options for that step, named in the chain as
+  `[choice:<node>]` — found by the rule the chain compiler resolves the step by (§5), so `Aios.options`, `grade` and
+  `check` see the choice point the chain was compiled with. At that step the agent recalls the options under that node's coordinate (the scoped search),
+  reads each option's grade from `kb/`, and runs the best fit; when none fits, the gap is written down for the dev
+  space and nothing is built inside the run. Every run writes its graded note against the option it ran, so the grades
+  a choice point reads are its own options'. A GBA's loop is the case of a chain with one choice point at its top.
+- **Make or adopt.** `Aios.make(folder, …)` makes a new one — its `CLAUDE.md`, its `.claude/{rules,skills,agents}`, its
+  manifest `aios.json` — and `make_gba` makes the case that owns its folder. `Aios.adopt(folder)` takes a folder that
+  already exists as it stands: it reads the folder's skills through SkillTree's skill type and its kinds through the
+  detectors (§10), writes only its own manifest, `aios.json`, which names the folder's starting skillchain, its
+  development skillchain, its choice points and its two places, and records the folder (§7); it writes, moves or
+  removes nothing else, ever, and a later call on an adopted AIOS keeps to the same — a rebuild writes only what the
+  manifest says it wrote. `Aios.adopt(folder, write=False)` reads the folder the same way and writes nothing, not even
+  the manifest, returning the AIOS as adopt would record it — the form a viewer measures a folder through. `Aios.load(folder)` opens either, `Aios.check()` runs the detectors' checks on it and the
+  manifest's own (every chain and choice point it names exists), and the agent slot seats any AIOS with a manifest
+  (§20). The record lists every AIOS whose folder carries `aios.json` or `gba.json`.
+- **The general makes nothing particular.** The patterns a particular system requires of its AIOSes — a design, a
+  board, a map — are that system's detectors, plugged into SkillTree beside ChainCompiler's (§10); `Aios.check()`
+  runs whatever is installed and names none of it.
+
 **Stage 2 — the COG** (`chainaios.cog`). `make_cog` writes a Challenger · Generator · Observer flow: a
 flow skill in the COG's tree, a role and a rule, and three seats `C/`, `G/`, `O/` — each a GBA — around a
 shared `workspace/`. The Challenger mints the frames the Generator needs and places them in its tree, the
@@ -460,7 +512,7 @@ beside `list`, `accept` and `reject`.
 
 ## §10 Organization — SkillTree and the tree law
 
-SkillTree is its own package and project (`agent-skilltree` ≥ 1.0.0 on PyPI, import `skilltree`).
+SkillTree is its own package and project (`agent-skilltree` ≥ 1.1.0 on PyPI, import `skilltree`).
 ChainCompiler uses it to materialize trees, validate them, address every node with a coordinate (`0` →
 `0.1` → `0.1.1`) and search them (scoped by coordinate). SkillTree is a program
 beneath ChainCompiler: it holds what its papers describe, lists nothing and names nothing built on it
@@ -475,7 +527,11 @@ attention chain by the kind its frontmatter states, a syntax by a folder of exam
 `chainaios.detectors`, registered under SkillTree's entry-point group, so installing ChainCompiler is what teaches a
 SkillTree on the same machine. That detector is how ChainCompiler is linked into code for AIOSes and trees: one
 SkillTree serves every layer, each layer adds its own detector, and SkillTome adds its own beside ChainCompiler's
-(§15). A tree is portable: each breadcrumb names its child relative to the node's own
+(§15). A skill is SkillTree's type (`skilltree.Skill`, `../skilltree/DESIGN.md` §2): every package here that reads or
+writes a `SKILL.md` — the detectors, `check_gba`, the market package's metadata gate, the plugin proof's grade, the
+chain compilers' step resolution — does it through that type, and none parses the file itself. `scripts/tests/test_skill_files_through_skilltree.py`
+holds the fifteen to it: no package's source finds a frontmatter or writes a `SKILL.md` itself, and what the doors
+write and the gates judge is what it was before the type carried it. A tree is portable: each breadcrumb names its child relative to the node's own
 folder, and the manifest names its sources relative to itself; `skilltree relink --localize` writes
 absolute paths after an install.
 
@@ -567,18 +623,14 @@ an execution surface: run only programs you trust.
 
 ## §15 Exchange, marketplace and federation
 
-> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
-
 An exchange holds several skill trees under one master (the market package's exchange format). The marketplace is a
 git repository: `registry.json` lists entries that point at trees, each `unverified` or `verified`. A
-contribution is a pull request that adds an entry; `contribute.yml` runs the base branch's
-`scripts/validate_registry.py` against the PR's data, read-only and without secrets, and admits a valid
-entry as `unverified`. Only a maintainer promotes one (`scripts/promote.py`). A registry entry can itself
+contribution is a pull request that adds an entry; `contribute.yml` runs the base branch's copy of the market package's
+gate against the PR's data, read-only and without secrets — `registry.py` run by its path, on the standard library
+alone, so no install and no outage of a package index can fail it — which admits a valid entry as `unverified`. Only a maintainer promotes one (`ccmarket promote`). A registry entry can itself
 be a child registry, so marketplaces federate into a tree (the market package's `walk_federation`); the plan is
 `FEDERATION.md`. A hosted endpoint, discovery across users and a reputation tier are no part of ChainCompiler:
 they are the network's that encloses its marketplace.
-
-> **END OF STATE FENCE**
 
 **What ChainCompiler's marketplace lists.** Each layer keeps the marketplace of its own kinds. ChainCompiler's lists
 what an instance of it makes and holds — an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax —
@@ -590,15 +642,18 @@ trust levels and its gate, the walk from a registry to its children — is Chain
 and so are the exchange (several trees in one repository under one master) and the reports queue (the record of a
 skill that was needed and missing, or should have been used, which whoever improves a tree reads and closes). That package is
 `chaincompiler-market` (`packages/market`, import `ccmarket`, command `ccmarket`): its five modules — `exchange`,
-`reports`, `registry`, `federation`, `marketplace` — came from SkillTree's history with their tests, and
-`scripts/promote.py` imports the registry from it. Beside the reports queue it holds the rest of what keeping a tree
+`reports`, `registry`, `federation`, `marketplace` — came from SkillTree's history with their tests. Beside the reports queue it holds the rest of what keeping a tree
 takes: `usage` reads the log the plugin's usage hook writes (§16) — how often each skill was used, in how many
 sessions, when last, and which skills of a folder were never used (`ccmarket usage`); `dashboard` writes one static
 page of a folder's skills — the tree in its order with each skill's uses, the usage table, the skills never used
 and the open reports, each with the command that marks or closes it (`ccmarket dashboard`); `metadata` is the gate
 on what a skill must hold — frontmatter that parses, a name Claude Code accepts that equals its folder's, a
 description of 1024 characters at most, and a stated `domain` or `subdomain` that is its tree's own
-(`ccmarket check-metadata`, exit 1 on a finding). Publishing writes the one registry document and never a second
+(`ccmarket check-metadata`, exit 1 on a finding). The registry's contribution gate and its promotion are the package's
+too — the gate is `gate` in `registry.py`, which `ccmarket validate-registry` calls and `contribute.yml` runs from that
+one file, and `ccmarket promote` — so no script of the repository holds the registry's logic;
+`packages/market/tests/test_contribution_gate.py` proves the gate through the command and through `registry.py` run
+alone on the standard library, and the promotion. Publishing writes the one registry document and never a second
 local list; a child registry's parent is checked by name; `ccmarket exchange validate` exits 1 on an error. Every
 agent `make_gba` makes keeps a `registry.json` of its own beside its `gba.json`, listing itself and each chain it
 holds, an entry keeping its trust level across rebuilds. SkillTree, a
@@ -640,6 +695,17 @@ last-hit stamp — so two builds of the same inputs are the same bytes, as a com
 date; `rulecatcher import-scope` reads an undated decision as the oldest (§3).
 
 > **END OF STATE FENCE**
+
+`plugin.json` names the base skill package by a version range, `{"name": "paia-base-kit", "version": ">=0.2.0"}`:
+Claude Code installs a dependency named with a range only from the tags `<plugin name>--v<version>` the dependency's
+repository carries, the highest one the range admits, and refuses the install when none does; scalable-publishing's
+absorber tags each publish of a plugin unit so (`../../scalable-publishing/DESIGN.md` §2, THE PLUGIN TAG). Claude Code
+lists those tags with `git ls-remote` against the dependency's source: a `github` source is read over SSH unless the
+installer's environment sets `CLAUDE_CODE_PLUGIN_PREFER_HTTPS`, so a person with no SSH key to GitHub could not install
+it, while a `url` source is read at the address it names. So `marketplace.json` lists the base package as a `url`
+source, `https://github.com/sancovp/paia-base-kit.git`. The range is the base package's own, never the release's
+number: `scripts/set_version.py` moves only the plugin's own version, and `scripts/check_versions.py` refuses a
+`plugin.json` whose dependency is named otherwise than this paragraph states.
 
 The plugin carries no `CLAUDE.md` at its root — a plugin install does not load one. An agent the plugin delivers
 (an AIOS — an agent in its own folder) ships as an **install skill**: the agent's `CLAUDE.md` is one of the skill's
@@ -693,7 +759,19 @@ prerequisite, and nothing is installed into the user's own Python:
   distribution the code it runs imports — the lazy reaches it knows are in its `LAZY` table.
 
 **The proof of the plugin**, `scripts/plugin_proof.py`, given the task `scripts/plugin-proof-task.md`, runs on every
-release once its packages are on PyPI (§18). It keeps THE CLEAN SEAT's discipline (CompiloApe's `DESIGN.md` §1): a marked seat in scratch space outside
+release once its packages are on PyPI (§18). Its seat is the base skill package's clean seat, `clean_seat.py`, and its
+structure check that package's `plugin_check.py` (`../paia-base-kit/DESIGN.md` §9), found in the installed copy of the
+base package — the `installPath` `claude plugin list --json` gives, or a folder `--base-kit` or `PAIA_BASE_KIT` names —
+and imported from there; a session's seat takes the base package at 0.2.1 or newer, the first whose seat keeps the tool
+servers of the plugin a session is given, and `plugin_proof.py` refuses an older one, naming it. `plugin_proof.py`
+keeps only what is this plugin's own — its install checks beyond the general ones (the release's version, every shipped
+skill nested ones included, the launcher's files, the pinned server), the check that the session's `python3` imports
+none of the fifteen, the seat's own uv cache and usage log, and the grade. The structure check runs on the files the
+public repository receives — the publish dry run's clone before the merge, the clone at the publish commit after it —
+since this plugin's root is the whole source folder, which also holds what never publishes; its ledger of each
+release's payload digest is `workspace/releases/plugin-versions.json`, where the publisher leaves things out, so
+recording a digest never changes the payload it records, and the release's digest is recorded there from the clone at
+the publish commit. It keeps the seat's discipline: a marked seat in scratch space outside
 any folder holding a `CLAUDE.md` or a `.claude/rules/`, an environment holding only `HOME`, `USER`, `LOGNAME`, `PATH`,
 `LANG`, `TERM` and `TMPDIR` — the seat's own `UV_CACHE_DIR`, empty, added — the user's settings out, every grade read
 from a transcript and the files, never from the session's account.
@@ -717,7 +795,11 @@ from a transcript and the files, never from the session's account.
   so do one whose server was still connecting at the start and then answered and one that also read the plugin's own
   README; one whose server failed to connect or timed out connecting, whose server never came up behind the launcher,
   whose tool call returned an error, whose skill ran its Python without its uv line, whose skill dir was written by hand
-  (a tool, a shell write or a write from Python) or is not the capability's output fails exactly that check. The
+  (a tool, a shell write or a write from Python) or is not the capability's output fails exactly that check. Beside
+  the grade it holds what `plugin_proof.py` keeps of the base package: the base package found where it is named, a
+  folder that is not it refused, a session's seat refusing one older than 0.2.1 and taking one at or past it; each of
+  the plugin's own install checks failing alone on its planted fault; and the structure check passing a plugin folder,
+  recording its digest, and refusing a planted finding and a payload changed at a recorded version. The
   launcher's own tests, `scripts/tests/test_server_launch.py`, run it against a fake `uv`: it answers before a slow
   server is up and then passes a call through; refuses `server/discover` at once; answers the version the real server
   would; relays text unchanged under a Windows code page and a C locale; delivers held input larger than a pipe to a
@@ -747,8 +829,8 @@ tree in `cc-skills/`: `cc-skills/src/` keeps the four dev-only skills by hand �
 `archetype-compiler`, `metaformal-self-test` (test by observing real runs) and `skilltree` (a copy of SkillTree's own
 skill) — and `scripts/build_dev_skills.py` materializes `cc-skills/tree/` from them and from four shipped skills
 (`bandit-chain-system`, `glyphsteer`, `glyphsteer-dense`, `report-missed-skill`), eight skills under one root, and
-writes the entry; its `--check` builds the tree again in scratch space and names every file that is not what its
-sources make, which the release check runs and `scripts/tests/test_build_dev_skills.py` proves on a planted edit.
+writes the entry, through chainaios's door for a tree built from source folders, the one any instance uses; its
+`--check` builds the tree again in scratch space and names every file that is not what its sources make, which the release check runs and `scripts/tests/test_build_dev_skills.py` proves on a planted edit.
 `assets/` holds the roadmap image, the plugin's icon and its source, and the README's figures.
 
 ## §18 Home, versions and publishing
@@ -914,8 +996,8 @@ seating its persona in the host; the agent checks what it made with `chaincompil
 Its worked example is AEGIS, an agent made this way that mints further agents, whose personas personapack carries (§6).
 CompiloApe is this layer's maker agent and holds its build tool, the building half of the self-interpreter (§14).
 **The agent slot** is ChainCompiler's own, general for any agent `make_gba` makes, and CompiloApe is its default
-filling. `chaincompiler agent seat <folder>` (`chainaios.slot`) is the install: it refuses a folder that is no made
-agent, writes the launcher and the settings beside the agent, and records the binding — which agent an instance uses,
+filling. `chaincompiler agent seat <folder>` (`chainaios.slot`) is the install: it refuses a folder that is no AIOS
+with a manifest — made, or adopted (§8, THE GENERAL AIOS) — writes the launcher and the settings beside the agent, and records the binding — which agent an instance uses,
 and where — in `chaincompiler-agents.json`, in the project's folder or the user's configuration folder.
 `chaincompiler agent call "<task>"` finds the binding from the project it is called in, hands the bound agent the
 task through its launcher with the caller's environment left out, and returns what it made; when the project carries
@@ -972,6 +1054,15 @@ A version is released whole, by the release flow, and holds everything its line 
   (§8). What is held, and what reopens it, is §22.
 - **0.6.1 — the plugin proof hands its session the dependency.** The session is given the plugin's installed copy and
   the base skill package's, so the plugin loads as an install loads it (§16).
+- **0.7.0 — chainaios the SDK.** On SkillTree 1.1.0 and the base skill package 0.2.0, every package requiring them:
+  the general AIOS, `chainaios.aios` — make, adopt, load and check; a workspace and a dev space, exploit run in the
+  one and explore in the other; choice points inside one main skillchain, each with its options' grades; the record
+  and the agent slot taking any AIOS with a manifest (§7 · §8 · §20); the chain compilers' sequence grammar and
+  roll-up taking a choice step (§5); every reader and writer of a `SKILL.md` through SkillTree's skill type (§10); the
+  registry's gate and promotion moved into the market package (§15); the dev skills' tree built through chainaios's
+  door (§17); the plugin proof on the base package's clean seat and release check, keeping only its own checks and
+  grade (§16). Proven as every release is: and an existing project folder adopted, `Aios.check()` run on it, and every
+  file of it outside `aios.json` the same bytes before and after.
 
 ## §22 Held ideas
 

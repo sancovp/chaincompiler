@@ -1,6 +1,7 @@
 ---
 name: 0.3-archive-intake-cor
 description: "[0.3] no fragment enters the model unweighed \u2014 provenance, corroboration, contradiction, weight"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

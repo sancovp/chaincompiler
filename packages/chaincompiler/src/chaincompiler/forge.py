@@ -12,7 +12,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from prompt_engineering import write_skill, grammar_lines, learn
+from prompt_engineering import grammar_lines, learn
+
+from .skillpack import write_skill
 from prompt_engineering.grammar import gate as _gate
 from rulecatcher.db import clear_scope, connect, fetch_artifacts, list_rules
 

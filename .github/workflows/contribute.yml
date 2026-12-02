@@ -3,8 +3,9 @@ name: contribute
 # Validates a marketplace contribution (a PR that edits registry.json).
 # SECURITY: this is `pull_request` (NOT pull_request_target) — fork PRs get a
 # read-only token and no secrets. Contributions are DATA (pointers), never code
-# we execute. The gate is run from the BASE branch (a PR cannot swap out its own
-# gate), against the PR's registry.json only.
+# we execute. The gate is the market package's `ccmarket validate-registry`,
+# installed from a checkout of the BASE branch (a PR cannot swap out its own
+# gate), run against the PR's registry.json only.
 on:
   pull_request:
     paths:
@@ -30,6 +31,7 @@ jobs:
           BASE: origin/${{ github.base_ref }}
         run: |
           git fetch -q origin "${{ github.base_ref }}"
-          # use the TRUSTED (base) copy of the gate — never the PR's version
-          git show "${BASE}:scripts/validate_registry.py" > /tmp/gate.py
-          python3 /tmp/gate.py --base "${BASE}"
+          # run the TRUSTED (base) copy of the gate — never the PR's — from its one file, on the standard library alone,
+          # so no install and no outage of a package index can fail it
+          git worktree add -q --detach "${RUNNER_TEMP}/base" "${BASE}"
+          python3 "${RUNNER_TEMP}/base/packages/market/src/ccmarket/registry.py" validate-registry registry.json --base "${BASE}"

@@ -115,3 +115,20 @@ from where it sits and registering with its parent ✓; the self-interpreter as 
 record of every agent made ✓; the agent slot general for any made agent ✓; every maker opening the base skill package
 first ✓. In v0.6.0: the plugin installs the base skill package as
 its dependency ✓.
+
+## P12 — The SDK &nbsp;`✓ done`
+
+chainaios as the SDK every maker calls (`DESIGN.md` §7 · §8 · §21, v0.7.0): the general AIOS, `chainaios.aios`, made
+or adopted — adopting a folder writes only its own manifest and nothing else — with a workspace where its main
+skillchain runs and a dev space where its program changes, exploit in the one and explore in the other; choice points
+inside the one main skillchain, each reading its options' grades; the record and the agent slot taking any AIOS with a
+manifest; every `SKILL.md` read and written through SkillTree's skill type; the registry's gate and promotion in the
+market package; the plugin proof on the base skill package's clean seat and release check. In v0.7.0: every part ✓, on SkillTree 1.1.0 and the base skill package 0.2.0, the dev skills' tree built
+through chainaios's door ✓, and an existing project adopted and checked with every file it holds unchanged ✓.
+
+## P13 — The design covers the code &nbsp;`planned`
+
+`DESIGN.md` is what anyone reads instead of the code (rule 26): every file of the code named in it or a page of
+`design/` it reaches, with why it exists and what it connects to, and every written file beside it placed in it or
+absorbed — the ground-truth process run on ChainCompiler.
+

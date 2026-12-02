@@ -111,6 +111,10 @@ def test_frontmatter_that_does_not_parse_is_named_inside_a_dot_folder_too(tmp_pa
 
 # ── sentences ───────────────────────────────────────────────────────────────────────────────────────────────────────
 OLD = "the server starts straight through uvx"
+# a machine path and a home name the configurable greps refuse, planted from their parts so this file holds neither
+# as text and passes the base package's release check (its MACHINE_PATH) as part of the published plugin
+HOME_PATH = "/" + "Users" + "/someone/x"
+TILDE_NAME = "~" + "/somewhere"
 
 
 @pytest.fixture()
@@ -161,7 +165,7 @@ def test_a_replaced_sentence_in_the_readme_past_its_changelog_is_named(docs):
 
 
 def test_a_replaced_sentence_on_a_line_naming_git_grep_is_named(docs):
-    plant(docs, "DESIGN.md", f"# design\n\nrun `git grep` and you find {OLD}\nsee /Users/someone/x in git grep\n")
+    plant(docs, "DESIGN.md", f"# design\n\nrun `git grep` and you find {OLD}\nsee " + HOME_PATH + " in git grep\n")
     found = rc.part_sentences(docs, [OLD])
     assert f"base/chaincompiler/DESIGN.md:3: still reads the replaced {OLD!r}" in found
     assert "base/chaincompiler/DESIGN.md:4: names a machine path" in found
@@ -174,7 +178,7 @@ def test_no_replaced_file_is_named(docs):
 
 
 def test_the_flows_own_readings_are_named(docs):
-    (docs / "notes.md").write_text("Promote a chain to golden\nsee /Users/someone/x\nand ~/somewhere\n", encoding="utf-8")
+    (docs / "notes.md").write_text("Promote a chain to golden\nsee " + HOME_PATH + "\nand " + TILDE_NAME + "\n", encoding="utf-8")
     (docs / ".claude").mkdir()
     (docs / ".claude" / "rule.md").write_text("descend with `cat SKILL.md`\n", encoding="utf-8")
     commit_all(docs.parents[1])

@@ -43,7 +43,7 @@ sys.path.insert(0, str(HERE))
 from update_site import parse_changelog  # noqa: E402
 from uvline import server_launch  # noqa: E402
 
-LOWER = {"agent-prompt-engineering": "0.2.1", "agent-skilltree": "1.0.0"}
+LOWER = {"agent-prompt-engineering": "0.2.1", "agent-skilltree": "1.1.0"}
 LICENSE = "MIT"         # the repository's LICENSE, as every package's metadata states it
 SETUPTOOLS = 77         # the first setuptools that reads `license = "MIT"` (an SPDX expression)
 
@@ -166,10 +166,19 @@ def check_packages(root: Path, version: str, r: Report) -> dict[str, dict]:
     return pkgs
 
 
+# the plugins this one depends on, each by the range of its own versions DESIGN.md §16 states — never the release's number
+DEPENDENCIES = {"paia-base-kit": ">=0.2.0"}
+
+
 def check_plugin(root: Path, version: str, r: Report) -> None:
     pj = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     if pj.get("version") != version:
         r.refuse(".claude-plugin/plugin.json", f"version {pj.get('version')!r} is not the release {version}")
+    named = {d.get("name"): d.get("version") for d in pj.get("dependencies", []) if isinstance(d, dict)}
+    for name, wanted in DEPENDENCIES.items():
+        if named.get(name) != wanted:
+            r.refuse(".claude-plugin/plugin.json", f"the dependency {name} is named {named.get(name)!r}, not the range "
+                     f"{wanted!r} DESIGN.md §16 states")
     mk = json.loads((root / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
     for p in mk.get("plugins", []):
         if p.get("name") == pj.get("name") and p.get("version") != version:
@@ -314,10 +323,9 @@ def check_skills(root: Path, version: str, pkgs: dict[str, dict], r: Report) -> 
 
 
 def skill_name(p: Path) -> str | None:
-    """A SKILL.md's frontmatter `name`, read without a YAML parser (a name is one plain scalar)."""
-    m = re.match(r"^---\n(.*?)\n---\n", p.read_text(encoding="utf-8"), re.S)
-    n = re.search(r"(?m)^name:\s*(.+?)\s*$", m.group(1)) if m else None
-    return n.group(1).strip("'\"") if n else None
+    """A SKILL.md's frontmatter `name`, read through SkillTree's skill type."""
+    from skilltree import Skill
+    return Skill.read(p.parent, errors="replace").name
 
 
 def check_copies(root: Path, r: Report) -> None:

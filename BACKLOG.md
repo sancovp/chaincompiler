@@ -8,6 +8,27 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 ---
 
+## P13 — The design covers the code (`DESIGN.md` READ ORDER, rule 26)
+
+- [ ] every code file named in `DESIGN.md` or a page of `design/` it reaches, with why it exists and what it connects to: `check_design_covers_code.py` names 158 of 233 unnamed at v0.7.0 (the seven files 0.7.0 added are named)
+- [ ] the written files beside the design (`ROADMAP.md`, `FEDERATION.md`, `REBUILD-SPEC.md`, `DIETC-AIOS-REBUILD.md`, the README above its changelog) placed as pages of the design, a program's source, or absorbed and deleted; its fenced state moved to the board — the ground-truth process
+
+## P12 — The SDK (v0.7.0, `DESIGN.md` §21)
+
+- [x] `chainaios.aios`: `Aios.make`, `Aios.adopt` (writing only `aios.json`; with `write=False`, nothing), `Aios.load`, `Aios.check`; `make_gba` the case that owns its folder (§8, THE GENERAL AIOS)
+- [x] a workspace and a dev space in `aios.json`: exploit run in the workspace, explore written only in the dev space; a GBA the case of one folder
+- [x] the choice step `[choice:<node>]` in SCCC's sequence grammar and roll-up, its options' grades read from `kb/` and written per option (§5 · §8)
+- [x] the record and `agent seat` taking any AIOS with a manifest (§7 · §20)
+- [x] every reader and writer of a `SKILL.md` through `skilltree.Skill`; every build file on `agent-skilltree>=1.1.0` (§10 · §18)
+- [x] `ccmarket validate-registry` and `ccmarket promote`; `contribute.yml` and the scripts calling them (§15)
+- [x] the dev skills' tree built through chainaios's door (§17)
+- [x] `plugin_proof.py` on the base skill package's `clean_seat.py` and `plugin_check.py` (paia-base-kit 0.2.1 for a session's seat), keeping only its own checks and grade, its structure check on the published bytes against `workspace/releases/plugin-versions.json` (§16)
+- [x] the proof: an existing project folder adopted and checked, every file outside `aios.json` the same bytes before and after
+- [x] the detectors' `_target` takes only a folder as a skill's holder: a `.gitkeep` in `.claude/skills/` was read as a skill folder, so a GBA with an empty skills folder was found holding a skill it lacked (found at the baseline, fixed with its test)
+- [x] `slot.find_binding` never reads the home folder's `.claude/` as a project's binding: a host folder under the home found the user's own `.claude/` first and seated the agent there (found at the baseline, three seat tests failing; fixed with its test)
+- [x] the plugin names `paia-base-kit` by a version range, `{"name": "paia-base-kit", "version": ">=0.2.0"}`, installed from the tag `paia-base-kit--v0.2.0` scalable-publishing's absorber makes, and the marketplace lists the base package as a `url` source at its HTTPS address, since Claude Code reads a `github` source's tags over SSH (§16 · §18)
+- [x] (v0.7.0) 0.7.0 released whole by `22-seq-chaincompiler-release`: its version line, its release check, the wheel proof, the publish, the fifteen on PyPI, the install from PyPI, the plugin proof on the base package's seat, and CompiloApe's forge flow (§18 · §21)
+
 ## P11 — Replication, and the design's layer law  `✓`
 
 - [x] (v0.4.0) Make the stamped instance carry ChainCompiler itself — the library, the build tool, the agent's binding, its launcher and its call — find its tree from where its folder sits, fail with an error when it cannot, and register with its parent (`DESIGN.md` §0 · §14).

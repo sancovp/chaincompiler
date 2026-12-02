@@ -8,6 +8,7 @@ resolution, and rollup compilation. Syntax + resolution only — never content.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
 from pathlib import Path
 import re
 
@@ -17,7 +18,7 @@ from chaincompiler import slugify, learn   # made FROM CC (CC re-exports APE's s
 from chaincompiler import gate as cp_gate   # the persistent grammar gate, re-exported by CC
 from rulecatcher.db import connect
 
-_STEP_RE = re.compile(r"\[(ac|cor|skill):([^\]]+)\]")
+_STEP_RE = re.compile(r"\[(ac|cor|skill|choice):([^\]]+)\]")
 _HELD_RE = re.compile(r"\|([^|]+)\|")
 
 
@@ -31,8 +32,8 @@ class SCLanguage:
 
 @dataclass
 class StepRef:
-    kind: str        # ac | cor | skill
-    ref: str         # the referenced package name
+    kind: str        # ac | cor | skill | choice
+    ref: str         # the referenced package name, or for a choice the node whose children are its options
     slug: str        # resolved package slug
 
 
@@ -76,18 +77,81 @@ class _Packages:
 
 
 def _index(skills_dir: str | None):
+    """The skills a step resolves to: the packages of the skills folder and the agent's own roots; then each node of a
+    tree in the skills folder, under its name without its coordinate, for a name no package holds — the package wins
+    wherever there is one, and a step whose skill lives only in a tree still resolves."""
     roots = list(sc.SKILL_ROOTS)
     if skills_dir:
         roots.insert(0, _Packages(Path(skills_dir)))
-    return sc.index_skills(roots=roots)
+    idx = sc.index_skills(roots=roots)
+    if skills_dir and Path(skills_dir).exists():
+        for name, rec in sc.index_skills(roots=[Path(skills_dir)]).items():
+            idx.setdefault(_bare(name), rec)
+    return idx
+
+
+_COORD = re.compile(r"^\d+(\.\d+)*-")
+
+
+def _bare(name: str) -> str:
+    """A materialized folder's name without the coordinate SkillTree prefixes it with (`0.1-approach` → `approach`)."""
+    return _COORD.sub("", name, count=1)
+
+
+def choice_node(node: str, root: str | Path | None, *, exclude: tuple = ()) -> dict | None:
+    """The one rule by which a choice point is found — the compiler's and an AIOS's alike: a node named `node` of any
+    tree under `root` (a `skilltree.json`), its children the options, each with its coordinate; else a folder of that
+    name — a materialized node's coordinate prefix ignored — whose skill folders are the options, read from the folder
+    itself or, for a materialized node, its `.claude/skills/`, each named without its coordinate. Folders under one of
+    `exclude` are never read. None when no such node holds an option."""
+    if not root or not Path(root).exists():
+        return None
+    root = Path(root)
+    skip = [Path(x).resolve() for x in exclude]
+    kept = lambda p: not any(s == p.resolve() or s in p.resolve().parents for s in skip)
+    for manifest in sorted(m for m in root.rglob("skilltree.json") if kept(m)):
+        try:
+            tree = json.loads(manifest.read_text(encoding="utf-8")).get("skilltree")
+        except (ValueError, OSError):
+            continue
+        stack = [tree] if isinstance(tree, dict) else []
+        while stack:
+            n = stack.pop()
+            if n.get("name") == node and n.get("children"):
+                return {"node": node, "coord": n.get("coord"), "folder": str(manifest.parent),
+                        "options": [{"name": c["name"], "coord": c.get("coord")} for c in n["children"]]}
+            stack.extend(n.get("children", []))
+    for folder in sorted(p for p in root.rglob("*") if p.is_dir() and kept(p)):
+        if _bare(folder.name) != node:
+            continue
+        holders = [folder, folder / ".claude" / "skills"]
+        options = [{"name": _bare(s.name), "coord": None} for h in holders if h.is_dir()
+                   for s in sorted(h.iterdir()) if s.is_dir() and (s / "SKILL.md").is_file()]
+        if options:
+            return {"node": node, "coord": None, "folder": str(folder), "options": options}
+    return None
+
+
+def _choice_node(node: str, skills_dir: str | None) -> dict | None:
+    hit = choice_node(node, skills_dir)
+    return None if hit is None else {**hit, "options": [o["name"] for o in hit["options"]]}
 
 
 def resolve_steps(sequence: str, *, skills_dir: str | None = None) -> tuple[list, list[str]]:
-    """Resolve each step to a package. Returns (rows, missing)."""
+    """Resolve each step to a package — a choice step to the node whose children are its options. Returns (rows,
+    missing)."""
     steps, _ = parse_sequence(sequence)
     idx = _index(skills_dir)
     rows, missing = [], []
     for i, step in enumerate(steps, 1):
+        if step.kind == "choice":
+            node = _choice_node(step.ref, skills_dir)
+            if node:
+                rows.append((i, "choice", step.ref, "ok", node["folder"]))
+            else:
+                rows.append((i, "choice", step.ref, "MISSING", ""))
+                missing.append(f"choice:{step.ref}")
+            continue
         rec = sc.resolve(step.slug, idx) or sc.resolve(step.ref, idx)
         if rec:
             rows.append((i, step.kind, step.ref, "ok", str(rec["path"])))
@@ -101,10 +165,19 @@ def package(name: str, sequence: str, *, out_dir: str, skills_dir: str | None = 
             description: str | None = None) -> Path:
     """Compile an SC sequence into a rollup `<name>/SKILL.md`.
 
-    Resolves AC/CoR/skill steps to their packages (validated present) and rolls
-    them up in order via the skillchain compiler.
+    Resolves AC/CoR/skill steps to their packages (validated present), and a choice step to the node whose children
+    are its options, and rolls them up in order via the skillchain compiler: a choice step is written as the
+    instruction to recall the options under that node's coordinate, read their grades and run the best fit.
     """
     steps, held = parse_sequence(sequence)
+    choices = {}
+    for s in steps:
+        if s.kind == "choice":
+            node = _choice_node(s.ref, skills_dir)
+            if node is None:
+                raise ValueError(f"cannot compile SC '{name}': the choice step's node {s.ref!r} is no node holding "
+                                 f"options in {skills_dir}")
+            choices[s.ref] = node
     spec = {
         "name": slugify(name),
         # NOTE: no ": " prefix in the default — write_skill (APE) does not YAML-escape
@@ -114,7 +187,8 @@ def package(name: str, sequence: str, *, out_dir: str, skills_dir: str | None = 
             f"Skillchain — {' → '.join(f'{s.kind}:{s.ref}' for s in steps)}"
             + (f" → {held}" if held else "")
         ),
-        "steps": [{"skill": s.slug} for s in steps],
+        "steps": [{"choice": s.ref, "coord": choices[s.ref]["coord"], "options": choices[s.ref]["options"]}
+                  if s.kind == "choice" else {"skill": s.slug} for s in steps],
     }
     idx = _index(skills_dir)
     ok, _rows, missing = sc.validate(spec, idx)

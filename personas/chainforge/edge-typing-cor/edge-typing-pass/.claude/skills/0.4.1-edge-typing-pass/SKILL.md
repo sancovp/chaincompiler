@@ -1,6 +1,7 @@
 ---
 name: 0.4.1-edge-typing-pass
 description: "[0.4.1] attend (edge-typing)"
+kind: attention-chain
 ---
 
 This is an **attention chain** — an INNER template for how to think about something (a scaffold for a section or for your thinking). Not necessarily spoken.

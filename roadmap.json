@@ -168,6 +168,32 @@
         "Every maker opens the base skill package's understanding first, then ChainCompiler's own context, then makes ✓",
         "The plugin installs the base skill package as a dependency ✓"
       ]
+    },
+    {
+      "id": "P12",
+      "title": "The SDK",
+      "status": "done",
+      "blurb": "chainaios is the SDK every maker calls: the general AIOS — made or adopted, a workspace and a dev space, choices inside one main skillchain — on SkillTree's skill type and the base package's clean seat.",
+      "items": [
+        "The general AIOS, chainaios.aios: make, adopt, load and check, adopt writing only its own manifest",
+        "A workspace where the main skillchain runs and a dev space where the program changes: exploit in the one, explore in the other",
+        "Choice points inside the one main skillchain: a [choice:<node>] step, its options' grades read and written",
+        "The record and the agent slot take any AIOS with a manifest",
+        "Every reader and writer of a SKILL.md through SkillTree's skill type (agent-skilltree 1.1.0)",
+        "The registry's gate and promotion in the market package",
+        "The dev skills' tree built through chainaios's door",
+        "The plugin proof on the base skill package's clean seat and release check (paia-base-kit 0.2.1 for a session's seat)"
+      ]
+    },
+    {
+      "id": "P13",
+      "title": "The design covers the code",
+      "status": "planned",
+      "blurb": "DESIGN.md is what anyone reads instead of the code: every file of it named, with why it exists and what it connects to, through the ground-truth process.",
+      "items": [
+        "Every code file named in DESIGN.md or a page of design/ it reaches, with why it exists and what it connects to (the coverage gate, check_design_covers_code.py, passing)",
+        "The written files beside the design placed in it or absorbed, and its fenced state moved to the board"
+      ]
     }
   ]
 }

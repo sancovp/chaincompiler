@@ -1,6 +1,7 @@
 ---
 name: 0.1-chainforge
 description: "[0.1] a diagram is a formalized relationship structure, never decoration \u2014 never begin by drawing; determine what exists, how it relates, what changes, what causes what, where the boundaries are, and what loops, and only then ask what it should look like; every visual primitive must possess an interpretable function"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

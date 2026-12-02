@@ -168,9 +168,58 @@
         "Every maker opens the base skill package's understanding first, then ChainCompiler's own context, then makes \u2713",
         "The plugin installs the base skill package as a dependency \u2713"
       ]
+    },
+    {
+      "id": "P12",
+      "title": "The SDK",
+      "status": "done",
+      "blurb": "chainaios is the SDK every maker calls: the general AIOS \u2014 made or adopted, a workspace and a dev space, choices inside one main skillchain \u2014 on SkillTree's skill type and the base package's clean seat.",
+      "items": [
+        "The general AIOS, chainaios.aios: make, adopt, load and check, adopt writing only its own manifest",
+        "A workspace where the main skillchain runs and a dev space where the program changes: exploit in the one, explore in the other",
+        "Choice points inside the one main skillchain: a [choice:<node>] step, its options' grades read and written",
+        "The record and the agent slot take any AIOS with a manifest",
+        "Every reader and writer of a SKILL.md through SkillTree's skill type (agent-skilltree 1.1.0)",
+        "The registry's gate and promotion in the market package",
+        "The dev skills' tree built through chainaios's door",
+        "The plugin proof on the base skill package's clean seat and release check (paia-base-kit 0.2.1 for a session's seat)"
+      ]
+    },
+    {
+      "id": "P13",
+      "title": "The design covers the code",
+      "status": "planned",
+      "blurb": "DESIGN.md is what anyone reads instead of the code: every file of it named, with why it exists and what it connects to, through the ground-truth process.",
+      "items": [
+        "Every code file named in DESIGN.md or a page of design/ it reaches, with why it exists and what it connects to (the coverage gate, check_design_covers_code.py, passing)",
+        "The written files beside the design placed in it or absorbed, and its fenced state moved to the board"
+      ]
     }
   ],
   "changelog": [
+    {
+      "version": "v0.7.0",
+      "date": "2026-12-02",
+      "changes": [
+        "**The general AIOS, `chainaios.aios`.** `Aios.make` makes a folder; `Aios.adopt` takes a folder that exists and",
+        "**Two places.** `aios.json` names a workspace, where the main skillchain runs, and a dev space, where the program",
+        "**Choice points inside one main skillchain.** SCCC's sequence grammar and roll-up take a `[choice:<node>]` step,",
+        "**Any AIOS with a manifest** is taken by the record of made agents and by `agent seat` \u2014 a folder holding",
+        "**Every `SKILL.md` through SkillTree's skill type.** Every package reads and writes a skill file through",
+        "**The registry's gate in the market package.** `ccmarket validate-registry` and `ccmarket promote` hold what",
+        "**The dev skills' tree built through chainaios's door** for a tree built from source folders (\u00a717).",
+        "**The plugin proof on the base package's clean seat.** `plugin_proof.py` finds the base skill package's installed",
+        "**The base package by a version range.** `plugin.json` names `{\"name\": \"paia-base-kit\", \"version\": \">=0.2.0\"}`,",
+        "**Two defects found at the baseline, each fixed with its test:** the detectors read a `.gitkeep` in",
+        "**A release's version never overwrites a dependency's range.** `set_version.py` moves only the plugin's own",
+        "**A choice point is found by one rule.** `sccc.choice_node` is how the compiler resolves a choice step and how an",
+        "**No folder above the home is a project's binding**: `slot.find_binding` skips the home folder and every folder above",
+        "**The contribution gate runs on the standard library alone.** `contribute.yml` runs the base branch's `registry.py`",
+        "**The design names what 0.7.0 added** \u2014 `aios.py`, `tree.py` and their tests \u2014 and a new phase, **P13**, holds the",
+        "**The launcher test** puts its own interpreter's `bin` on `PATH`, so the record is carried by this tree's",
+        "Suite: 484 passed in `pytest packages`."
+      ]
+    },
     {
       "version": "v0.6.1",
       "date": "2026-11-30",

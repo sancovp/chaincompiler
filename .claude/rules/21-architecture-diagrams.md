@@ -56,7 +56,7 @@ flowchart TB
         UVL["the plugin's Python from PyPI through uv — .mcp.json: uv runs server/launch.py --from chaincompiler-si==release si-server · every shipped skill's uv line, in uvline.py's words"]
         LAUNCH["server/launch.py — standard library only: answers initialize and tools/list at once (server/tools.json, written by build_server_tools.py from the real server), starts si-server through uv tool run, then passes every message through"]
         VER["one version line — set_version.py writes it; check_versions.py refuses a tree where any line, pin, build-file declaration, uv line or copy is off"]
-        PPROOF["plugin_proof.py — the signed-out install from the marketplace, then a headless session at a clean seat given plugin-proof-task.md, graded from its transcript and files"]
+        PPROOF["plugin_proof.py — on the base package's clean seat and release check, from its installed copy: the signed-out install and this plugin's own install checks, a headless session given plugin-proof-task.md, graded from its transcript and files; the structure check of the published bytes"]
         UPL["upload_release.py — the fifteen to PyPI from a clone at the publish commit, in dependency order (the self-interpreter's closure first), a package only once its siblings are held, within PyPI's four new projects in any 86,400 s, resuming from PyPI's state; --whole: each version's JSON holds the release, both forms of the simple index list it, and the index's cache life has passed since each upload"]
         GEN["update_site.py → roadmap SVG · site/data.json · the board (all from roadmap.json + the README changelog)"]
         RCHK["release_check.py — on a release's committed tip, its own packages imported, before its PR: the generated files regenerated in a copy, the frontmatter sweep, the replaced-sentence and configurable greps, the publish dry run into a local bare copy, the tee probe reading the real server's own output; every finding named"]
@@ -98,6 +98,7 @@ flowchart TB
     UVL -.-> PYPI
     VER -.-> PLUG
     PPROOF -.-> PLUG
+    PPROOF -.->|"its seat and its release check, from the installed copy"| BK
     PUB -.-> PYPI
     UPL -.->|"publish_package.sh, one package at a time"| PUB
     CHAIN -. produces .-> TYPE

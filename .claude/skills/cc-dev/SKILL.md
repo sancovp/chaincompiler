@@ -1,6 +1,6 @@
 ---
 name: cc-dev
-description: "The entry to the skills for developing ChainCompiler, which are one tree. Use when working in this repository on its packages, its chains, its agents, GlyphSteer, the archetype compiler, SkillTree or its tests, or when a skill for this repository is wanted."
+description: The entry to the skills for developing ChainCompiler, which are one tree. Use when working in this repository on its packages, its chains, its agents, GlyphSteer, the archetype compiler, SkillTree or its tests, or when a skill for this repository is wanted.
 ---
 
 The skills for developing this repository are one tree, kept in `cc-skills/tree/`.

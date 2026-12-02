@@ -10,12 +10,13 @@ sources: the four dev-only skills kept in `cc-skills/src/` (`chaincompiler`, `ar
 (`bandit-chain-system`, `glyphsteer`, `glyphsteer-dense`, `report-missed-skill`) — so a shipped skill is never kept
 twice by hand. The repository's own `.claude/skills/` then holds one skill, `cc-dev`, the entry: it says where the
 tree's root is, and reading that root loads the first layer. Both are generated; edit a source and run this again.
-It is run from the repository's root, since the tree's manifest names its sources relative to it.
+The tree is built through chainaios's door for a tree built from source folders (`chainaios.build_tree`), the one any
+instance uses, and the entry is written through SkillTree's skill type. It is run from the repository's root, since
+the tree's manifest names its sources relative to it.
 """
 from __future__ import annotations
 
 import filecmp
-import re
 import sys
 import tempfile
 from pathlib import Path
@@ -28,23 +29,13 @@ ENTRY = ".claude/skills/cc-dev/SKILL.md"
 ROOT_SKILL = f"{TREE}/.claude/skills/0-cc-dev/SKILL.md"
 
 
-def description(folder: Path) -> str:
-    import yaml
-    text = (folder / "SKILL.md").read_text(encoding="utf-8")
-    front = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-    if not front:
-        raise SystemExit(f"{folder}/SKILL.md has no frontmatter")
-    return str(yaml.safe_load(front.group(1))["description"])
+ENTRY_ABOUT = ("The entry to the skills for developing ChainCompiler, which are one tree. Use when working in this "
+               "repository on its packages, its chains, its agents, GlyphSteer, the archetype compiler, SkillTree or "
+               "its tests, or when a skill for this repository is wanted.")
 
 
 def entry_text() -> str:
     return (
-        "---\n"
-        "name: cc-dev\n"
-        'description: "The entry to the skills for developing ChainCompiler, which are one tree. Use when working in '
-        "this repository on its packages, its chains, its agents, GlyphSteer, the archetype compiler, SkillTree or its "
-        'tests, or when a skill for this repository is wanted."\n'
-        "---\n\n"
         "The skills for developing this repository are one tree, kept in `cc-skills/tree/`.\n\n"
         f"Use the **Read tool** on `{ROOT_SKILL}`, a path from this repository's root. Reading it loads the tree's "
         "first layer and lists its eight branches; read into a branch to load that skill. A Bash `cat` reads the bytes "
@@ -57,21 +48,14 @@ def entry_text() -> str:
 def build(root: Path, out: Path) -> None:
     """Materialize the tree under `out/cc-skills/tree` and the entry under `out/.claude/skills/cc-dev`, reading the
     sources under `root`. The sources are named relative to the current folder, which the caller sets to `root`."""
-    from skilltree import SkillTree, TreeNode, materialize, validate
-    kids = [TreeNode(n, "skill", skill_src=f"cc-skills/src/{n}", description=description(root / "cc-skills/src" / n))
-            for n in OWN]
-    kids += [TreeNode(n, "skill", skill_src=f"skills/{n}", description=description(root / "skills" / n))
-             for n in SHIPPED]
-    tree = SkillTree(TreeNode("cc-dev", "sc", description="the skills for developing ChainCompiler, one tree",
-                              children=kids))
-    target = out / TREE
-    materialize(tree, target, coords=True)
-    violations = validate(target)
-    if violations:
-        raise SystemExit(f"the dev skills' tree does not validate: {violations}")
-    entry = out / ENTRY
-    entry.parent.mkdir(parents=True, exist_ok=True)
-    entry.write_text(entry_text(), encoding="utf-8")
+    from chainaios import build_tree
+    from skilltree import Skill
+    sources = [(n, f"cc-skills/src/{n}") for n in OWN] + [(n, f"skills/{n}") for n in SHIPPED]
+    try:
+        build_tree("cc-dev", "the skills for developing ChainCompiler, one tree", sources, out / TREE)
+    except ValueError as exc:
+        raise SystemExit(f"the dev skills' tree cannot be built: {exc}")
+    Skill.new("cc-dev", ENTRY_ABOUT, entry_text()).write((out / ENTRY).parent)
 
 
 def differences(a: Path, b: Path, rel: str = "") -> list[str]:

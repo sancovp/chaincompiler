@@ -1,6 +1,7 @@
 ---
 name: 0.7-graph-validation-cor
 description: "[0.7] an orphan node has no reason to exist, an ambiguous arrow is a lie, and invisible feedback is a hidden loop \u2014 find them and repair the graph"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

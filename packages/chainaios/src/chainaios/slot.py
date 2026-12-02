@@ -1,7 +1,7 @@
 """slot.py — the agent slot: how any agent `make_gba` makes is seated, started and called (DESIGN.md §20).
 
-An agent made here is a folder. The slot is what turns that folder into an agent a host can use, general for every
-such agent, CompiloApe its default filling:
+An agent is a folder: any AIOS with a manifest, made (`make_gba`, `Aios.make`) or adopted (`Aios.adopt`). The slot is
+what turns that folder into an agent a host can use, general for every such agent, CompiloApe its default filling:
 
   - THE LAUNCHER `run-<name>`, beside the folder: it starts Claude Code in the folder, the user's settings left out,
     the folder a host started it from added as the project it works in.
@@ -32,7 +32,7 @@ import uuid
 from importlib import resources
 from pathlib import Path
 
-from .record import MADE, carry, _load as read_record
+from .record import MADE, carry, is_aios, _load as read_record
 
 BINDING = "chaincompiler-agents.json"
 PROJECT_ENV = "CHAINCOMPILER_PROJECT"
@@ -80,7 +80,7 @@ def excludes_above(folder: Path) -> list[str]:
 
 def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None = None,
          make_default: bool = False, build_tool: bool = False) -> dict:
-    """Seat the agent whose folder is `folder` (a folder `make_gba` made): write its launcher and its settings beside
+    """Seat the agent whose folder is `folder` (any AIOS with a manifest — made or adopted): write its launcher and its settings beside
     it and record its binding — in `project`'s `.claude/` (scope `project`) or the user's configuration folder (scope
     `user`). With `build_tool`, the agent's sessions also load the building half of the self-interpreter, and no other
     tool server: a file beside the folder, `<name>.mcp.json`, registers it, the launcher names that file, and the
@@ -88,8 +88,9 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
     for them on purpose; a seat made without `build_tool` removes the file. Refuses, changing nothing: a folder that is no agent of ours, a name that is not lower-case letters,
     digits and dashes, a folder inside the project whose sessions would call it."""
     folder = Path(folder).expanduser().resolve()
-    if not (folder / "gba.json").is_file():
-        raise Refused(f"{folder} is not an agent made here: it holds no gba.json")
+    if not is_aios(folder):
+        raise Refused(f"{folder} is no AIOS with a manifest: it holds neither aios.json nor gba.json — make it or "
+                      f"adopt it first (`chaincompiler aios adopt <folder>`)")
     name, place = folder.name, folder.parent
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
         raise Refused(f"the agent's folder name {name!r} must be lower-case letters, digits and dashes")
@@ -136,9 +137,16 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
 
 def find_binding(*starts: Path) -> Path | None:
     """The binding a call uses: the first `.claude/chaincompiler-agents.json` in a start folder or a folder above
-    it, else the one in the user's configuration folder."""
+    it, else the one in the user's configuration folder. The home folder's `.claude/` is never a project's: it is the
+    user's configuration folder unless `CLAUDE_CONFIG_DIR` names another, and the user's binding is the one in the
+    configuration folder `config_dir` names, and no folder above the home holds a project of the user's."""
+    home = Path.home().resolve()
+    home_config = (home / ".claude").resolve()
+    above_home = {home, *home.parents}
     for start in starts:
         for d in (start, *start.parents):
+            if (d / ".claude").resolve() == home_config or d.resolve() in above_home:
+                continue
             f = d / ".claude" / BINDING
             if f.is_file():
                 return f

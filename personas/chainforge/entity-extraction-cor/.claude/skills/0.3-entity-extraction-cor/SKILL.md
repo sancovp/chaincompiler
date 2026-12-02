@@ -1,6 +1,7 @@
 ---
 name: 0.3-entity-extraction-cor
 description: "[0.3] a node represents a distinguishable unit and needs a reason to exist \u2014 type it and level it before it enters any graph"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

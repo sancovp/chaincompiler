@@ -10,6 +10,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+from skilltree import Skill
+
 _CRUMB = re.compile(r"`([^`]+/SKILL\.md)`")     # the backticked SKILL.md path, verb-agnostic
 _COORD = re.compile(r"^\d+(?:\.\d+)*-")         # a coordinate-addressed folder: `0.1-<name>`
 
@@ -18,8 +20,9 @@ def _skill_md(node_dir: Path, name: str) -> Path:
     return Path(node_dir) / ".claude" / "skills" / name / "SKILL.md"
 
 
-def _strip_front(text: str) -> str:
-    return text.split("---", 2)[-1].strip() if text.lstrip().startswith("---") else text.strip()
+def _content(md: Path) -> str:
+    """A skill's text after its frontmatter, read through SkillTree's skill type."""
+    return Skill.read(md.parent).content.strip()
 
 
 def _walk_md(md: Path) -> dict:
@@ -58,5 +61,5 @@ def read_skill(root_dir: str | Path, name: str) -> str | None:
     for md in Path(root_dir).rglob("SKILL.md"):
         folder = md.parent.name
         if folder == name or _COORD.sub("", folder) == name:
-            return _strip_front(md.read_text(encoding="utf-8"))
+            return _content(md)
     return None

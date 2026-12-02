@@ -7,6 +7,7 @@ import json
 import os
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 from chainaios import call_agent, check_gba, list_aioses, make_gba, seat_agent
@@ -79,7 +80,9 @@ printf '[{{"name": "made", "domain": "made", "root": "%s/made"}}]' "$CHAINCOMPIL
 printf '{{"type":"result","subtype":"success","is_error":false,"result":"done"}}\\n'
 ''')
     fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    # the launcher carries the record through the `chaincompiler` its PATH finds: this interpreter's own, not the caller's
+    here = Path(sys.executable).parent
+    monkeypatch.setenv("PATH", os.pathsep.join([str(bin_dir), str(here), os.environ["PATH"]]))
     monkeypatch.setenv("CHAINCOMPILER_AIOS_RECORD", str(user))
     return maker.root, user, tmp_path
 

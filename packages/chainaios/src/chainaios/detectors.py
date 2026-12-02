@@ -15,47 +15,41 @@ import json
 import re
 from pathlib import Path
 
-from skilltree import Detector, Problem
+from skilltree import Detector, Problem, Skill
 
 DEVDIRS = (".claude", ".heaven", ".agents", ".cave", ".onionmorph", ".starsystem")
-_KIND = re.compile(r"^kind:\s*(\S+)\s*$", re.M)
 _SKIP = {"node_modules", "__pycache__", ".git", ".venv"}
 
 
-def _front(md: Path) -> str:
-    text = md.read_text(encoding="utf-8", errors="replace") if md.is_file() else ""
-    return text.split("---", 2)[1] if text.lstrip().startswith("---") and text.count("---") >= 2 else ""
-
-
-def _body(md: Path) -> str:
-    text = md.read_text(encoding="utf-8", errors="replace") if md.is_file() else ""
-    return text.split("---", 2)[-1] if text.lstrip().startswith("---") else text
+def _skill(folder: Path) -> Skill | None:
+    """The skill in a folder, read through SkillTree's skill type; None when the folder holds no `SKILL.md`."""
+    return Skill.read(folder, errors="replace") if (Path(folder) / "SKILL.md").is_file() else None
 
 
 def _skill_kind(folder: Path) -> str | None:
     """What a skill folder is, by what its maker wrote: `kind:` in its frontmatter, or a `chain.json` beside it."""
-    md = folder / "SKILL.md"
-    if not md.is_file():
+    skill = _skill(folder)
+    if skill is None:
         return None
     if (folder / "chain.json").is_file():
         return "skillchain"
-    m = _KIND.search(_front(md))
-    return {"chain-of-reasoning": "cor", "attention-chain": "ac"}.get(m.group(1)) if m else None
+    return {"chain-of-reasoning": "cor", "attention-chain": "ac"}.get((skill.get("kind") or "").strip())
 
 
-def _what_for(md: Path) -> str:
-    m = re.search(r"^description:\s*(.+)$", _front(md), re.M)
-    return m.group(1).strip().strip("\"'") if m else ""
+def _what_for(folder: Path) -> str:
+    skill = _skill(folder)
+    return (skill.description or "") if skill else ""
 
 
 def _target(row: dict, node_dir: Path) -> Path:
     """Where a row points. SkillTree stores a row's path relative to its node's skill folder and hands a check the
-    node's folder, so a relative path is tried from each skill folder of the node, then from the node's folder."""
+    node's folder, so a relative path is tried from each skill folder of the node, then from the node's folder. Only a
+    folder is a skill folder: a file beside them (a `.gitkeep`) holds no path."""
     p = Path(row.get("skill_path", ""))
     if p.is_absolute():
         return p
     for holder in sorted((Path(node_dir) / ".claude" / "skills").glob("*")):
-        if (holder / p).exists():
+        if holder.is_dir() and (holder / p).exists():
             return (holder / p).resolve()
     return Path(node_dir) / p
 
@@ -126,13 +120,14 @@ class _Chain(Detector):
     def detect(self, folder: Path):
         if _skill_kind(folder) != self.kind:
             return None
-        return {"name": folder.name, "what_for": _what_for(folder / "SKILL.md").replace("|", "/"),
+        return {"name": folder.name, "what_for": _what_for(folder).replace("|", "/"),
                 "skill_path": "SKILL.md"}
 
     def check(self, row: dict, node_dir: Path):
         md = _target(row, node_dir)
         md = md / "SKILL.md" if md.is_dir() else md
-        if "```rune" in _body(md):
+        skill = _skill(md.parent)
+        if skill is not None and "```rune" in skill.content:
             return []
         return [Problem(kind="no-chain", detail="its body holds no ```rune block", file=str(md.name),
                         why="a chain's skill carries the chain it was compiled from, which a reader follows",
@@ -169,7 +164,7 @@ class Skillchain(Detector):
             n = len(self._steps(folder))
         except (ValueError, TypeError):
             n = 0
-        return {"name": folder.name, "what_for": _what_for(folder / "SKILL.md").replace("|", "/"),
+        return {"name": folder.name, "what_for": _what_for(folder).replace("|", "/"),
                 "skill_path": "SKILL.md", "steps": str(n)}
 
     def check(self, row: dict, node_dir: Path):

@@ -81,9 +81,14 @@ def set_version(version: str, root: Path = ROOT) -> list[str]:
     for init in sorted((root / "packages").glob("*/src/*/__init__.py")):
         text = init.read_text(encoding="utf-8")
         write(init, re.sub(r'(?m)^(__version__\s*=\s*)"[^"]*"', rf'\g<1>"{version}"', text), changed, root)
-    for manifest in (root / ".claude-plugin" / "plugin.json", root / "server" / "initialize.json"):
-        text = manifest.read_text(encoding="utf-8")
-        write(manifest, re.sub(r'("version"\s*:\s*)"[^"]*"', rf'\g<1>"{version}"', text), changed, root)
+    # plugin.json: only the plugin's own version is the release's — a dependency it names keeps its own range
+    plugin = root / ".claude-plugin" / "plugin.json"
+    manifest = json.loads(plugin.read_text(encoding="utf-8"))
+    manifest["version"] = version
+    write(plugin, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", changed, root)
+    init = root / "server" / "initialize.json"
+    text = init.read_text(encoding="utf-8")
+    write(init, re.sub(r'("version"\s*:\s*)"[^"]*"', rf'\g<1>"{version}"', text), changed, root)
     # the marketplace file lists other plugins beside this one (its dependency): only this plugin's entry moves
     market = root / ".claude-plugin" / "marketplace.json"
     listing = json.loads(market.read_text(encoding="utf-8"))

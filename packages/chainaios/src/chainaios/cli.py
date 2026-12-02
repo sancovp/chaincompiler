@@ -245,6 +245,19 @@ def gba_check(root: Path) -> None:
     raise SystemExit(0 if r["closed"] else 1)
 
 
+@gba.command("rebuild")
+@click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
+def gba_rebuild(root: Path) -> None:
+    """Write the GBA at ROOT again from its own manifest, its sources beside it (exit 1 when its tree has violations)."""
+    from .gba import rebuild_gba
+    try:
+        viol, n, lords = rebuild_gba(root)
+    except FileNotFoundError as exc:
+        raise click.ClickException(str(exc))
+    click.echo(f"rebuilt {Path(root).name}: {n} skills indexed · {lords} lords · {viol} violations")
+    raise SystemExit(0 if viol == 0 else 1)
+
+
 @gba.command("hba")
 @click.argument("domain")
 @click.argument("root", type=click.Path(path_type=Path))
@@ -257,6 +270,122 @@ def gba_hba(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
     click.echo(f"══ HBA '{domain}' → {h.root} ══")
     click.echo(f"  seats (subagents): {', '.join(p.name for p in sorted(h.agents_dir.glob('*.md')))}")
     click.echo(f"  dispatch protocol: .claude/rules/01-hba-dispatch.md  ·  base GBA tree + index")
+
+
+@main.group()
+def aios() -> None:
+    """The general AIOS: make one, adopt a folder as it stands, check it, and walk its choice points."""
+
+
+def _show(a) -> None:
+    import json
+    click.echo(json.dumps({"root": str(a.root), "case": a.case, "written": a.written, **{
+        k: a.manifest.get(k) for k in ("name", "domain", "main", "dev", "choices", "workspace", "dev_space", "kb")}},
+        indent=2, ensure_ascii=False))
+
+
+@aios.command("new")
+@click.argument("folder", type=click.Path(path_type=Path))
+@click.option("--domain", default="", help="what it is made to be")
+@click.option("--main", default=None, help="its starting skillchain")
+@click.option("--dev", default=None, help="its development skillchain")
+@click.option("--choice", "choices", multiple=True, help="a choice point of its starting skillchain (a node's name)")
+@click.option("--dev-space", default=None, help="the worktree of its repository where its program changes")
+def aios_new(folder: Path, domain: str, main: str | None, dev: str | None, choices: tuple[str, ...],
+             dev_space: str | None) -> None:
+    """Make a new AIOS in FOLDER: its CLAUDE.md, its .claude/, its workspace, its kb/ and its aios.json."""
+    from .aios import Aios, Refused
+    try:
+        _show(Aios.make(folder, domain=domain, main=main, dev=dev, choices=choices, dev_space=dev_space))
+    except Refused as exc:
+        raise click.ClickException(str(exc))
+
+
+@aios.command("adopt")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--main", default=None, help="its starting skillchain, when its CLAUDE.md names none")
+@click.option("--dev", default=None, help="its development skillchain, when its CLAUDE.md names none")
+@click.option("--choice", "choices", multiple=True, help="a choice point (a node's name); default: the choice steps "
+              "of its starting skillchain")
+@click.option("--dev-space", default=None, help="the worktree of its repository where its program changes")
+@click.option("--dry-run", is_flag=True, default=False, help="write nothing, not even aios.json; show what adopt "
+              "would record")
+def aios_adopt(folder: Path, main: str | None, dev: str | None, choices: tuple[str, ...], dev_space: str | None,
+               dry_run: bool) -> None:
+    """Adopt FOLDER as it stands: write only its aios.json and record it — nothing else in it is written, moved or
+    removed."""
+    from .aios import Aios, Refused
+    try:
+        _show(Aios.adopt(folder, main=main, dev=dev, choices=choices or None, dev_space=dev_space,
+                         write=not dry_run))
+    except Refused as exc:
+        raise click.ClickException(str(exc))
+
+
+@aios.command("show")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+def aios_show(folder: Path) -> None:
+    """Print what the AIOS at FOLDER's manifest names: its two places, its chains and its choice points."""
+    from .aios import Aios
+    try:
+        _show(Aios.load(folder))
+    except FileNotFoundError as exc:
+        raise click.ClickException(str(exc))
+
+
+@aios.command("check")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+def aios_check(folder: Path) -> None:
+    """Run every installed detector's check and the manifest's own on the AIOS at FOLDER; exit 1 on an error."""
+    from .aios import Aios
+    try:
+        r = Aios.load(folder).check()
+    except FileNotFoundError as exc:
+        raise click.ClickException(str(exc))
+    errors = sum(f["level"] == "error" for f in r["findings"])
+    click.echo(f"ok={r['ok']}  ·  case {r['case']}  ·  {len(r['findings'])} findings, {errors} errors")
+    for f in r["findings"]:
+        click.echo(f"  {f['level']} {f['kind']} at {f['at']}: {f['detail']}" + (f" — fix: {f['fix']}" if f["fix"] else ""))
+    raise SystemExit(0 if r["ok"] else 1)
+
+
+@aios.command("choose")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("node")
+def aios_choose(folder: Path, node: str) -> None:
+    """Recall the options of the choice point NODE, best-graded first (an option last graded ❌ is left out)."""
+    from .aios import Aios
+    a = Aios.load(folder)
+    ranked = a.best(node)
+    if not ranked:
+        click.echo(f"  (no option under {node} — write the gap: chaincompiler aios gap {folder} {node} \"<what>\")")
+    for o in ranked:
+        click.echo(f"  {o.get('grade') or '·'} [{o.get('coord') or '–'}] {o['name']}")
+
+
+@aios.command("grade")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("node")
+@click.argument("option")
+@click.argument("mark")
+@click.argument("note", required=False, default="")
+def aios_grade(folder: Path, node: str, option: str, mark: str, note: str) -> None:
+    """Write a run's graded note (MARK: 🏆 ✅ ⚠️ ❌) against the OPTION of NODE it ran."""
+    from .aios import Aios, Refused
+    try:
+        click.echo(str(Aios.load(folder).grade(node, option, mark, note)))
+    except Refused as exc:
+        raise click.ClickException(str(exc))
+
+
+@aios.command("gap")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("node")
+@click.argument("what")
+def aios_gap(folder: Path, node: str, what: str) -> None:
+    """Write down for the dev space what no option of NODE covered; nothing is built in the run."""
+    from .aios import Aios
+    click.echo(str(Aios.load(folder).gap(node, what)))
 
 
 @main.group()
@@ -275,7 +404,8 @@ def agent() -> None:
               help="load the building half of the self-interpreter in the agent's sessions; its tools run outside "
                    "the sandbox the agent's commands run in")
 def agent_seat(folder: Path, scope: str, project: Path | None, make_default: bool, build_tool: bool) -> None:
-    """Write an agent's launcher and settings beside its FOLDER and record its binding."""
+    """Write the launcher and settings of the agent at FOLDER — any AIOS with a manifest — beside it, and record its
+    binding."""
     import json
     from .slot import Refused, seat
     try:

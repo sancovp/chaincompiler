@@ -1,6 +1,7 @@
 ---
 name: 0.1-systemic-archive-narrator
 description: "[0.1] the investigation that feeds the narration \u2014 build the evidence-bound causal model of how the present emerged, then tell it in the Adam Curtis register; conspiracies resolve into feedback loops, destiny into path dependence, magic into mechanisms; end unresolved"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

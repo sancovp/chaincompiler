@@ -10,7 +10,7 @@ installed packages, so only a clean tree with its own packages imported is the t
 `python3` of the editable environment `./install.sh` built from this tree. The parts, each naming every finding:
 
   generated    in a copy of the tip as committed: `update_site.py`, `build_meta_ape_skills.py`, bigdog's
-               `build_grade_legend()`, every GBA under `personas/` re-applied through `_apply_tree`, and
+               `build_grade_legend()`, every GBA under `personas/` rebuilt through chainaios's `rebuild_gba`, and
                `build_server_tools.py --check` — each output equal to the committed file, a generated file the commit
                lacks named as the public `deploy.yml` names an untracked one, and the count of stub bodies unchanged
   frontmatter  every `SKILL.md` under `skills/`, `.claude/skills/`, `cc-skills/`, `personas/` and `packages/`, dot-folders entered,
@@ -142,10 +142,9 @@ def preflight(root: Path, py: str) -> list[str]:
 REAPPLY = r"""
 import json
 from pathlib import Path
-from chainaios.gba import _apply_tree, _resolved, load_gba
+from chainaios import rebuild_gba
 for gj in sorted(Path("personas").glob("*/gba.json")):
-    root = gj.parent.resolve()
-    _apply_tree(load_gba(root), _resolved(json.loads(gj.read_text()), root))
+    rebuild_gba(gj.parent.resolve())
     print("re-applied", gj.parent.name)
 """
 LEGEND = r"""
@@ -534,7 +533,9 @@ def part_tee(root: Path, py: str, log: str | None = None) -> list[str]:
     if log:
         return read_tee_log(Path(log).read_text(encoding="utf-8"), tools)
     sys.path.insert(0, str(HERE))
-    from plugin_proof import KEEP_ENV, cmd_new, is_seat  # the clean seat the plugin proof keeps
+    from plugin_proof import kit                     # the base skill package's clean seat, which the plugin proof keeps
+    seats = kit("clean_seat")
+    KEEP_ENV, cmd_new, is_seat = seats.KEEP_ENV, seats.cmd_new, seats.is_seat
     with tempfile.TemporaryDirectory(prefix="tee-") as tmp:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

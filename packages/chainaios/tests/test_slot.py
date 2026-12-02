@@ -56,7 +56,7 @@ def test_an_agent_is_seated_with_its_launcher_settings_and_binding(world):
 def test_a_seat_refuses_what_is_no_agent_and_a_place_inside_its_project(world):
     tmp, g = world
     (tmp / "plain").mkdir()
-    with pytest.raises(Refused, match="no gba.json"):
+    with pytest.raises(Refused, match="neither aios.json nor gba.json"):
         seat_agent(tmp / "plain")
     with pytest.raises(Refused, match="inside the project"):
         seat_agent(g.root, scope="project", project=tmp)
@@ -117,3 +117,41 @@ def test_the_command_seats_and_calls(world):
     assert json.loads(run(main, ["agent", "seat", str(g.root)]).output)["default"] == "triage"
     out = run(main, ["agent", "call", "make it", "--project", str(tmp / "work")])
     assert out.exit_code == 0 and json.loads(out.output)["files_made"] == ["made.txt"]
+
+
+def test_the_home_folders_claude_is_never_a_projects_binding(tmp_path: Path, monkeypatch):
+    """The home's `.claude/` is the user's configuration folder: a binding there is the user's, and with
+    CLAUDE_CONFIG_DIR naming another folder, a call from anywhere under the home takes that folder's binding."""
+    from chainaios.slot import BINDING, find_binding
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    (home / ".claude" / BINDING).write_text('{"agents": {}, "default": null}')
+    config = tmp_path / "config"
+    config.mkdir()
+    (config / BINDING).write_text('{"agents": {}, "default": null}')
+    project = home / "work" / "here"
+    project.mkdir(parents=True)
+    (home / "work" / ".claude").mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config))
+    assert find_binding(project) == config / BINDING
+    (home / "work" / ".claude" / BINDING).write_text('{"agents": {}}')        # a project's own binding still wins
+    assert find_binding(project) == home / "work" / ".claude" / BINDING
+    (home / "work" / ".claude" / BINDING).unlink()
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR")
+    assert find_binding(project) == home / ".claude" / BINDING                 # the user's, as the config folder
+
+
+def test_no_folder_above_the_home_is_a_projects_binding(tmp_path: Path, monkeypatch):
+    """A folder above the home holds no project of the user's: a binding in its `.claude/` is never a call's."""
+    from chainaios.slot import BINDING, find_binding
+    home = tmp_path / "home"
+    project = home / "work"
+    project.mkdir(parents=True)
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / BINDING).write_text('{"agents": {}, "default": null}')
+    config = tmp_path / "config"
+    config.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config))
+    assert find_binding(project) is None

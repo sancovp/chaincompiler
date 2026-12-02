@@ -1,6 +1,7 @@
 ---
 name: 0.6-feedback-emergence-cor
 description: "[0.6] replace the hidden controller with the loop \u2014 reinforcing, balancing, locked in by path dependence"
+kind: chain-of-reasoning
 ---
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.

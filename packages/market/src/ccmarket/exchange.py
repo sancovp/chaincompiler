@@ -22,10 +22,10 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
-from skilltree import SkillTree, Violation, materialize
+from skilltree import Skill, SkillTree, Violation, materialize
 from skilltree import validate as validate_tree
-from skilltree.materialize import _front, node_skill_md   # _front: SkillTree's one frontmatter writer
-from skilltree.validate import _CRUMB_RE, _has_frontmatter
+from skilltree.materialize import node_skill_md
+from skilltree.validate import _CRUMB_RE
 
 
 @dataclass
@@ -70,7 +70,6 @@ def build(exchange: Exchange, repo_dir: str | Path, *, localize: bool = False) -
         members.append((m.name, node_skill_md(tree_dir, tree.root.name).resolve()))
 
     master_md = node_skill_md(repo, exchange.master)
-    master_md.parent.mkdir(parents=True, exist_ok=True)
     from skilltree.model import PORTABLE_NOTE, crumb_path
     crumbs = [f"- {name} (tree): Read `{crumb_path(root_md, repo, localize=localize)}`"
               for name, root_md in members]
@@ -80,8 +79,7 @@ def build(exchange: Exchange, repo_dir: str | Path, *, localize: bool = False) -
             "each tree then walks its own breadcrumbs." + ("" if localize else f" {PORTABLE_NOTE}")
             + "\n\n"
             + "\n".join(crumbs))
-    master_md.write_text(_front(exchange.master, f"master of the {exchange.name} exchange", body),
-                         encoding="utf-8")
+    Skill.new(exchange.master, f"master of the {exchange.name} exchange", body).write(master_md.parent)
 
     (repo / "exchange.lock.json").write_text(json.dumps(
         {"name": exchange.name, "master": exchange.master,
@@ -102,7 +100,7 @@ def validate(repo_dir: str | Path, exchange: Exchange) -> list[Violation]:
     if not master_md.is_file():
         out.append(Violation("error", exchange.master, f"missing master SKILL.md at {master_md}"))
         return out
-    if not _has_frontmatter(master_md):
+    if not Skill.read(master_md.parent, errors="replace").has_frontmatter:
         out.append(Violation("error", exchange.master, "master SKILL.md lacks frontmatter"))
     found = {(Path(p) if Path(p).is_absolute() else repo / p).resolve()
              for p in _CRUMB_RE.findall(master_md.read_text(encoding="utf-8"))}

@@ -1,6 +1,7 @@
 ---
 name: 0.5.1-causal-graph-pass
 description: "[0.5.1] attend (causal-graph)"
+kind: attention-chain
 ---
 
 This is an **attention chain** — an INNER template for how to think about something (a scaffold for a section or for your thinking). Not necessarily spoken.

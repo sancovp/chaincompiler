@@ -126,3 +126,56 @@ def search(path: str | Path, query: str | None = None, *, min_trust: str = "unve
 def new_registry(name: str, parent: str | None = None) -> dict:
     """An empty registry document."""
     return {"name": name, "parent": parent, "entries": []}
+
+
+# ── the contribution gate, whole, on the standard library alone ─────────────────────────────────────────────────────
+def at_ref(ref: str, path: Path) -> dict | None:
+    """The registry document at `path` as the git ref `ref` holds it; None when the ref holds none."""
+    import subprocess
+    path = Path(path)
+    top = subprocess.run(["git", "-C", str(path.resolve().parent), "rev-parse", "--show-toplevel"],
+                         capture_output=True, text=True)
+    if top.returncode != 0:
+        return None
+    rel = path.resolve().relative_to(Path(top.stdout.strip()).resolve()).as_posix()
+    shown = subprocess.run(["git", "-C", top.stdout.strip(), "show", f"{ref}:{rel}"], capture_output=True, text=True)
+    if shown.returncode != 0:
+        return None
+    try:
+        return json.loads(shown.stdout)
+    except ValueError:
+        return None
+
+
+def gate(path: Path, base_ref: str) -> tuple[list[str], int]:
+    """The contribution gate: the pull request's registry at `path`, read as data, against the one `base_ref` holds
+    (none there: an empty registry of the same name). Returns the refusals and the count of entries it adds."""
+    head = load_registry(Path(path))
+    base = at_ref(base_ref, Path(path)) or {"name": head.get("name"), "parent": head.get("parent"), "entries": []}
+    added = len({e["name"] for e in head.get("entries", [])} - {e["name"] for e in base.get("entries", [])})
+    return validate_contribution(base, head), added
+
+
+def _main(argv: list[str]) -> int:
+    """`python3 registry.py validate-registry [PATH] [--base REF]` — the gate run from this file alone, so
+    `contribute.yml` runs the base branch's copy with no install and nothing but the standard library."""
+    import argparse
+    ap = argparse.ArgumentParser(prog="registry.py")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("validate-registry")
+    v.add_argument("path", nargs="?", default="registry.json")
+    v.add_argument("--base", default="origin/main")
+    a = ap.parse_args(argv)
+    errs, added = gate(Path(a.path), a.base)
+    if errs:
+        print("✗ contribution rejected:")
+        for e in errs:
+            print(f"  - {e}")
+        return 1
+    print(f"✓ contribution OK — {added} new entry(ies) queued as `unverified` (awaiting maintainer promotion).")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(_main(sys.argv[1:]))

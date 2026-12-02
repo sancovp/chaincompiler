@@ -25,3 +25,5 @@ shipped).
 | P9 · The chapter rung (SkillTome's) — `../../BACKLOG.md` | ● | ● | ● |
 | P10 · Distribution — `../../BACKLOG.md` | ● | ● | ● |
 | P11 · Replication — `../../BACKLOG.md` | ● | ● | ● |
+| P12 · The SDK — `../../BACKLOG.md` | ● | ● | ● |
+| P13 · The design covers the code — `../../BACKLOG.md` | ● |   |   |

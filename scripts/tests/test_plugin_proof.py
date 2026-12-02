@@ -8,15 +8,19 @@ result — passes. Each bad session plants ONE failure and fails exactly the che
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import plugin_proof  # noqa: E402
 from plugin_proof import TASK, grade, plugin_dirs  # noqa: E402
 
 import accc  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
 
 V = "0.3.0"
 SERVER_TOOL = "mcp__plugin_chaincompiler_self-interpreter__si_reachable"
@@ -200,7 +204,7 @@ def test_the_grade_records_the_seconds_from_the_sessions_start_to_the_servers_an
     g = grade(t, work, V, [SERVER_TOOL])
     assert g["pass"] is True, only_failing(g)
     assert g["evidence"]["seconds_from_session_start_to_server_answer"] == 52.0     # the server's answer at :52
-    assert g["evidence"]["session_start_from"] == "the started_at run wrote beside the transcript"
+    assert g["evidence"]["session_start_from"] == "the started_at the seat's run wrote beside the transcript"
     # a transcript from before `run` recorded the start: graded from its first event, and the grade says so
     t.with_suffix(".env.json").unlink()
     g = grade(t, work, V, [SERVER_TOOL])
@@ -242,3 +246,108 @@ def test_the_session_is_given_the_plugin_and_its_dependency():
               {"id": "chaincompiler@chaincompiler", "installPath": "/x/cc"}]
     assert plugin_dirs(listed) == ["/x/cc", "/x/kit"]
     assert plugin_dirs(listed[2:]) == ["/x/cc"]
+
+
+# ── the base skill package: found, and held to the version a session's seat needs ───────────────────────────────────
+def a_kit(folder: Path, version: str) -> Path:
+    """A base skill package's plugin folder at `version`, its programs the installed copy's own."""
+    real = plugin_proof.kit_dir()
+    (folder / ".claude-plugin").mkdir(parents=True)
+    (folder / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "paia-base-kit", "version": version}))
+    shutil.copytree(real / "tools", folder / "tools")
+    return folder
+
+
+@pytest.fixture()
+def fresh_kit(monkeypatch):
+    """Each test finds the base package afresh: nothing named, nothing imported."""
+    monkeypatch.setattr(plugin_proof, "_KIT", {})
+    monkeypatch.setattr(plugin_proof, "_GIVEN", [])
+    monkeypatch.delenv("PAIA_BASE_KIT", raising=False)
+
+
+def test_the_base_kit_named_is_the_one_imported(tmp_path, fresh_kit, monkeypatch):
+    kit = a_kit(tmp_path / "kit", "0.2.1")
+    monkeypatch.setenv("PAIA_BASE_KIT", str(kit))
+    assert plugin_proof.kit_dir() == kit.resolve()
+    assert Path(plugin_proof.kit("clean_seat").__file__) == kit.resolve() / "tools" / "clean_seat.py"
+
+
+def test_a_folder_that_is_not_the_base_kit_is_refused(tmp_path, fresh_kit, monkeypatch):
+    (tmp_path / "other").mkdir()
+    monkeypatch.setenv("PAIA_BASE_KIT", str(tmp_path / "other"))
+    with pytest.raises(plugin_proof.NoBaseKit, match="no tools/clean_seat.py"):
+        plugin_proof.kit_dir()
+
+
+def test_a_session_refuses_a_base_kit_whose_seat_keeps_the_plugins_servers_out(tmp_path, fresh_kit, monkeypatch):
+    # 0.2.0's seat runs with --strict-mcp-config, which keeps this plugin's own self-interpreter out of the session
+    monkeypatch.setenv("PAIA_BASE_KIT", str(a_kit(tmp_path / "old", "0.2.0")))
+    with pytest.raises(plugin_proof.NoBaseKit, match="needs 0.2.1 or newer"):
+        plugin_proof.kit_for_sessions()
+
+
+def test_a_session_takes_a_base_kit_at_or_past_the_seat_that_keeps_them(tmp_path, fresh_kit, monkeypatch):
+    for v in ("0.2.1", "0.3.0"):
+        monkeypatch.setattr(plugin_proof, "_KIT", {})
+        monkeypatch.setenv("PAIA_BASE_KIT", str(a_kit(tmp_path / v, v)))
+        assert plugin_proof.kit_for_sessions().cmd_run
+
+
+# ── this plugin's own install checks, beyond the seat's ─────────────────────────────────────────────────────────────
+def an_install(tmp_path: Path, version: str = V) -> list[dict]:
+    """A seat's listing of this plugin's installed copy, made from the repository's own files, and its dependency's."""
+    from uvline import server_launch
+    cached = tmp_path / "cache" / "chaincompiler"
+    shutil.copytree(REPO / "skills", cached / "skills")
+    (cached / "server").mkdir(parents=True)
+    for f in ("launch.py", "initialize.json", "tools.json"):
+        (cached / "server" / f).write_text("{}")
+    (cached / ".mcp.json").write_text(json.dumps({"mcpServers": {"self-interpreter": server_launch(version)}}))
+    return [{"id": "chaincompiler@chaincompiler", "version": version, "enabled": True, "installPath": str(cached)},
+            {"id": "paia-base-kit@chaincompiler", "version": "0.2.1", "enabled": True, "installPath": "/x/kit"}]
+
+
+def test_an_install_at_the_release_passes_every_own_check(tmp_path):
+    checks, _ = plugin_proof.own_install_checks(an_install(tmp_path), V)
+    assert all(checks.values()), checks
+
+
+@pytest.mark.parametrize("fault, failing", [
+    ("another version", "listed_enabled_at_the_release"),
+    ("no dependency", "its_dependency_installed_and_enabled"),
+    ("a nested skill missing", "cached_copy_holds_every_shipped_skill"),
+    ("a launcher file missing", "mcp_pins_the_release"),
+    ("the server pinned to another release", "mcp_pins_the_release"),
+])
+def test_each_own_install_check_fails_on_its_planted_fault(tmp_path, fault, failing):
+    listed = an_install(tmp_path)
+    cached = Path(listed[0]["installPath"])
+    if fault == "another version":
+        listed[0]["version"] = "0.0.1"
+    elif fault == "no dependency":
+        listed = listed[:1]
+    elif fault == "a nested skill missing":
+        nested = sorted(p for p in (cached / "skills").rglob("SKILL.md") if p.parent.parent != cached / "skills")
+        nested[0].unlink()
+    elif fault == "a launcher file missing":
+        (cached / "server" / "tools.json").unlink()
+    else:
+        from uvline import server_launch
+        (cached / ".mcp.json").write_text(json.dumps({"mcpServers": {"self-interpreter": server_launch("0.0.1")}}))
+    checks, _ = plugin_proof.own_install_checks(listed, V)
+    assert sorted(k for k, ok in checks.items() if not ok) == [failing]
+
+
+# ── the structure check is the base package's own ───────────────────────────────────────────────────────────────────
+def test_the_structure_check_is_the_base_packages_release_check(tmp_path, capsys):
+    plugin = tmp_path / "p"
+    (plugin / ".claude-plugin").mkdir(parents=True)
+    (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "p", "version": "1.0.0"}))
+    ledger = tmp_path / "ledger.json"
+    assert plugin_proof.cmd_structure(str(plugin), str(ledger), True, False) == 0
+    assert "PASSED  p 1.0.0" in capsys.readouterr().out and "1.0.0" in json.loads(ledger.read_text())
+    (plugin / "CLAUDE.md").write_text("x")              # a planted finding, and a changed payload at a recorded version
+    assert plugin_proof.cmd_structure(str(plugin), str(ledger), False, False) == 1
+    out = capsys.readouterr().out
+    assert "a CLAUDE.md at the plugin's root" in out and "the payload changed at version 1.0.0" in out

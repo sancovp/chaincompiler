@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-455%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-484%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -68,7 +68,7 @@ The `*CC`s are *constructors*, `skillchain` is the *composition operator*, `Skil
 <img src="assets/roadmap.svg" alt="ChainCompiler roadmap" width="900"/>
 </div>
 
-**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `▸` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `▸` · **P7 Plugin** `▸` · **P8 GlyphSteer** `▸` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `▸`
+**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `✓` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `✓` · **P7 Plugin** `✓` · **P8 GlyphSteer** `✓` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `✓` · **P12 The SDK** `✓` · **P13 The design covers the code** `planned`
 
 Full detail in **[ROADMAP.md](ROADMAP.md)** (live on the **[site](site/)**); concrete tasks in **[BACKLOG.md](BACKLOG.md)**. The image and the site are *generated* from [`roadmap.json`](roadmap.json) by [`scripts/update_site.py`](scripts/update_site.py) — edit the data, run the script, everything updates.
 
@@ -86,7 +86,7 @@ Learns a notation's grammar from examples (`catch`), then lints text against it 
 - **`orthogonal`** — a known token in the wrong slot → *steerable* (rotate it).
 - **`syntax_break`** — a token foreign to the language → *fatal*.
 
-This is the gate that keeps the model writing valid custom syntax. *(Vendored at [`packages/rulecatcher`](packages/rulecatcher) — zero deps, 43 tests.)*
+This is the gate that keeps the model writing valid custom syntax. *(Vendored at [`packages/rulecatcher`](packages/rulecatcher) — zero deps, 47 tests.)*
 
 ```bash
 rulecatcher catch examples.txt --scope mydsl
@@ -112,7 +112,7 @@ honeyc render examples/mbr.rune --as prose
 
 <br/>
 
-Wires the linter + compiler into the `learn → gate → compile` loop and writes the result as a `SKILL.md`. The agent tier above the chain compilers, **`chainaios`**, adds the top-door `construct_language()`, the roll-up into closed chain systems and the agent shapes (GBA · COG · HBA), and installs the `chaincompiler` command. The whole design is [`DESIGN.md`](DESIGN.md).
+Wires the linter + compiler into the `learn → gate → compile` loop and writes the result as a `SKILL.md`. The agent tier above the chain compilers, **`chainaios`**, is the SDK every maker calls: the general AIOS (`chainaios.aios` — make, adopt, load and check any folder that is an AIOS), the top-door `construct_language()`, the roll-up into closed chain systems and the agent shapes (GBA · COG · HBA), and it installs the `chaincompiler` command. The whole design is [`DESIGN.md`](DESIGN.md).
 
 ```bash
 chaincompiler layers     # print the stack
@@ -171,7 +171,7 @@ See the next section — it has its own diagram and a live example.
 
 <br/>
 
-**What it is.** An LLM annotates a corpus with a *compiled, controlled glyph vocabulary*. Those markers steer retrieval in **two regimes at once** — **lexically** (a rare ASCII tag = a maximal-IDF exact-match facet) and **densely** (an emoji carries a learned direction that nudges the chunk's embedding) — and are then **stripped from the returned text** (the *sidecar split*: indexed-form ≠ returned-form, a hard, tested HIDE invariant). It is HoneyC pointed at the index instead of Prolog, and the cousin of Anthropic's *Contextual Retrieval* — but with a queryable, faceted controlled vocabulary instead of free text.
+**What it is.** An LLM annotates a corpus with a *compiled, controlled glyph vocabulary*. Each marker has two renderings — **lexical** (a rare ASCII tag = a maximal-IDF exact-match facet), which steers retrieval, and **dense** (an emoji carrying a direction in the embedding space), which is measured: on real text that direction is real and too weak to steer a ranking, so GlyphSteer steers by the tag (`DESIGN.md` §11) — and both are then **stripped from the returned text** (the *sidecar split*: indexed-form ≠ returned-form, a hard, tested HIDE invariant). It is HoneyC pointed at the index instead of Prolog, and the cousin of Anthropic's *Contextual Retrieval* — but with a queryable, faceted controlled vocabulary instead of free text.
 
 ```
 indexed-form  = clean_text ⊕ glyph_code   → embedded / FTS5-indexed   (MATCHING)
@@ -285,7 +285,9 @@ claude plugin marketplace add sancovp/chaincompiler
 claude plugin install chaincompiler@chaincompiler
 ```
 
-Every session then carries the plugin's skills and the navigator half of its self-interpreter MCP server. Claude Code starts the plugin's
+Every session then carries the plugin's skills, its usage hook, its two commands (`/improve-skills`,
+`/skill-dashboard`) and its `skill-improver` agent, the base skill package `paia-base-kit` installed beside it, and the
+navigator half of its self-interpreter MCP server. Claude Code starts the plugin's
 small launcher (`server/launch.py`, through `uv run`), which answers at once and starts the server itself —
 `si-server` from `chaincompiler-si==<release>` — behind it, so the first session connects even while uv is still
 installing the server's packages; each skill that runs package code says, before its first code block, the `uv run`
@@ -340,7 +342,9 @@ chaincompiler/                 # the monorepo (this repo)
   DESIGN.md                                      # the design, one section per part — read first
   README · ROADMAP · BACKLOG · roadmap.json      # project surface (the changelog is below)
   assets/ · site/ · scripts/ · .github/          # roadmap SVG, site, generators, workflows
-  skills/ · .mcp.json · .claude-plugin/          # the plugin payload
+  skills/ · .mcp.json · .claude-plugin/          # the plugin payload: its skills, its server's registration, its manifests
+  server/ · hooks/ · commands/ · agents/         # the server's launcher · the usage hook · two commands · the skill-improver agent
+  cc-skills/ · workspace/                        # the dev skills' tree · work on the project (never published)
   personas/ · examples/ · chains/                # worked agents · end-to-end examples · skillchain specs
   packages/
     rulecatcher/   honeyc/   skillchain-compiler/  # the engine (rulecatcher: zero deps)
@@ -352,8 +356,9 @@ chaincompiler/                 # the monorepo (this repo)
 
 `./install.sh` wires every package editable. **SkillTree** is published standalone on PyPI as
 **[`agent-skilltree`](https://pypi.org/project/agent-skilltree/)** (the bare name `skilltree` is taken by
-an unrelated package) — import name stays `skilltree`; `install.sh` pulls it. Everything else is vendored
-in `packages/`.
+an unrelated package) — import name stays `skilltree`; `install.sh` pulls it, with `agent-prompt-engineering` and
+`pydantic-stack-core`, from PyPI. The fifteen packages are vendored in `packages/`; the plugin installs the base skill
+package `paia-base-kit` beside it as its dependency.
 
 ---
 
@@ -376,6 +381,53 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.7.0 — 2026-12-02
+
+chainaios is the SDK every maker calls, on SkillTree 1.1.0 and the base skill package 0.2.0.
+
+- **The general AIOS, `chainaios.aios`.** `Aios.make` makes a folder; `Aios.adopt` takes a folder that exists and
+  writes only its own manifest, `aios.json` (with `write=False`, nothing); `Aios.load` reads either; `Aios.check` runs
+  every installed detector and the manifest's own checks. `make_gba` is the case that owns its folder (§8).
+- **Two places.** `aios.json` names a workspace, where the main skillchain runs, and a dev space, where the program
+  changes: exploit runs in the one and explore is written only in the other; a GBA is the case of one folder (§8).
+- **Choice points inside one main skillchain.** SCCC's sequence grammar and roll-up take a `[choice:<node>]` step,
+  its options' grades read from `kb/` and written per option; a gap is written down and nothing is built inside a run
+  (§5 · §8).
+- **Any AIOS with a manifest** is taken by the record of made agents and by `agent seat` — a folder holding
+  `aios.json` or `gba.json` (§7 · §20).
+- **Every `SKILL.md` through SkillTree's skill type.** Every package reads and writes a skill file through
+  `skilltree.Skill`, none parsing it itself; every build file requires `agent-skilltree>=1.1.0`, and
+  `check_versions.py` refuses an outside dependency below its lower bound (§10 · §18).
+- **The registry's gate in the market package.** `ccmarket validate-registry` and `ccmarket promote` hold what
+  `scripts/validate_registry.py` and `scripts/promote.py` held; `contribute.yml` runs the base branch's `registry.py`
+  by its path, on the standard library alone, as the script it replaced ran (§15).
+- **The dev skills' tree built through chainaios's door** for a tree built from source folders (§17).
+- **The plugin proof on the base package's clean seat.** `plugin_proof.py` finds the base skill package's installed
+  copy and runs its `clean_seat.py` and `plugin_check.py`, keeping only its own install checks, its pre-check and its
+  grade; a session's seat takes the base package at 0.2.1 or newer, the first whose seat keeps the plugin's own tool
+  servers; its structure check reads the published bytes against `workspace/releases/plugin-versions.json` (§16).
+- **The base package by a version range.** `plugin.json` names `{"name": "paia-base-kit", "version": ">=0.2.0"}`,
+  and the marketplace lists it as a `url` source at its HTTPS address, since Claude Code reads a `github` source's
+  tags over SSH (§16).
+- **Two defects found at the baseline, each fixed with its test:** the detectors read a `.gitkeep` in
+  `.claude/skills/` as a skill folder; `slot.find_binding` read the home folder's `.claude/` as a project's binding.
+- **A release's version never overwrites a dependency's range.** `set_version.py` moves only the plugin's own
+  version in `plugin.json`, and `check_versions.py` refuses a dependency named otherwise than `DESIGN.md` §16
+  states — this release's own version line had written `0.7.0` over the base package's range, which its review found.
+- **A choice point is found by one rule.** `sccc.choice_node` is how the compiler resolves a choice step and how an
+  AIOS reads its options (`Aios.options`): a node of any tree under the folder, its options named as the tree names
+  them, never a materialized folder's coordinate-prefixed name; and a step whose skill lives only in a tree resolves to
+  its node, the package winning wherever there is one — this release's review found the two disagreeing (§5 · §8).
+- **No folder above the home is a project's binding**: `slot.find_binding` skips the home folder and every folder above
+  it, as it skipped the home's own `.claude/`.
+- **The contribution gate runs on the standard library alone.** `contribute.yml` runs the base branch's `registry.py`
+  by its path, with no install, so no outage of a package index can fail it (§15).
+- **The design names what 0.7.0 added** — `aios.py`, `tree.py` and their tests — and a new phase, **P13**, holds the
+  rest of the code the design does not yet name: the coverage gate counts 158 of 233 files (§0, rule 26).
+- **The launcher test** puts its own interpreter's `bin` on `PATH`, so the record is carried by this tree's
+  `chaincompiler` whatever the caller's `PATH` holds.
+- Suite: 484 passed in `pytest packages`.
 
 ### v0.6.1 — 2026-11-30
 
@@ -1079,21 +1131,24 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `rulecatcher` | the linter / gate | 47 |
 | `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 84 |
 | `chaincompiler` | the base | 9 |
-| `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 9 |
-| `chainaios` | the agent tier (GBA · COG · HBA), the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 106 |
+| `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 13 |
+| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 127 |
 | `personacc` / `personapack` | personas | 16 / 30 |
 | `goldenreq` | the acceptance gate and its five effects | 15 |
 | `glyphsteer` | retrieval steering | 61 |
 | `archetype` | archetype-as-state-machine compiler | 11 |
-| `market` (`ccmarket`) | the exchange, the reports queue, the usage count, the dashboard, the metadata gate, the registry and its federation | 35 |
+| `market` (`ccmarket`) | the exchange, the reports queue, the usage count, the dashboard, the metadata gate, the registry, its gate and promotion, and its federation | 39 |
 | `si` | the self-interpreter: the navigator and the build tool | 17 |
-| `agent-skilltree` | the organization (published on PyPI, ≥1.0.0; import `skilltree`) | — (its own suite) |
+| `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through | — (exercised by `sccc`'s tests) |
+| `agent-skilltree` | the organization (published on PyPI, ≥1.1.0; import `skilltree`) | — (its own suite) |
 
-**455 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**484 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 
-The backlog holds no open task. What is held as an idea, and what would reopen it, is [`DESIGN.md`](DESIGN.md) §22.
+The backlog's open tasks are P13's: every file of the code named in [`DESIGN.md`](DESIGN.md), with why it exists and
+what it connects to, and every written file beside it placed in it — the ground-truth process. What is held as an
+idea, and what would reopen it, is [`DESIGN.md`](DESIGN.md) §22.
 
 ---
 
