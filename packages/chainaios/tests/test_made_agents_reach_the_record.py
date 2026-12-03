@@ -36,6 +36,21 @@ def test_a_made_agent_reports_that_it_was_recorded(tmp_path, monkeypatch):
     assert g.report["recorded"] is True and roots(record) == [str(g.root)]
 
 
+def test_a_removed_agent_leaves_the_record_with_its_next_write(tmp_path):
+    from chainaios.record import record_aios
+    record = tmp_path / "record.json"
+    kept, gone, new = (tmp_path / n for n in ("kept", "gone", "new"))
+    for folder, manifest in ((kept, "aios.json"), (gone, "gba.json"), (new, "aios.json")):
+        folder.mkdir()
+        (folder / manifest).write_text("{}\n")
+    record_aios(kept, domain="kept", path=record)
+    record_aios(gone, domain="gone", path=record)
+    assert sorted(roots(record)) == sorted([str(kept.resolve()), str(gone.resolve())])
+    (gone / "gba.json").unlink()                          # the agent removed: its folder holds no manifest
+    record_aios(new, domain="new", path=record)           # the next write of the record leaves it out
+    assert sorted(roots(record)) == sorted([str(kept.resolve()), str(new.resolve())])
+
+
 def test_carry_takes_the_agents_that_are_there_and_leaves_the_ones_that_are_gone(tmp_path, monkeypatch):
     theirs, mine = tmp_path / "theirs.json", tmp_path / "mine.json"
     monkeypatch.setenv("CHAINCOMPILER_AIOS_RECORD", str(theirs))

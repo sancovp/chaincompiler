@@ -71,7 +71,7 @@ with its task in `BACKLOG.md`.
 document always states the current design and nothing else. What changed, what it replaced and why go in
 the README's `## Changelog` — the project's one history, gated by `scripts/check_changelog.py`.
 
-**Where work state lives.** `roadmap.json` holds the phases (P0–P16; rendered to the roadmap SVG, the site and
+**Where work state lives.** `roadmap.json` holds the phases (P0–P17; rendered to the roadmap SVG, the site and
 the board `.claude/rules/chaincompiler_states.md`, and mirrored in prose by `ROADMAP.md`) and `BACKLOG.md` holds
 the tasks under them. Both move in the same change as the work
 (`.claude/rules/00-keeping-roadmap-and-backlog-current.md`); the board is never edited by hand. A question only the
@@ -343,7 +343,9 @@ session without the persona found. A persona carries the grade the evidence in t
   when it has none, since an agent made at `<project>/agent` is not named `agent`. Every agent made is on it, whoever
   made it and from wherever: a record that cannot be written
   never fails a make — `make_gba` reports whether its row was recorded — and `carry` takes the rows of another record
-  file into the user's, which is how what a seated agent makes reaches it (§20).
+  file into the user's, which is how what a seated agent makes reaches it (§20). The record holds only agents that are
+  there: a read leaves out every row whose folder no longer holds its manifest (`aios.json`, or a GBA's `gba.json`), and
+  each write of the file leaves it out too, so a removed agent leaves the record with its next write.
 - **`chainaios.slot`** is the agent slot: the binding, the launcher and the call (§20).
 - **`chainaios.aios`** is the general AIOS, the one object every maker calls: what every agent shape of §8 is a case of
   (§8, THE GENERAL AIOS). With it chainaios is the SDK of this layer — every operation an instance offers is a function
@@ -611,12 +613,16 @@ the separator before it builds the tag chain rulecatcher reads; and a search que
 
 > **END OF STATE FENCE**
 
+> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIGN. THIS MUST MOVE TO STATE FILE WHEN WORKED ON. DO NOT REMOVE THIS FENCE UNTIL THE STATE IS RECONCILED AND EVERY INTENDED THING IS BUILT AS INTENDED. DO NOT SKIP THIS.**
+
 **What the dense regime does on real text.** The fourth question — does the glyph lift retrieval in embedding space —
 is measured by `packages/glyphsteer/experiments/dense_retrieval_lift.py` through `eval.retrieval_lift_dense`, its
 result kept beside it (`experiments/results/dense_retrieval_lift.json`): on 13,054 reviews of 232 products from Amazon Fine Food Reviews (926 queries; the annotation each review's own star rating, so a perfect annotator; the model `paraphrase-multilingual-MiniLM-L12-v2`), MRR is 0.410 with no glyph, 0.416 with the facet said in words, 0.413 with the glyph on both sides, 0.411 at best under the anchor reshape (`reshape w=1`) and 0.068 at `reshape w=8`, where the facet outranks the topic; ranking only the documents annotated with the facet gives 0.608. So the glyph's direction in an
 embedding space is real and too weak to steer a ranking, the reshape buys the facet only by giving up the topic, and
 what steers is the annotation used as a filter — the lexical regime's tag. GlyphSteer steers by the tag; the dense
 regime stays a measurement.
+
+> **END OF STATE FENCE**
 
 ## §12 The archetype compiler
 
@@ -698,7 +704,9 @@ too — the gate is `gate` in `registry.py`, which `ccmarket validate-registry` 
 one file, and `ccmarket promote` — so no script of the repository holds the registry's logic;
 `packages/market/tests/test_contribution_gate.py` proves the gate through the command and through `registry.py` run
 alone on the standard library, and the promotion. Publishing writes the one registry document and never a second
-local list; a child registry's parent is checked by name; `ccmarket exchange validate` exits 1 on an error. Every
+local list; a child registry is admitted to a federation only when it names, as its parent, the registry that lists it
+(`validate_federation`) — one naming no parent is refused like one naming another, since either could be listed under
+any registry; `ccmarket exchange validate` exits 1 on an error. Every
 agent `make_gba` makes keeps a `registry.json` of its own beside its `gba.json`, listing itself and each chain it
 holds, an entry keeping its trust level across rebuilds. SkillTree, a
 program with nothing to list, keeps only what its papers describe (`../skilltree/DESIGN.md` §6).
@@ -871,14 +879,18 @@ the development log built by `scripts/build_blog.py`). `hooks/`, `commands/` and
 (§18), `uvline.py`, `build_server_tools.py` and `plugin_proof.py` (§16), `whereimport.py` (§19), and `release_check.py`,
 which a release runs on its tip before its PR is opened: the generated files regenerated in a copy and compared, the
 frontmatter of every `SKILL.md`, the greps for every reading the release replaced, for a descent written with `cat` —
-searched in `.claude/` and in every package's import roots as its build file declares them, a module at a package's own
-folder (`skillchain-compiler`'s `skillchain.py`) among them — and for a machine path, the publish
+searched in `.claude/` and in every package's import roots as its build file declares them — the folders
+`packages.find` and `package-dir` name, each package folder a `packages` list names (the flat layout), and a module at a
+package's own folder (`skillchain-compiler`'s `skillchain.py`) among them, and a package's `src/` where none of what its
+build file names is there, every file it searches read as UTF-8 with a
+byte of another encoding replaced, so such a file is searched like any other and stops nothing — and for a machine path, the publish
 dry run into a local bare copy, and the tee probe of the plugin's launcher (§16, §18) — with their tests in
 `scripts/tests/`, each listed in `scripts/CLAUDE.md`. `.claude/` is the working surface for an agent
 developing this repository: the rules named in §0 and one skill, `cc-dev`, the entry to the dev skills. Those are one
 tree in `cc-skills/`: `cc-skills/src/` keeps the four dev-only skills by hand — `chaincompiler` (orientation),
 `archetype-compiler`, `metaformal-self-test` (test by observing real runs) and `skilltree` (a copy of SkillTree's own
-skill) — and `scripts/build_dev_skills.py` materializes `cc-skills/tree/` from them and from four shipped skills
+skill, naming nothing outside this folder: the papers and the design it would point to are SkillTree's, so it points
+to SkillTree's commands' own help) — and `scripts/build_dev_skills.py` materializes `cc-skills/tree/` from them and from four shipped skills
 (`bandit-chain-system`, `glyphsteer`, `glyphsteer-dense`, `report-missed-skill`), eight skills under one root, and
 writes the entry, through chainaios's door for a tree built from source folders, the one any instance uses; its
 `--check` builds the tree again in scratch space and names every file that is not what its sources make, which the release check runs and `scripts/tests/test_build_dev_skills.py` proves on a planted edit.
@@ -1151,6 +1163,16 @@ A version is released whole, by the release flow, and holds everything its line 
   package's import roots as its build file declares them, `skillchain-compiler`'s `skillchain.py` among them (§17).
   Proven as every release is, the walk by its own flow, and on a constructed AIOS a held `Aios` whose `chain.json` gains
   a choice step reporting `missing-choice-point` at its next check.
+- **0.7.4 — what the review of the SDK sprint found.** The release check's import roots read a build file's `packages`
+  given as a list of package folders — the flat layout — as well as `find`, `package-dir` and `py-modules`, and a
+  package's `src/` where none of what its build file names is there, so every package's own source is searched (§17); a federation's child registry is admitted only when it names its parent, a
+  child naming none refused like one naming another (§15); the record of made AIOSes, when it is written, leaves out
+  every row whose folder no longer holds a manifest, so a removed agent leaves the record with its next write (§7); the
+  dev copy of SkillTree's skill points at nothing outside ChainCompiler's folder, the papers it named being SkillTree's
+  (§10 · §17); the release check reading every file it searches as UTF-8, a byte of another encoding replaced, so such
+  a file stops nothing (§17); and the state the design's fenced passages hold written as rows of the board's backlog,
+  each fence left where it stands until everything its passage describes is built. Proven as every release is, each law by a test that
+  fails on 0.7.3.
 
 ## §22 Held ideas
 

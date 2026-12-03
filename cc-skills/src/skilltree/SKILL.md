@@ -101,7 +101,7 @@ For an installation whose skills folder is a read-only release, pass `--remedy` 
 
 ## Going deeper
 
-The full mechanics (verified runtime table, file geometry, invariants, source
-`path:line` map) are in this repo: `README.md`, `papers/skilltree-paper.md`,
-and `papers/flat-vs-tree.md`. Read them from the plugin checkout when the user
-asks how it works under the hood.
+The full mechanics (the verified runtime table, the file geometry, the invariants and where each lives in the code)
+are SkillTree's own: they ship with SkillTree, the package `agent-skilltree` and its plugin, and none of them is in
+this folder. Here, `skilltree <command> --help` gives any command's flags, and `python3 -c "import skilltree;
+help(skilltree)"` the library's.

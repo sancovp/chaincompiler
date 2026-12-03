@@ -30,3 +30,4 @@ shipped).
 | P14 · An AIOS reads its own folder — `../../BACKLOG.md` | ● | ● | ● |
 | P15 · An AIOS measured once — `../../BACKLOG.md` | ● | ● | ● |
 | P16 · A manifest changed in place is seen — `../../BACKLOG.md` | ● | ● | ● |
+| P17 · What the review of the SDK sprint found — `../../BACKLOG.md` | ● | ● | ● |

@@ -147,6 +147,14 @@ The measure's stamp holding every manifest the walk reads, so a check after one 
 is and the choice points read from `chain.json` follow it, and the release check searching every package's import
 roots for a descent written with `cat` (`DESIGN.md` §8 · §17 · §21, v0.7.3). In v0.7.3: every part ✓.
 
+## P17 — What the review of the SDK sprint found &nbsp;`done`
+
+The release check reading the flat layout's import roots, a federation's child registry admitted only when it names
+its parent, the record of made AIOSes leaving out a removed agent, the dev copy of SkillTree's skill pointing only
+inside the folder, and the design's fenced state written into the backlog, each fence kept until what it describes is
+built (`DESIGN.md` §7 · §10 · §15 · §17 · §21, v0.7.4). In v0.7.4: every part ✓, the release check reading a file of
+another encoding without stopping ✓.
+
 ## P13 — The design covers the code &nbsp;`planned`
 
 `DESIGN.md` is what anyone reads instead of the code (the host AIOS's design law): every file of the code named in it or a page of

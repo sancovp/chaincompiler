@@ -72,7 +72,8 @@ def flatten_federation(registry: dict, resolve: Resolver) -> list[dict]:
 
 
 def validate_federation(registry: dict, resolve: Resolver) -> list[str]:
-    """Check the federation: child schemas valid, parent backrefs consistent, no cycles."""
+    """Check the federation: child schemas valid, every child naming the registry that lists it as its parent, no
+    cycles."""
     errs: list[str] = []
 
     def rec(reg: dict, seen: frozenset[str]) -> None:
@@ -86,7 +87,12 @@ def validate_federation(registry: dict, resolve: Resolver) -> list[str]:
             if child is None:
                 errs.append(f"{reg.get('name')}: unresolved child registry {entry['name']!r}")
                 continue
-            if child.get("parent") not in (None, reg.get("name")):
+            # a child is admitted only when it names this registry as its parent: one naming none is refused
+            # like one naming another, since either could be listed under any registry
+            if child.get("parent") is None:
+                errs.append(f"{child.get('name')!r}: names no parent; it is listed under {reg.get('name')!r} "
+                            f"and must name it")
+            elif child.get("parent") != reg.get("name"):
                 errs.append(f"{child.get('name')!r}: parent backref {child.get('parent')!r} "
                             f"does not match {reg.get('name')!r}")
             rec(child, s)

@@ -74,3 +74,13 @@ def test_a_child_whose_parent_is_another_registry_is_refused_whatever_its_parent
     alpha = _reg("alpha", "github:someone/else", [_skill("alpha-skill")])      # a parent that is not `root`
     errs = validate_federation(root, local_resolver({"alpha": alpha}))
     assert any("parent backref" in e and "does not match 'root'" in e for e in errs)
+
+
+def test_a_child_naming_no_parent_is_refused_like_one_naming_another():
+    root = _reg("root", None, [_child_ref("alpha")])
+    alpha = _reg("alpha", None, [_skill("alpha-skill")])                        # names no parent at all
+    errs = validate_federation(root, local_resolver({"alpha": alpha}))
+    assert any("'alpha'" in e and "names no parent" in e and "'root'" in e for e in errs)
+    alpha.pop("parent")                                                         # the key itself left out
+    errs = validate_federation(root, local_resolver({"alpha": alpha}))
+    assert any("'alpha'" in e and "names no parent" in e for e in errs)

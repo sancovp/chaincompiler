@@ -16,5 +16,6 @@ pip install chaincompiler-market
   `unverified`, `verified` or `featured`. It takes a skill, a tree, an exchange, a tool server, a child registry, and
   the five kinds an instance of ChainCompiler makes: an AIOS, a skillchain, a chain of reasoning, an attention chain and
   a syntax. `ccmarket registry publish|search|validate|promote`. A contribution may only add `unverified` entries; a
-  maintainer promotes. A registry that lists child registries federates into a tree (`walk_federation`), and a child's
-  parent is checked by name.
+  maintainer promotes. A registry that lists child registries federates into a tree (`walk_federation`), and a child is
+  admitted only when it names, as its parent, the registry that lists it — one naming no parent is refused like one
+  naming another (`validate_federation`).

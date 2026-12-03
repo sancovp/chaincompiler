@@ -230,6 +230,19 @@
         "The measure's stamp holds chain.json, skilltree.json, gba.json and aios.json; choice points read from chain.json are read again with each new walk",
         "The release check's cat search reads every package's import roots as its build file declares them, skillchain.py among them"
       ]
+    },
+    {
+      "id": "P17",
+      "title": "What the review of the SDK sprint found",
+      "status": "done",
+      "blurb": "The release check reads the flat layout's import roots, a child registry must name its parent, the record drops a removed agent, the dev skill copy points only inside the folder, and the fenced state is written to the backlog.",
+      "items": [
+        "The release check's import roots read a build file's packages given as a list (the flat layout)",
+        "A federation's child registry admitted only when it names its parent",
+        "The record of made AIOSes leaves out a row whose folder no longer holds a manifest",
+        "The dev copy of SkillTree's skill points at nothing outside ChainCompiler's folder",
+        "The state the design's fenced passages hold written as backlog rows, each fence kept until what it describes is built"
+      ]
     }
   ]
 }

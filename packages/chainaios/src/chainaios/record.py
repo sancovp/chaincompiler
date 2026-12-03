@@ -2,7 +2,8 @@
 
 The navigator works over it, so a caller never has to know a tree's folder beforehand. `make_gba` writes an entry
 when it makes an agent, and `Aios.make` and `Aios.adopt` when they make or adopt one; an entry whose folder no longer
-carries its manifest — `aios.json`, or a GBA's `gba.json` — is left out of what a read returns. The record is one
+carries its manifest — `aios.json`, or a GBA's `gba.json` — is left out of what a read returns, and out of the file
+the next time the record is written. The record is one
 JSON file in the user's Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else the home's `.claude`), or wherever
 `CHAINCOMPILER_AIOS_RECORD` names; inside a test run it is a scratch file.
 """
@@ -42,13 +43,15 @@ def _load(path: Path) -> list[dict]:
 
 
 def record_aios(root: str | Path, *, domain: str, name: str | None = None, path: Path | None = None) -> dict:
-    """Add (or update, by folder) the entry of one AIOS. Returns the entry. An agent is named by its domain — what
+    """Add (or update, by folder) the entry of one AIOS, leaving out every row whose folder no longer holds its
+    manifest. Returns the entry. An agent is named by its domain — what
     it was made to be — and by its folder's name only when it has no domain: a folder is where it was put, and an
     agent made at `<project>/agent` is not named `agent`."""
     path = path or record_path()
     root = Path(root).resolve()
     entry = {"name": name or domain or root.name, "domain": domain, "root": str(root)}
-    rows = [r for r in _load(path) if r["root"] != entry["root"]] + [entry]
+    # a row whose folder no longer holds its manifest leaves the record with this write: a removed agent is gone
+    rows = [r for r in _load(path) if r["root"] != entry["root"] and is_aios(r["root"])] + [entry]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(sorted(rows, key=lambda r: r["name"]), indent=2) + "\n", encoding="utf-8")
     return entry

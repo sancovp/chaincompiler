@@ -248,6 +248,53 @@ def test_a_build_file_field_of_an_unexpected_shape_neither_crashes_nor_hides_the
     assert rc.import_roots(tmp_path) == roots
 
 
+def test_a_replaced_reading_in_a_file_that_is_not_utf8_is_named_and_stops_nothing(docs):
+    # a tracked text file anywhere in the source home holding a byte that is not UTF-8 is read with that byte replaced,
+    # so the search names the reading it holds and goes on, where it crashed the whole check
+    other = docs.parents[1] / "notes" / "latin1.md"
+    other.parent.mkdir()
+    other.write_bytes("caf\xe9 \xc2 then the very old reading here\n".encode("latin-1"))
+    commit_all(docs.parents[1])
+    found = rc.part_sentences(docs, ["the very old reading"])
+    assert any("notes/latin1.md:1: still reads the replaced 'the very old reading'" in f for f in found)
+
+
+def test_a_flat_layout_names_each_package_folder_as_a_root(tmp_path):
+    # `packages = [...]` given as a list of package folders, the flat layout: each folder is a root, a dotted name
+    # inside its parent's, and a folder beside them that the list does not name is no root
+    pkg = tmp_path / "packages" / "flat"
+    for d in ("flatpkg/sub", "other", "tests"):
+        (pkg / d).mkdir(parents=True)
+    (pkg / "pyproject.toml").write_text('[project]\nname = "flat"\n\n[tool.setuptools]\n'
+                                        'packages = ["flatpkg", "flatpkg.sub", "other"]\n', encoding="utf-8")
+    lib = tmp_path / "packages" / "flatlib"
+    (lib / "lib" / "lpkg").mkdir(parents=True)
+    (lib / "pyproject.toml").write_text('[project]\nname = "flatlib"\n\n[tool.setuptools]\npackages = ["lpkg"]\n'
+                                        'package-dir = {"" = "lib"}\n', encoding="utf-8")
+    assert rc.import_roots(tmp_path) == ["packages/flat/flatpkg", "packages/flat/other", "packages/flatlib/lib"]
+
+
+def test_a_list_whose_folders_are_not_there_falls_back_to_src(tmp_path):
+    # a build file naming its packages flat while the sources sit under `src/`, or giving `package-dir` as a plain
+    # string setuptools does not take: what it names is not there, so its `src/` is searched — never no root at all
+    for name, extra in (("listed", ""), ("strdir", 'package-dir = "src"\n')):
+        pkg = tmp_path / "packages" / name
+        (pkg / "src" / "mypkg").mkdir(parents=True)
+        (pkg / "pyproject.toml").write_text(f'[project]\nname = "{name}"\n\n[tool.setuptools]\npackages = ["mypkg"]\n'
+                                            + extra, encoding="utf-8")
+    assert rc.import_roots(tmp_path) == ["packages/listed/src", "packages/strdir/src"]
+
+
+def test_a_cat_in_a_flat_layout_package_is_named(docs):
+    pkg = docs / "packages" / "flatlist"
+    (pkg / "fpkg").mkdir(parents=True)
+    (pkg / "pyproject.toml").write_text('[project]\nname = "flatlist"\n\n[tool.setuptools]\npackages = ["fpkg"]\n',
+                                        encoding="utf-8")
+    (pkg / "fpkg" / "m.py").write_text('TEXT = "descend with `cat SKILL.md`"\n', encoding="utf-8")
+    commit_all(docs.parents[1])
+    assert any("packages/flatlist/fpkg/m.py:1: descends with `cat `" in f for f in rc.part_sentences(docs, []))
+
+
 def test_a_cat_under_a_where_given_as_one_string_is_named(docs):
     pkg = docs / "packages" / "strwhere"
     (pkg / "src").mkdir(parents=True)

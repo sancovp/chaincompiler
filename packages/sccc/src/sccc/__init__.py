@@ -5,7 +5,7 @@ Same *CC shape (catch → lint → compile → package as SKILL.md). Built on th
 """
 from __future__ import annotations
 
-__version__ = "0.7.3"
+__version__ = "0.7.4"
 
 from .forge import SCLanguage, StepRef, choice_node, forge, lint, package, parse_sequence, resolve_steps
 

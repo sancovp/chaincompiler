@@ -77,7 +77,9 @@ OWN_INIT = "server/launch.py:initialize"                      # the id of the la
 
 # ── where the tip is ────────────────────────────────────────────────────────────────────────────────────────────────
 def git(top: Path, *args: str, check: bool = True) -> str:
-    r = subprocess.run(["git", "-C", str(top), *args], capture_output=True, text=True)
+    # read as UTF-8, a byte that is not UTF-8 replaced, so a tracked file of another encoding is searched like any other
+    r = subprocess.run(["git", "-C", str(top), *args], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
     if check and r.returncode:
         raise SystemExit(f"git {' '.join(args)} failed: {r.stderr.strip()}")
     return r.stdout
@@ -312,9 +314,11 @@ CAT_DESCENT = r"(^|[^A-Za-z_`])cat ([^ ]*(SKILL\.md|\.claude/)|\{)"
 
 def import_roots(root: Path) -> list[str]:
     """Every package's import roots, as its build file declares them, each relative to `root`: the folders
-    `[tool.setuptools.packages.find] where` and `package-dir` name, each module `py-modules` names (a `skillchain.py`
-    at the package's own folder), and a package's `src/` where its build file names none of these — so a search of
-    the packages' source reads every file an install of them imports."""
+    `[tool.setuptools.packages.find] where` and `package-dir` name, each package folder a `packages` list names (the
+    flat layout: a dotted name lies inside its parent's folder, under the folder `package-dir` gives the root
+    package), each module `py-modules` names (a `skillchain.py` at the package's own folder), and a package's `src/`
+    where none of what its build file names is there — so a search of the packages' source reads every file an install
+    of them imports, and a build file whose names miss its sources still has its `src/` searched."""
     found: set[str] = set()
     for folder in sorted(p for p in (root / "packages").glob("*") if p.is_dir()):
         rel = folder.relative_to(root)
@@ -339,11 +343,18 @@ def import_roots(root: Path) -> list[str]:
         package_dir = tool.get("package-dir")
         if isinstance(package_dir, dict):
             named |= {str(rel / d) for d in package_dir.values() if isinstance(d, str)}
+        if not isinstance(find, dict):
+            base = rel
+            if isinstance(package_dir, dict) and isinstance(package_dir.get(""), str):
+                base = rel / package_dir[""]
+            named |= {str(base / p.replace(".", "/")) for p in names(packages)}
         named |= {str(rel / f"{m.replace('.', '/')}.py") for m in names(tool.get("py-modules"))}
+        named = {n for n in named if (root / n).exists()}
         if not named and (folder / "src").is_dir():
             named.add(str(rel / "src"))
-        found |= {n for n in named if (root / n).exists()}
-    return sorted(found)
+        found |= named
+    # a root inside another root is already searched with it
+    return sorted(n for n in found if not any(n.startswith(f"{o}/") for o in found))
 
 
 def part_sentences(root: Path, replaced: list[str] | None) -> list[str]:
