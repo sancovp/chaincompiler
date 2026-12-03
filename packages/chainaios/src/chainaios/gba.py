@@ -30,6 +30,7 @@ from skilltree import Skill, SkillTree, TreeNode, materialize, validate, build_i
 from .bandit import roll_up_algebra, domain_bandit
 from .record import record_aios
 from chaincompiler import skill_markdown, slugify   # the CC base
+from sccc.forge import files_below   # a folder read as an AIOS's walk reads it
 
 # the skill that teaches the loop, shipped as this package's data (DESIGN.md §8) — the one copy every GBA receives,
 # so an installed chainaios carries it as an editable one does
@@ -730,7 +731,8 @@ def check_gba(root: str | Path) -> dict:
     violations; every `SKILL.md` in the folder is a node of that tree or the `bandit-chain-system` copy, so a skill
     written by hand into it is UNLISTED; and every `SKILL.md`, read through SkillTree's skill type, has a frontmatter YAML reads as a
     mapping with a `name` and a `description`. A folder below it holding its own `gba.json` is another agent — it and its `.<name>.src/` beside it
-    are checked on their own. Every node's `SKILL.md` is also compared, byte for byte, with what its source
+    are checked on their own. The folder is read as an AIOS's walk reads it: no folder no program's source lives in,
+    and no other checkout below it (`sccc.forge.files_below`). Every node's `SKILL.md` is also compared, byte for byte, with what its source
     materializes to — the manifest's tree written again into a scratch folder — so a body edited by hand inside
     the tree is EDITED. `make_gba` reports `closed` once, at creation; this reads it again."""
     import tempfile
@@ -753,9 +755,9 @@ def check_gba(root: str | Path) -> dict:
     expected = {(root / ".claude" / "skills" / "bandit-chain-system").resolve()}
     tree_matches = (tree is not None and _shape(tree) == _shape(manifest)
                     and _materialized_dirs(tree, root, expected))
-    nested = {d for p in root.rglob("gba.json") if p.parent.resolve() != root     # another agent and its sources
+    nested = {d for p in files_below(root, "gba.json") if p.parent.resolve() != root   # another agent and its sources
               for d in (p.parent.resolve(), p.parent.resolve().parent / f".{p.parent.name}.src")}
-    skills, unparsed, unlisted = sorted(root.rglob("SKILL.md")), [], []
+    skills, unparsed, unlisted = files_below(root, "SKILL.md"), [], []
     for p in skills:
         rel = p.relative_to(root).as_posix()
         if p.parent.resolve() not in expected and not any(n in p.resolve().parents for n in nested):

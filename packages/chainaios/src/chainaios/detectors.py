@@ -12,12 +12,18 @@ skillchain.
 from __future__ import annotations
 
 import json
+import os
 import re
+from contextvars import ContextVar
 from pathlib import Path
 
 from skilltree import Detector, Problem, Skill
 
 DEVDIRS = (".claude", ".heaven", ".agents", ".cave", ".onionmorph", ".starsystem")   # the one list; aios imports it
+
+WALKED: ContextVar[dict] = ContextVar("walked", default={})
+"""The folders an AIOS's walk holds as its own, by the AIOS's folder, while `Aios.check` runs the detectors: a check of
+that folder reads them in place of walking it again."""
 
 
 
@@ -54,6 +60,16 @@ def _target(row: dict, node_dir: Path) -> Path:
     return Path(node_dir) / p
 
 
+def _own_folder(row: dict, node_dir: Path, is_one) -> Path:
+    """The folder a row whose path is the folder itself (`skill_path: "."`) names: the node's own folder when that
+    folder is one of the row's kind — the case of `Aios.check`, which hands each row the folder it was found in —
+    else where `_target` finds it, a skill folder of a tree's node."""
+    if row.get("skill_path", "") in (".", "") and is_one(Path(node_dir)):
+        return Path(node_dir)
+    folder = _target(row, node_dir)
+    return folder if folder.is_dir() else folder.parent
+
+
 def _kinds_under(folder: Path) -> set[str]:
     """The kinds of chain an AIOS folder holds: what its tree's manifest names, and what each skill folder of its own
     is marked as — never one of an AIOS inside it, which is read on its own."""
@@ -76,7 +92,8 @@ def _kinds_under(folder: Path) -> set[str]:
                 continue
             walk(data.get("skilltree", data))
     from .aios import _folders                         # the AIOS's own folders: a nested AIOS's chains are its own
-    for sub in _folders(folder):
+    own = WALKED.get().get(os.path.normpath(folder))
+    for sub in (own if own is not None else _folders(folder)):
         if (sub / "SKILL.md").is_file():
             k = _skill_kind(sub)
             if k:
@@ -99,8 +116,7 @@ class Aios(Detector):
         return {"name": folder.name, "what_for": first.replace("|", "/"), "skill_path": ".", "devdirs": " ".join(dirs)}
 
     def check(self, row: dict, node_dir: Path):
-        folder = _target(row, node_dir)
-        folder = folder if folder.is_dir() else folder.parent
+        folder = _own_folder(row, node_dir, lambda f: any((f / d).is_dir() for d in DEVDIRS))
         held = _kinds_under(folder)
         need = (("cor", "no-chain-of-reasoning", "it holds no chain of reasoning",
                  "`chaincompiler gba new <domain> <dir> -a \"[Focus] ⇒ |Held|\"` seats one over its chains"),
@@ -197,8 +213,7 @@ class Syntax(Detector):
                 "skill_path": ".", "chains": str(len(self._lines(folder)))}
 
     def check(self, row: dict, node_dir: Path):
-        folder = _target(row, node_dir)
-        folder = folder if folder.is_dir() else folder.parent
+        folder = _own_folder(row, node_dir, lambda f: any(f.glob("*.ac")))
         bad = [(f, l) for f, l in self._lines(folder) if "⇒" not in l or not re.search(r"\|[^|]+\|\s*$", l)]
         return [Problem(kind="not-a-chain", detail=f"`{l[:60]}` is not `[Focus] ⇒ … ⇒ |Held|`", file=f,
                         why="a language is forged from chains that end in a held focus",

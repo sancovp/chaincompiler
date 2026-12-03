@@ -181,12 +181,25 @@ def test_the_flows_own_readings_are_named(docs):
     (docs / "notes.md").write_text("Promote a chain to golden\nsee " + HOME_PATH + "\nand " + TILDE_NAME + "\n", encoding="utf-8")
     (docs / ".claude").mkdir()
     (docs / ".claude" / "rule.md").write_text("descend with `cat SKILL.md`\n", encoding="utf-8")
+    src = docs / "packages" / "p" / "src" / "p"
+    src.mkdir(parents=True)
+    (src / "cli.py").write_text('print(f"  flow : cat {flow}")\nprint("see .claude/skills/x/SKILL.md")\n', encoding="utf-8")
     commit_all(docs.parents[1])
     found = rc.part_sentences(docs, [])
     assert any("notes.md:1: `Promote a chain to golden`" in f for f in found)
     assert any("notes.md:2: names a machine path" in f for f in found)
     assert any("notes.md:3: names a `~/<name>`" in f for f in found)
     assert any(".claude/rule.md:1: descends with `cat `" in f for f in found)
+    assert any("packages/p/src/p/cli.py:1: tells the reader to descend with `cat `" in f for f in found)
+    assert not any("packages/p/src/p/cli.py:2" in f for f in found)
+
+
+def test_a_backticked_cat_in_a_packages_source_is_named(docs):
+    src = docs / "packages" / "q" / "src" / "q"
+    src.mkdir(parents=True)
+    (src / "rules.py").write_text('TEXT = "descend with `cat SKILL.md`"\n', encoding="utf-8")
+    commit_all(docs.parents[1])
+    assert any("packages/q/src/q/rules.py:1: descends with `cat `" in f for f in rc.part_sentences(docs, []))
 
 
 def test_the_folder_itself_states_no_replaced_flow_reading():

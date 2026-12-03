@@ -219,12 +219,29 @@ def own_install_checks(listed: list[dict], version: str) -> tuple[dict, dict]:
                     "dependency": {k: base_kit.get(k) for k in ("id", "version", "enabled", "scope")}}
 
 
+def seat_listing(cs, s: Path) -> tuple[list[dict], str | None]:
+    """The seat's plugin listing, and why it could not be read when it could not — the base package's `read_listing`
+    (0.2.3 and newer) tells an unread listing from an empty one; an older copy's `listed` cannot, so it names none."""
+    env = cs.seat_env(CLAUDE_CONFIG_DIR=str(s / "config"))
+    if hasattr(cs, "read_listing"):
+        got, _, unread = cs.read_listing(env, s)
+        return got, unread
+    return cs.listed(env, s), None
+
+
 def cmd_install(seat: str, version: str, marketplace: str) -> int:
     cs = kit("clean_seat")
     s = require_seat(seat)
     code, seat_report = quietly(cs.cmd_install, str(s), marketplace)
-    listed = cs.listed(cs.seat_env(CLAUDE_CONFIG_DIR=str(s / "config")), s)
+    listed, unread = seat_listing(cs, s)
     own, evidence = own_install_checks(listed, version)
+    if hasattr(cs, "read_listing"):
+        own = {"plugin_listing_read": unread is None, **own}
+    else:      # an older base package cannot tell an unread listing from an empty one, so no check claims a read
+        evidence["listing_read"] = ("not told: the installed base package has no read_listing (0.2.3 and newer), "
+                                    "so a listing it could not read reads as empty")
+    if unread:
+        evidence["listing_unread"] = unread
     report = {"pass": code == 0 and all(own.values()), "seat": {"exit": code, **seat_report},
               "checks": own, **evidence}
     print(cs.strip(json.dumps(report, indent=2, ensure_ascii=False), s))
@@ -259,7 +276,11 @@ def sidecar_of(out: str) -> Path:
 def cmd_run(seat: str, prompt_file: str, out: str, allowed: list[str], model: str | None) -> int:
     cs = kit_for_sessions()
     s = require_seat(seat)
-    dirs = plugin_dirs(cs.listed(cs.seat_env(CLAUDE_CONFIG_DIR=str(s / "config")), s))
+    listed, unread = seat_listing(cs, s)
+    if unread:
+        print(json.dumps({"ok": False, "why": f"the seat's plugin listing could not be read: {unread}"}))
+        return 1
+    dirs = plugin_dirs(listed)
     if len(dirs) < 2:
         print(json.dumps({"ok": False, "why": "the plugin and its dependency are not both installed in this seat — "
                                               "run `install` first"}))

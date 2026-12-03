@@ -397,3 +397,40 @@ def test_the_structure_check_is_the_base_packages_release_check(tmp_path, capsys
     assert plugin_proof.cmd_structure(str(plugin), str(ledger), False, False) == 1
     out = capsys.readouterr().out
     assert "a CLAUDE.md at the plugin's root" in out and "the payload changed at version 1.0.0" in out
+
+
+def test_install_with_a_base_package_that_cannot_tell_an_unread_listing_claims_no_read(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    env = lambda **k: k
+    def report(cs):
+        monkeypatch.setattr(plugin_proof, "kit", lambda module: cs)
+        monkeypatch.setattr(plugin_proof, "require_seat", lambda seat: tmp_path)
+        monkeypatch.setattr(plugin_proof, "quietly", lambda fn, *a: (0, {}))
+        monkeypatch.setattr(plugin_proof, "own_install_checks", lambda listed, version: ({"installed": True}, {}))
+        printed = []
+        monkeypatch.setattr("builtins.print", lambda *a, **k: printed.append(a[0]))
+        plugin_proof.cmd_install(str(tmp_path), "0.0.0", str(tmp_path))
+        return json.loads(printed[-1])
+    older = SimpleNamespace(seat_env=env, listed=lambda e, s: [], cmd_install=None, strip=lambda text, s: text)
+    got = report(older)
+    assert "plugin_listing_read" not in got["checks"] and "not told" in got["listing_read"]
+    newer = SimpleNamespace(seat_env=env, listed=lambda e, s: [], read_listing=lambda e, s: ([], 0, None),
+                            cmd_install=None, strip=lambda text, s: text)
+    assert report(newer)["checks"]["plugin_listing_read"] is True
+
+
+def test_a_seat_listing_that_could_not_be_read_is_never_taken_for_an_empty_one(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    env = lambda **k: k
+    unread = SimpleNamespace(seat_env=env, read_listing=lambda e, s: ([], 3, "exit 3: could not read the plugin cache"),
+                             listed=lambda e, s: [])
+    assert plugin_proof.seat_listing(unread, tmp_path) == ([], "exit 3: could not read the plugin cache")
+    older = SimpleNamespace(seat_env=env, listed=lambda e, s: [{"id": "x@y"}])
+    assert plugin_proof.seat_listing(older, tmp_path) == ([{"id": "x@y"}], None)
+    monkeypatch.setattr(plugin_proof, "kit_for_sessions", lambda: unread)
+    monkeypatch.setattr(plugin_proof, "require_seat", lambda seat: tmp_path)
+    printed = []
+    monkeypatch.setattr("builtins.print", lambda *a, **k: printed.append(a[0]))
+    assert plugin_proof.cmd_run(str(tmp_path), "p.md", str(tmp_path / "t.jsonl"), [], None) == 1
+    why = json.loads(printed[-1])["why"]
+    assert "could not be read" in why and "exit 3" in why and "run `install` first" not in why

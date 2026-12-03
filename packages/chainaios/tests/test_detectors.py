@@ -9,7 +9,7 @@ from skilltree import SkillTree, detectors, is_valid, validate
 from skilltree.cohere import emit
 
 from chainaios import make_gba
-from chainaios.detectors import Aios, all_detectors
+from chainaios.detectors import Aios, Syntax, all_detectors
 
 
 def _flat(root: Path) -> None:
@@ -154,3 +154,26 @@ def test_a_chain_in_build_output_is_none_the_aios_holds(tmp_path: Path):
         cor.mkdir(parents=True)
         (cor / "SKILL.md").write_text("---\nname: my-cor\ndescription: a cor\nkind: chain-of-reasoning\n---\n")
     assert "no-chain-of-reasoning" in {p.kind for p in Aios().check({"skill_path": str(root)}, root)}
+
+
+def test_an_aios_row_is_checked_on_the_aios_folder_whatever_its_first_skill_folder_holds(tmp_path: Path):
+    """`Aios.check` hands each row the folder it was found in: an AIOS row's `skill_path: "."` names that folder, never
+    the first folder under its `.claude/skills/`, so an empty first skill folder hides no chain the AIOS holds."""
+    from chainaios import Aios as GeneralAios
+    root = tmp_path / "proj"
+    (root / ".claude" / "skills" / "aaa-empty").mkdir(parents=True)
+    cor = root / "skills" / "think"
+    cor.mkdir(parents=True)
+    (cor / "SKILL.md").write_text("---\nname: think\ndescription: a cor\nkind: chain-of-reasoning\n---\n```rune\n[A] ⇒ |B|\n```\n")
+    det = Aios()
+    assert "no-chain-of-reasoning" not in {p.kind for p in det.check(det.detect(root), root)}
+    kinds = {f["kind"] for f in GeneralAios.adopt(root, write=False).check()["findings"]}
+    assert "no-chain-of-reasoning" not in kinds
+
+
+def test_a_syntax_row_is_checked_on_the_folder_it_was_found_in(tmp_path: Path):
+    root = tmp_path / "lang"
+    (root / ".claude" / "skills" / "aaa-empty").mkdir(parents=True)
+    (root / "examples.ac").write_text("not a chain\n")
+    det = Syntax()
+    assert [p.kind for p in det.check(det.detect(root), root)] == ["not-a-chain"]

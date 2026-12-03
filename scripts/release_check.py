@@ -20,8 +20,8 @@ installed packages, so only a clean tree with its own packages imported is the t
                across two lines is found, but in its histories: every `CHANGELOG.md`, the README's `## Changelog`
                section up to the next `## ` heading, `site/data.json` (which renders that changelog), and every goal
                file and goal proof under `.claude/goals/` (a merged goal's conditions are never reworded); and always
-               the readings the flow names: `Promote a chain to golden` outside those histories, `` `cat `` in
-               `packages/*/src` and `.claude/`, a machine path or a `~/<name>` other than `~/.claude` in a tracked file
+               the readings the flow names: `Promote a chain to golden` outside those histories, `` `cat `` and a
+               descent written as a command (`CAT_DESCENT`) in each package's `src/` and `.claude/`, a machine path or a `~/<name>` other than `~/.claude` in a tracked file
   publish      the publish dry run: the public repository cloned read-only into a local bare copy, the source home's
                `scalable-publishing/bin/publish_unit.sh` mirroring the tip into it, then in a clone of the result
                `check_changelog.py --require-new`, `update_site.py` exiting 0 and changing no generated file nor leaving
@@ -303,6 +303,11 @@ def flat_hits(top: Path, sentence: str, paths: list[str]) -> list[tuple[str, int
     return hits
 
 
+CAT_DESCENT = r"(^|[^A-Za-z_`])cat ([^ ]*(SKILL\.md|\.claude/)|\{)"
+"""A descent written as a command — a line a program prints or a document gives, `cat` and then a skill's file, a
+`.claude/` folder or a path filled in at run time — which the backticked grep does not see."""
+
+
 def part_sentences(root: Path, replaced: list[str] | None) -> list[str]:
     """Not a finding: a history line; this checker's own source and tests, which carry every pattern they search for
     and plant them; for the two fixed greps alone, a line stating the grep with its pattern quoted and rule 02's own
@@ -322,9 +327,14 @@ def part_sentences(root: Path, replaced: list[str] | None) -> list[str]:
               if p not in own and not history_line(top, prefix, p, n)
               and not ("git grep" in git(top, "show", f"HEAD:{p}").splitlines()[n - 1] and f"'{golden}'"
                        in git(top, "show", f"HEAD:{p}").splitlines()[n - 1])]
-    src = [f"{prefix}/packages/*/src" if prefix else "packages/*/src", f"{prefix}/.claude" if prefix else ".claude"]
+    # each package's src/ named as it is, since git reads a `*` in a path against the whole path and so never matches a
+    # file below `packages/*/src`
+    src = [f"{prefix}/{d}" if prefix else d
+           for d in [*sorted(str(q.relative_to(root)) for q in root.glob("packages/*/src")), ".claude"]]
     found += [f"{p}:{n}: descends with `cat `, not the Read tool" for p, n, t in grep(top, "`cat ", True, src)
               if p not in own and "NOT `cat`" not in t and not ("git grep" in t and "'`cat '" in t)]
+    found += [f"{p}:{n}: tells the reader to descend with `cat `, not the Read tool" for p, n, t in grep(top, CAT_DESCENT, False, src)
+              if p not in own]
     found += [f"{p}:{n}: names a machine path" for p, n, t in grep(top, MACHINE.pattern, False, [here])
               if p not in own and MACHINE_STATED not in t and not history_line(top, prefix, p, n)]
     found += [f"{p}:{n}: names a `~/<name>` other than `~/.claude`" for p, n, _ in grep(top, HOME_NAME.pattern, False, [here])

@@ -223,6 +223,12 @@ error, never dropped]
   loader's frontmatter, one sentence one meaning with the configurable greps, the publish dry run and the tee probe;
   each is still read below for what it holds, and the rest of this proof runs beside it. Without `--replaced` it
   checks only the flow's own readings and proves nothing about the readings the change replaced.
+- THE README'S READING, before the release's PR is opened, on the committed tip: a fresh reader with none of the
+  session's conversation, given `README.md` and `DESIGN.md` whole and the release's changelog entry, says whether the
+  README says what the design says, naming everything the design holds that a newcomer needs and the README lacks,
+  and every sentence of it the design contradicts; each thing it names is fixed — in the design first when the design
+  is what lacks it — and the reading is run again until it names nothing; its verdict is kept with the release's
+  proofs.
 - the source tree, in an environment `./install.sh` built:
   - `pytest packages` passes, with the same count the README Status table states, SWI-Prolog on the path;
   - `python examples/_all/run_all.py` shows all checks ✓;
@@ -293,8 +299,10 @@ error, never dropped]
   `## License` are current text), `site/data.json` (which renders that changelog and `roadmap.json`, both checked at
   their source), and every goal file and goal proof under `.claude/goals/` (a merged goal's conditions are never
   reworded). In particular, `git grep -n 'Promote a chain to golden' HEAD -- base/chaincompiler` returns 0 lines
-  outside those histories, and so does `` git grep -nE '`cat ' `` across `packages/*/src` and `.claude/` — save, for
-  these two greps alone, a line that states the grep with its pattern quoted and rule 02's own statement that descent is
+  outside those histories, and so does `` git grep -nE '`cat ' `` across each package's `src/` and `.claude/`, with a
+  descent written as a command beside it — `cat` and then a skill's file, a `.claude/` folder or a path filled in at
+  run time, as a line a program prints — each `src/` named as it is, since git reads a `*` in a path against the whole
+  path — save, for these greps alone, a line that states the grep with its pattern quoted and rule 02's own statement that descent is
   the Read tool, NOT `cat`, and, for them as for the configurable greps below, `scripts/release_check.py` and its tests,
   which carry every pattern they search for and plant them.
 - configurable: across `git ls-files` there are no matches for
@@ -322,8 +330,11 @@ error, never dropped]
      `CLAUDE.md` at the root, no machine path, `claude plugin validate --strict` passing.
 - unit selection: `git diff --name-only <merge-base>..<tip> | python3 scalable-publishing/bin/select_units_for_paths.py
   --manifest scalable-publishing/publish-manifest.json` names `chaincompiler` and every other unit the change is meant
-  to republish, and no other — a `chaincompiler-pkg-*` unit never. Then the absorber's own dry run, from a detached
-  worktree of the source home at the tip (`git worktree add --detach <scratch> <tip>`), against the real public
+  to republish, and no other — a `chaincompiler-pkg-*` unit never. Then the absorber's own dry run, on a tip with the
+  default branch merged in first — the absorber reads each unit from the commit its public repository's newest publish
+  names to the tip, so a tip whose base predates another unit's release lists that unit published backwards, under
+  the version it held before — from a detached worktree of the source home at that tip
+  (`git worktree add --detach <scratch> <tip>`), against the real public
   repositories: `python3 <scratch>/scalable-publishing/bin/absorb.py --checkout <scratch> --state <scratch state>
   --dry-run --no-fetch --no-upload` lists under `would` a publish of exactly the units the change republishes,
   `chaincompiler`'s carrying `"tag": "v<release>"`, and under `errors` nothing — the release guard passes because the
@@ -453,7 +464,8 @@ of another `fastmcp`) · hold a protocol-era probe until the real server is up �
 streams in the machine's locale encoding · swallow a request the launcher cannot deliver · write held requests from the
 thread that reads the real server's output · read "connected" at the session's start as proof of the self-interpreter ·
 match a grader's failure phrase in a file the session read · write the launch line anywhere but `uvline.py` · run the
-release check on a dirty tree, or with a `python3` that imports another tree's packages · except a line from the
+release check on a dirty tree, or with a `python3` that imports another tree's packages · open a release's PR before
+the README's reading names nothing · except a line from the
 replaced-reading grep because it mentions `git grep` · read the README below `## Status` as history · time the
 launcher's `initialize` answer from anything but the client's first message · take the launcher's own
 `notifications/initialized` as the only proof that the real server answered · upload a version again on a 404 read

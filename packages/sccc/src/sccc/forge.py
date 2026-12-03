@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import os
 from pathlib import Path
 import re
 
@@ -63,7 +64,8 @@ class _Packages:
     (`<domain>-tree/`, a `skilltree.json` at its root), and every node of that tree is a copy of a package under the
     package's own name; a step resolves to the package, never to a node's copy, so every `SKILL.md` under a folder
     that holds a `skilltree.json` is left out. The folder itself may be a tree's root — then its nodes are its
-    packages."""
+    packages. It is read by `files_below`, so no folder no program's source lives in and no other checkout below it
+    is read."""
 
     def __init__(self, root: Path):
         self.root = root
@@ -72,8 +74,21 @@ class _Packages:
         return self.root.exists()
 
     def rglob(self, pattern: str):
-        trees = [p.parent for p in self.root.rglob("skilltree.json") if p.parent != self.root]
-        return (p for p in sorted(self.root.rglob(pattern)) if not any(t in p.parents for t in trees))
+        trees = [p.parent for p in files_below(self.root, "skilltree.json") if p.parent != self.root]
+        return (p for p in files_below(self.root, pattern) if not any(t in p.parents for t in trees))
+
+
+class _Below:
+    """A folder read as `files_below` reads it, for a reader that takes a folder and globs it."""
+
+    def __init__(self, root: Path):
+        self.root = root
+
+    def exists(self) -> bool:
+        return self.root.exists()
+
+    def rglob(self, pattern: str):
+        return iter(files_below(self.root, pattern))
 
 
 def _index(skills_dir: str | None):
@@ -85,7 +100,7 @@ def _index(skills_dir: str | None):
         roots.insert(0, _Packages(Path(skills_dir)))
     idx = sc.index_skills(roots=roots)
     if skills_dir and Path(skills_dir).exists():
-        for name, rec in sc.index_skills(roots=[Path(skills_dir)]).items():
+        for name, rec in sc.index_skills(roots=[_Below(Path(skills_dir))]).items():
             idx.setdefault(_bare(name), rec)
     return idx
 
@@ -94,8 +109,45 @@ _COORD = re.compile(r"^\d+(\.\d+)*-")
 
 
 SKIP = frozenset({".git", "node_modules", "__pycache__", ".venv", ".pytest_cache", "dist", "build"})
-"""The folders no program's source lives in: no walk for a choice point, an AIOS's skills or its kinds reads one (the
-one set; `chainaios.aios` imports it)."""
+"""The folders no program's source lives in: no walk for a choice point, a skill step, an AIOS's skills or its kinds,
+or a GBA's check reads one (the one set; `chainaios.aios` imports it)."""
+
+
+def other_checkout(folder: Path) -> bool:
+    """Whether a folder below the one being walked holds a `.git` of its own — a file (a git worktree's checkout) or a
+    folder (a repository nested inside): another copy of a repository, which no walk of an AIOS's folder enters — its
+    skills, its kinds, a name it gives, a choice point, a skill step or a GBA's check. The folder a walk starts at is
+    never asked: an AIOS rooted in a checkout reads its own folder."""
+    return (Path(folder) / ".git").exists()
+
+
+def _below(root: Path):
+    """Every folder under `root`, `root` left out, entering none no program's source lives in (`SKIP`) and no other
+    checkout (`other_checkout`), and every `skilltree.json` in `root` and in the folders entered."""
+    folders, manifests = [], []
+    for dirpath, dirnames, filenames in os.walk(root):
+        if "skilltree.json" in filenames:
+            manifests.append(Path(dirpath) / "skilltree.json")
+        keep = []
+        for d in dirnames:
+            sub = Path(dirpath) / d
+            if d in SKIP or other_checkout(sub):
+                continue
+            keep.append(d)
+            folders.append(sub)
+        dirnames[:] = keep
+    return folders, manifests
+
+
+def files_below(root: str | Path, name: str) -> list[Path]:
+    """Every file named `name` in `root` and in the folders `_below` enters, sorted: the one bounded read of a folder's
+    files, so a skill step, a choice point and a GBA's check read none in a folder no program's source lives in
+    (`SKIP`) or in another checkout below `root` (`other_checkout`)."""
+    root = Path(root)
+    if not root.is_dir():
+        return []
+    folders, _ = _below(root)
+    return sorted(p for p in (f / name for f in [root, *folders]) if p.is_file())
 
 
 def _bare(name: str) -> str:
@@ -108,17 +160,16 @@ def choice_node(node: str, root: str | Path | None, *, exclude: tuple = ()) -> d
     tree under `root` (a `skilltree.json`), its children the options, each with its coordinate; else a folder of that
     name — a materialized node's coordinate prefix ignored — whose skill folders are the options, read from the folder
     itself or, for a materialized node, its `.claude/skills/`, each named without its coordinate. Folders under one of
-    `exclude`, and under a folder no program's source lives in (`SKIP`), are never read. None when no such node holds
-    an option."""
+    `exclude`, under a folder no program's source lives in (`SKIP`), and inside another checkout below `root`
+    (`other_checkout`) are never read. None when no such node holds an option."""
     if not root or not Path(root).exists():
         return None
     root = Path(root)
     skip = [Path(x).resolve() for x in exclude]
     def kept(p: Path) -> bool:
-        if any(part in SKIP for part in p.relative_to(root).parts):
-            return False
         return not any(s == p.resolve() or s in p.resolve().parents for s in skip)
-    for manifest in sorted(m for m in root.rglob("skilltree.json") if kept(m)):
+    below, found = _below(root)
+    for manifest in sorted(m for m in found if kept(m)):
         try:
             tree = json.loads(manifest.read_text(encoding="utf-8")).get("skilltree")
         except (ValueError, OSError):
@@ -130,7 +181,7 @@ def choice_node(node: str, root: str | Path | None, *, exclude: tuple = ()) -> d
                 return {"node": node, "coord": n.get("coord"), "folder": str(manifest.parent),
                         "options": [{"name": c["name"], "coord": c.get("coord")} for c in n["children"]]}
             stack.extend(n.get("children", []))
-    for folder in sorted(p for p in root.rglob("*") if p.is_dir() and kept(p)):
+    for folder in sorted(p for p in below if kept(p)):
         if _bare(folder.name) != node:
             continue
         holders = [folder, folder / ".claude" / "skills"]

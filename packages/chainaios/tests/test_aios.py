@@ -333,6 +333,17 @@ def test_a_tree_the_aios_holds_is_read_with_it(tmp_path: Path):
     assert {"0-approach", "0.1-fast", "0.2-careful"} <= names               # every node of the tree, read with it
 
 
+def test_a_trees_node_is_read_with_the_tree_and_never_checked_as_an_aios_of_its_own(tmp_path: Path):
+    """A GBA's tree has a node per chain, each carrying `.claude`; the AIOS holds them as its tree's, so the AIOS
+    detector's row and its requirements belong to the GBA's own folder alone, never to a node."""
+    g = make_gba("triage", tmp_path / "agents" / "triage", atoms=["scope=[Symptom] ⇒ [Scope] ⇒ |Severity|"])
+    nodes = [p for p in g.root.rglob(".claude") if p.parent != g.root]
+    assert nodes                                                            # the tree's nodes carry .claude
+    a = Aios.load(g.root)
+    assert [r["folder"] for r in a.read_kinds().get("aios", [])] == [g.root]
+    assert [f for f in a.check()["findings"] if f["at"] != "."] == []
+
+
 def test_every_finding_carries_its_why(tmp_path: Path):
     root = a_project(tmp_path)
     (root / "skills" / "nameless").mkdir()
@@ -428,3 +439,161 @@ def test_a_choice_point_in_build_output_is_no_option(tmp_path: Path):
     a = Aios.adopt(root, choices=["pick"], write=False)
     assert a.options("pick") == []
     assert "missing-choice-point" in {f["kind"] for f in a.check()["findings"]}
+
+
+# ── an AIOS measured once ────────────────────────────────────────────────────
+def test_an_aios_adopted_and_checked_walks_its_folder_once(tmp_path: Path, monkeypatch):
+    """A viewer adopts an AIOS with nothing written and checks it: its own skills, its kinds and every name it gives
+    are read from one walk of its folder, whatever reads them after."""
+    import chainaios.aios as mod
+    root = a_project(tmp_path)
+    _nested_aios(root)
+    walks, second = [], []
+    real, real_folders = mod._walk, mod._folders
+    monkeypatch.setattr(mod, "_walk", lambda r, *more: walks.append(r) or real(r, *more))
+    monkeypatch.setattr(mod, "_folders", lambda r, names=False: second.append(Path(r)) or real_folders(r, names))
+    a = Aios.adopt(root, write=False)
+    report = a.check()
+    a.skills()
+    a.find_skill("run-it")
+    a.find_skill("no-such-skill")
+    assert walks == [root.resolve()]
+    assert any(f["kind"].startswith("no-") for f in report["findings"])      # the AIOS detector's chain check ran
+    assert root.resolve() not in [f.resolve() for f in second]                # and read the walk, never walked again
+
+
+def test_each_skill_file_is_read_at_most_once_for_every_name_an_aios_resolves(tmp_path: Path, monkeypatch):
+    import chainaios.aios as mod
+    root = a_project(tmp_path)
+    a = Aios.adopt(root, write=False)
+    reads: list[str] = []
+    real = mod.Skill.read
+    monkeypatch.setattr(mod.Skill, "read", classmethod(lambda cls, folder, **kw: reads.append(str(folder))
+                                                       or real.__func__(cls, folder, **kw)))
+    for name in ("no-such-skill", "run-it", "develop-it", "another-missing-one"):
+        a.find_skill(name)
+    assert len(reads) == len(set(reads))
+
+
+def test_a_name_resolves_to_the_first_folder_in_the_walk_whatever_name_matches(tmp_path: Path):
+    """The order a name resolves in is the walk's: a folder whose frontmatter names it, reached first, is found before a
+    later folder named after it — the folder's names are only read before its file, never preferred to it."""
+    root = tmp_path / "proj"
+    for d in (".claude/rules", "a/alias", "b/entry"):
+        (root / d).mkdir(parents=True)
+    (root / "a" / "alias" / "SKILL.md").write_text("---\nname: entry\ndescription: the alias\n---\nbody\n")
+    (root / "b" / "entry" / "SKILL.md").write_text("---\nname: other\ndescription: named by its folder\n---\nbody\n")
+    assert Aios.adopt(root, write=False).find_skill("entry") == root.resolve() / "a" / "alias"
+
+
+# ── another checkout below an AIOS: never read; an AIOS rooted in one reads normally (DESIGN §8) ──
+def _with_checkout(root: Path, kind: str) -> Path:
+    """`root/.worktrees/copy`, another checkout of a repository — `.git` a file (a worktree) or a folder (a nested
+    repository) — holding a copy of the project's own skills, a skill named as the project's skillchain and a node of
+    its choice point."""
+    copy = root / ".worktrees" / "copy"
+    for d in ("skills/only-in-copy", "skills/develop-it", "skills/approach/slow", ".claude/skills"):
+        (copy / d).mkdir(parents=True, exist_ok=True)
+    if kind == "worktree":
+        (copy / ".git").write_text("gitdir: /elsewhere/.git/worktrees/copy\n")
+    else:
+        (copy / ".git").mkdir()
+    (copy / "skills" / "only-in-copy" / "SKILL.md").write_text("---\nname: only-in-copy\ndescription: x\n---\n")
+    (copy / "skills" / "develop-it" / "SKILL.md").write_text("---\nname: develop-it\ndescription: x\n---\n")
+    (copy / "skills" / "approach" / "slow" / "SKILL.md").write_text("---\nname: slow\ndescription: x\n---\n")
+    return copy
+
+
+@pytest.mark.parametrize("kind", ["worktree", "repository"])
+def test_another_checkout_below_an_aios_is_none_of_its_reading(tmp_path: Path, kind: str):
+    root = a_project(tmp_path)
+    _with_checkout(root, kind)
+    a = Aios.adopt(root, write=False)
+    assert "only-in-copy" not in [s.name for s in a.skills()]
+    assert a.find_skill("only-in-copy") is None
+    assert a.find_skill("develop-it") == root.resolve() / "skills" / "develop-it"
+    assert [o["name"] for o in a.options("approach")] == ["careful", "fast"]
+
+
+def test_a_skillchain_named_only_inside_another_checkout_is_reported_missing(tmp_path: Path):
+    root = a_project(tmp_path)
+    (root / "skills" / "develop-it" / "SKILL.md").unlink()
+    (root / "skills" / "develop-it").rmdir()
+    _with_checkout(root, "worktree")
+    kinds = [f["kind"] for f in Aios.adopt(root, write=False).check()["findings"]]
+    assert "missing-development-skillchain" in kinds
+
+
+def test_a_choice_point_held_only_inside_another_checkout_is_not_found(tmp_path: Path):
+    from sccc.forge import choice_node
+    root = a_project(tmp_path)
+    copy = _with_checkout(root, "worktree")
+    (copy / "skills" / "elsewhere" / "one").mkdir(parents=True)
+    (copy / "skills" / "elsewhere" / "one" / "SKILL.md").write_text("---\nname: one\ndescription: x\n---\n")
+    assert choice_node("elsewhere", root) is None
+    assert choice_node("elsewhere", copy)["options"] == [{"name": "one", "coord": None}]
+
+
+@pytest.mark.parametrize("kind", ["worktree", "repository"])
+def test_an_aios_rooted_in_a_checkout_reads_its_own_folder(tmp_path: Path, kind: str):
+    root = a_project(tmp_path)
+    copy = _with_checkout(root, kind)
+    (copy / "CLAUDE.md").write_text("# the copy\n\nIts starting skillchain is `only-in-copy`.\n")
+    a = Aios.adopt(copy, write=False)
+    assert "only-in-copy" in [s.name for s in a.skills()]
+    assert a.find_skill("only-in-copy") == copy.resolve() / "skills" / "only-in-copy"
+    assert [o["name"] for o in a.options("approach")] == ["slow"]
+    assert "missing-starting-skillchain" not in [f["kind"] for f in a.check()["findings"]]
+
+
+def test_a_check_after_the_folder_changed_checks_it_as_it_is_now(tmp_path: Path):
+    """An AIOS held while its folder changes is checked as the folder is when the check runs: a skillchain removed
+    after the walk is reported missing, and a skill added is read."""
+    root = a_project(tmp_path)
+    a = Aios.adopt(root, write=False)
+    assert "missing-development-skillchain" not in [f["kind"] for f in a.check()["findings"]]
+    (root / "skills" / "develop-it" / "SKILL.md").unlink()
+    (root / "skills" / "develop-it").rmdir()
+    (root / "skills" / "late").mkdir()
+    (root / "skills" / "late" / "SKILL.md").write_text("---\nname: late\ndescription: late\n---\n")
+    assert "missing-development-skillchain" in [f["kind"] for f in a.check()["findings"]]
+    assert "late" in [s.name for s in a.skills()] and a.find_skill("develop-it") is None
+
+
+def test_refresh_measures_a_changed_folder_again(tmp_path: Path):
+    """Between checks an AIOS answers from the walk it took, until `refresh`."""
+    root = a_project(tmp_path)
+    a = Aios.adopt(root, write=False)
+    assert a.find_skill("late") is None
+    (root / "skills" / "late").mkdir()
+    (root / "skills" / "late" / "SKILL.md").write_text("---\nname: late\ndescription: late\n---\n")
+    a.refresh()
+    assert a.find_skill("late") == root.resolve() / "skills" / "late"
+
+
+@pytest.mark.parametrize("kind", ["worktree", "repository"])
+def test_a_gba_check_reads_no_skill_in_another_checkout_or_a_folder_no_source_lives_in(tmp_path: Path, kind: str):
+    """A GBA is checked as an AIOS's walk reads it: a skill inside another checkout below it, or under a folder no
+    program's source lives in, is no skill of the GBA, so it is never called unlisted."""
+    g = make_gba("triage", tmp_path / "agents" / "triage", atoms=["scope=[Symptom] ⇒ [Scope] ⇒ |Severity|"])
+    assert Aios.load(g.root).check()["ok"]
+    _with_checkout(g.root, kind)
+    (g.root / "node_modules" / "pkg").mkdir(parents=True)
+    (g.root / "node_modules" / "pkg" / "SKILL.md").write_text("---\nname: pkg\ndescription: x\n---\n")
+    got = Aios.load(g.root).check()
+    assert got["ok"] and "gba-unlisted-skills" not in [f["kind"] for f in got["findings"]]
+
+
+def test_a_skill_step_held_only_inside_another_checkout_is_missing(tmp_path: Path):
+    """A skill step resolves against the skills folder as an AIOS's walk reads it: a skill that lives only inside
+    another checkout below the folder is missing, as a choice point there is not found."""
+    import sccc
+    skills = tmp_path / "skills"
+    (skills / "real").mkdir(parents=True)
+    (skills / "real" / "SKILL.md").write_text("---\nname: real\ndescription: real\n---\n")
+    copy = skills / ".worktrees" / "copy"
+    (copy / "only-in-checkout").mkdir(parents=True)
+    (copy / ".git").write_text("gitdir: /elsewhere/.git/worktrees/copy\n")
+    (copy / "only-in-checkout" / "SKILL.md").write_text("---\nname: only-in-checkout\ndescription: x\n---\n")
+    rows, missing = sccc.resolve_steps("[skill:only-in-checkout] ⇒ [skill:real] ⇒ |Held|", skills_dir=str(skills))
+    assert missing == ["skill:only-in-checkout"]

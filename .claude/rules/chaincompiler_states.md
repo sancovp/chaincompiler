@@ -28,3 +28,4 @@ shipped).
 | P12 · The SDK — `../../BACKLOG.md` | ● | ● | ● |
 | P13 · The design covers the code — `../../BACKLOG.md` | ● |   |   |
 | P14 · An AIOS reads its own folder — `../../BACKLOG.md` | ● | ● | ● |
+| P15 · An AIOS measured once — `../../BACKLOG.md` | ● | ● | ● |

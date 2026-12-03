@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "goldenreq"
-version = "0.7.1"
+version = "0.7.2"
 description = "The acceptance gate for goldenization: gauges FILE requests carrying receipts; a handler ACCEPTS/REJECTS; only an accept fires the promotion effect. Nothing self-promotes."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,7 +16,7 @@ dependencies = []
 # A lazy import is an optional extra (DESIGN.md §18): the `rule-adopt` effect imports rulecatcher when an adopt is
 # ruled (effects.py, `adopt_rule`).
 [project.optional-dependencies]
-rules = ["rulecatcher==0.7.1"]
+rules = ["rulecatcher==0.7.2"]
 
 [project.scripts]
 goldenreq = "goldenreq.cli:main"

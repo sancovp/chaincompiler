@@ -207,9 +207,33 @@
         "The release flow installs this machine's environments again after a merge",
         "The public documents name the host AIOS's design gate and law as the host AIOS's"
       ]
+    },
+    {
+      "id": "P15",
+      "title": "An AIOS measured once",
+      "status": "done",
+      "blurb": "An AIOS's own skills, kinds and every name it gives are read from one walk of its folder, which enters no other checkout below it, so a viewer measures every AIOS of a tree in the time its dev flow allows.",
+      "items": [
+        "Aios is measured from one walk, each SKILL.md read at most once by its own readers, taken again by a check that finds the folder changed",
+        "The AIOS detector's chain check reads the AIOS's own folder and that walk",
+        "No walk of an AIOS's folder (its skills, kinds, names, choice points, skill steps or a GBA's check) enters another checkout below it",
+        "The plugin proof refuses a seat's listing it could not read as unread",
+        "The README names the agent slot, the two places and choice points, and CompiloApe, and is read by a fresh reader before the merge"
+      ]
     }
   ],
   "changelog": [
+    {
+      "version": "v0.7.2",
+      "date": "2026-12-02",
+      "changes": [
+        "**An AIOS is measured from one walk.** Its own skills, its kinds and every name it gives are read from one walk of",
+        "**No walk enters another checkout.** A folder below an AIOS that holds its own `.git` \u2014 a git worktree's checkout, or",
+        "**The plugin proof never takes the seat's unread listing for an empty one.** It reads the seat's listing through the",
+        "**The README** names the agent slot, the two places and choice points, that `adopt` writes only `aios.json` inside the folder and records the folder, and",
+        "Suite: 513 passed in `pytest packages`."
+      ]
+    },
     {
       "version": "v0.7.1",
       "date": "2026-12-02",

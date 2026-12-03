@@ -8,6 +8,16 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 ---
 
+## P15 — An AIOS measured once (v0.7.2, `DESIGN.md` §8 · §16 · §21)
+
+- [x] an AIOS's own skills, its kinds and every name it gives read from one walk of its folder, kept with the AIOS until `refresh` and taken again by a check that finds the folder changed, each `SKILL.md` read at most once by the AIOS's own readers and a name looked up by its folder's name before its file
+- [x] the AIOS detector's chain check reads the AIOS's own folder, never its first skill folder, and the folders the walk holds, never walking the AIOS again
+- [x] a node of a tree an AIOS holds, which carries `.claude`, is read with its tree and never given the AIOS kind's row or its requirements: a GBA made by `gba new` checks with no finding at a node of its tree
+- [x] no walk of an AIOS, of its choice points, of a skill step in its skills folder or of a GBA's check enters another checkout below it, a folder holding its own `.git` (the owner's ruling, `DESIGN.md` §8); an AIOS rooted in a checkout reads its own folder
+- [x] the plugin proof reads the seat's listing through the base package's `read_listing`, so a listing it could not read is refused as unread and is a failed check of `install`; with an older copy `install` claims no read
+- [x] the README names the agent slot, the two places and choice points, that `adopt` writes only `aios.json`, and CompiloApe, its roadmap through P15; the release flow has a fresh reader read the README whole against `DESIGN.md` before the merge
+- [x] (v0.7.2) 0.7.2 released whole by `22-seq-chaincompiler-release`
+
 ## P14 — An AIOS reads its own folder (v0.7.1, `DESIGN.md` §8 · §18 · §21)
 
 - [x] `Aios`'s reading — its skills, its kinds, the chains the AIOS detector finds it holding — stops at a folder inside it that carries a devdir, another AIOS read on its own, save one inside a tree it holds (under its `skilltree.json` or `gba.json`); measured on v0.7.0: `base/onionmorph` adopted held 69 findings, 63 of them its 21 nested AIOSes'
@@ -20,6 +30,8 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 ## P13 — The design covers the code (`DESIGN.md` READ ORDER, the host AIOS's design law)
 
 - [ ] every code file named in `DESIGN.md` or a page of `design/` it reaches, with why it exists and what it connects to: the host AIOS's design coverage gate names 158 of 233 unnamed at v0.7.0 (the seven files 0.7.0 added are named)
+- [ ] `DESIGN.md` §18's fenced list of the packages published under another name names `skillchain` (its folder is already `skillchain-compiler`) and leaves out `market` (`chaincompiler-market`); written as the build files have it when that fence's state moves to the board
+- [ ] `examples/_all/run_all.py` runs one domain through every package, as `DESIGN.md` §19 states; it runs ten (its own last line), so the README says ten
 - [ ] the written files beside the design (`ROADMAP.md`, `FEDERATION.md`, `REBUILD-SPEC.md`, `DIETC-AIOS-REBUILD.md`, the README above its changelog) placed as pages of the design, a program's source, or absorbed and deleted; its fenced state moved to the board — the ground-truth process
 
 ## P12 — The SDK (v0.7.0, `DESIGN.md` §21)

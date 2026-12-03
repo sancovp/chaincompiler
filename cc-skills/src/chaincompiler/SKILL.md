@@ -21,7 +21,7 @@ packages/  rulecatcher · honeyc · skillchain-compiler # the engine
            chainaios                                  # the agent tier (installs the chaincompiler CLI)
            personacc · personapack · goldenreq · glyphsteer · archetype · market · si
 skills/ · .mcp.json · .claude-plugin/                 # the plugin payload
-personas/ · examples/ · chains/                       # worked agents · end-to-end examples · skillchain specs
+personas/ · examples/                                # worked agents · end-to-end examples
 assets/ · site/ · scripts/ · .github/                 # generated roadmap + site, generators, workflows
 .claude/rules/                                        # the tree law · the autoload fact · the diagrams · the mint flow
 ```

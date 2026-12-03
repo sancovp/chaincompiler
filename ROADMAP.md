@@ -133,6 +133,14 @@ every finding carrying why it is wrong — so a viewer measures each AIOS once (
 every part ✓, the stale installs a renamed package left removed by `install.sh` ✓, and this machine's environments
 installed again after every merge ✓.
 
+## P15 — An AIOS measured once &nbsp;`done`
+
+An AIOS's own skills, kinds and every name it gives read from one walk of its folder, each skill file read at most
+once by its own readers, the AIOS detector reading that walk and the AIOS's own folder, and no walk entering another checkout below the
+AIOS — so a viewer measures every AIOS of a tree in the time its dev flow allows (`DESIGN.md` §8 · §16 · §21, v0.7.2).
+In v0.7.2: every part ✓, the plugin proof refusing a seat's listing it could not read ✓, and the README read by a
+fresh reader before the merge ✓.
+
 ## P13 — The design covers the code &nbsp;`planned`
 
 `DESIGN.md` is what anyone reads instead of the code (the host AIOS's design law): every file of the code named in it or a page of

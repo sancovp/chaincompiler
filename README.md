@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-496%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-513%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -26,7 +26,7 @@
 
 LLMs learn **in-context** — give the model a notation and it thinks in that notation. The hard part was never running one notation; it was *minting, checking, composing, and organizing* them reliably. ChainCompiler is the machine for that. The point isn't any single notation — it's the factory that produces them, with a linter at every seam so the model can't drift out of its own syntax.
 
-> **It is all syntax, by design.** Nothing here judges whether a chain's *content* is good. The compilers guarantee **well-formed, composable, organized** artifacts. Correctness of thought is not their job — and that boundary is load-bearing.
+> **It is all syntax, by design.** Nothing here judges whether a chain's *content* is good. The compilers make **well-formed, composable, organized** artifacts. Correctness of thought is not their job — and that boundary is load-bearing. A gate checks form at two strengths: a language forged *shape-only* admits any chain in the right shape, whatever its words; a language forged *strict* also refuses every word its examples do not hold. The constructors (`construct_language`, `roll_up_algebra`, and so every agent built on them) forge strict; `accc.forge` and `chaincompiler.forge` stay shape-only unless asked.
 
 ---
 
@@ -35,8 +35,18 @@ LLMs learn **in-context** — give the model a notation and it thinks in that no
 ChainCompiler is built to specialize itself and put out an instance of itself — its library, its build tool and its
 agent, with a registry of what that instance holds — which another person fills with their own syntaxes, chains and
 agents and runs as their own, without changing what makes it ChainCompiler. A fork is the same instance with another
-filling. It stands on the base skill package for Claude Code and on SkillTree, adds to the native skill system without
-replacing it, and holds nothing of what is built on it. How far that is built is the roadmap's P11.
+filling. The build tool's stamper (`scaffold_repo`, the tool `si_scaffold_repo`) puts such an instance out from a skill
+tree: a folder of its own holding the tree, a `requirements.txt` pinning `chaincompiler-si` at the release, a
+`.mcp.json` registering both servers through uv, and a registry of its own, joined under a parent's when one is
+named. It stands on the base skill
+package for Claude Code and on SkillTree, adds to the native skill system without replacing it, and holds nothing of
+what is built on it. How far that is built is the roadmap's P11.
+
+Its layer has three parts: a **maker agent**, CompiloApe, which makes things with ChainCompiler; the maker's **build
+tool**, the building half of the self-interpreter (`si-build-server`), used inside the thing being made and never
+registered by the plugin; and a **navigator** at your own agent, the other half (`si-server`), which the plugin
+registers, moving among every AIOS you have made. A layer knows itself and what is beneath it, never what is above:
+ChainCompiler knows the base skill package and SkillTree, and nothing built on ChainCompiler.
 
 ---
 
@@ -68,7 +78,7 @@ The `*CC`s are *constructors*, `skillchain` is the *composition operator*, `Skil
 <img src="assets/roadmap.svg" alt="ChainCompiler roadmap" width="900"/>
 </div>
 
-**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `✓` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `✓` · **P7 Plugin** `✓` · **P8 GlyphSteer** `✓` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `✓` · **P12 The SDK** `✓` · **P13 The design covers the code** `planned`
+**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `✓` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `✓` · **P7 Plugin** `✓` · **P8 GlyphSteer** `✓` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `✓` · **P12 The SDK** `✓` · **P13 The design covers the code** `planned` · **P14 An AIOS reads its own folder** `✓` · **P15 An AIOS measured once** `✓`
 
 Full detail in **[ROADMAP.md](ROADMAP.md)** (live on the **[site](site/)**); concrete tasks in **[BACKLOG.md](BACKLOG.md)**. The image and the site are *generated* from [`roadmap.json`](roadmap.json) by [`scripts/update_site.py`](scripts/update_site.py) — edit the data, run the script, everything updates.
 
@@ -81,7 +91,8 @@ Full detail in **[ROADMAP.md](ROADMAP.md)** (live on the **[site](site/)**); con
 
 <br/>
 
-Learns a notation's grammar from examples (`catch`), then lints text against it (`lint`) with a two-axis verdict:
+Learns candidate rules for a notation from examples (`catch`); a person adopts the ones that hold (`adopt`); then it
+lints text against the adopted rules (`lint`) with a two-axis verdict:
 
 - **`orthogonal`** — a known token in the wrong slot → *steerable* (rotate it).
 - **`syntax_break`** — a token foreign to the language → *fatal*.
@@ -89,8 +100,10 @@ Learns a notation's grammar from examples (`catch`), then lints text against it 
 This is the gate that keeps the model writing valid custom syntax. *(Vendored at [`packages/rulecatcher`](packages/rulecatcher) — zero deps, 47 tests.)*
 
 ```bash
-rulecatcher catch examples.txt --scope mydsl
-rulecatcher lint  newtext.txt  --scope mydsl   # non-zero on a violation → CI-gateable
+rulecatcher catch  examples.txt --scope mydsl
+rulecatcher review --scope mydsl               # the candidate rules it learned, each with its id
+rulecatcher adopt  <id> <id> --actor <who>     # lint judges only the rules a person adopted
+rulecatcher lint   newtext.txt --scope mydsl   # non-zero on a violation → CI-gateable
 ```
 </details>
 
@@ -102,8 +115,8 @@ rulecatcher lint  newtext.txt  --scope mydsl   # non-zero on a violation → CI-
 Parses the **Dense Rune-Chain** glyph notation (`🌸‍💧 → 🍯 → 🍹`) into an AST, then renders it through lenses: triples, Prolog, Cypher, prose. `dietc` (a modular-nutrition compiler) rides on top — proof that honeyc hosts arbitrary domain compilers.
 
 ```bash
-honeyc norm   examples/mbr.rune
-honeyc render examples/mbr.rune --as prose
+honeyc norm   packages/honeyc/examples/mbr.rune
+honeyc render packages/honeyc/examples/mbr.rune --as prose
 ```
 </details>
 
@@ -112,7 +125,7 @@ honeyc render examples/mbr.rune --as prose
 
 <br/>
 
-Wires the linter + compiler into the `learn → gate → compile` loop and writes the result as a `SKILL.md`. The agent tier above the chain compilers, **`chainaios`**, is the SDK every maker calls: the general AIOS (`chainaios.aios` — make, adopt, load and check any folder that is an AIOS), the top-door `construct_language()`, the roll-up into closed chain systems and the agent shapes (GBA · COG · HBA), and it installs the `chaincompiler` command. The whole design is [`DESIGN.md`](DESIGN.md).
+Wires the linter + compiler into the `learn → gate → compile` loop — **forge** a language from examples, **gate** a chain against it, **package** it as a `SKILL.md`, and **prime**: render the block that teaches a model the language's grammar, to put in its context — and writes the result as a `SKILL.md`; ACCC ships three seed languages, `generic`, `debug` and `research`. Beside the tiers, **`personacc`** compiles a whole persona (description blocks, attention chains and the chains of reasoning that use them) into one skill or an agent's seats, and **`personapack`** holds ten ready personas, each graded `seed`, `proven-in-forge` or `tested-with-receipt` by the evidence its folder ships. The agent tier above the chain compilers, **`chainaios`**, is the SDK every maker calls: the general AIOS (`chainaios.aios` — make, adopt, load and check any folder that is an AIOS; adopting a folder writes only its `aios.json` inside it and records the folder in the record of made agents, and `adopt(write=False)` writes nothing), its two places (a workspace where its main skillchain runs and a dev space where its program changes) and its choice points (a step of the main skillchain, written `[choice:<node>]`, that picks among the children of a node of its tree by the grades kept for each), the agent slot (`chaincompiler agent seat` and `agent call`, which seat and call any AIOS that carries a manifest), the top-door `construct_language()`, the roll-up into closed chain systems and the agent shapes (GBA · COG · HBA), and it installs the `chaincompiler` command. ChainCompiler's own maker agent, **CompiloApe**, is made with it and fills the agent slot by default; a host calls it through a skill. The whole design is [`DESIGN.md`](DESIGN.md).
 
 ```bash
 chaincompiler layers     # print the stack
@@ -230,6 +243,24 @@ open seam. Its spec is [`packages/archetype/ARCHETYPE-COMPILER.md`](packages/arc
 its correspondence map beside it ([`DESIGN.md`](DESIGN.md) §12).
 </details>
 
+<details>
+<summary><b>🏆 goldenreq</b> — the acceptance gate <i>(nothing promotes itself)</i></summary>
+
+<br/>
+
+A gauge may detect quality; it may never certify itself. A gauge — an agent, a check — files a request onto an
+append-only queue: a chain made golden (`chain-golden`), rules adopted (`rule-adopt`), a skill made a canonical
+template (`template-promote`), a pack's grade raised (`pack-grade-bump`), or an agent granted the right to mint
+(`mint-grant`). A handler accepts or rejects it, a rejection with its reason, and only an accept fires the effect. Every
+verdict is kept, so the verdicts can later teach an acceptance model ([`DESIGN.md`](DESIGN.md) §9).
+
+```bash
+goldenreq file chain-golden <the note> --requester <who> --evidence <a receipt>
+goldenreq list                                   # the handler's inbox
+goldenreq accept <request id> --by human:<who>   # or: goldenreq reject <request id> --by <who> --reason <why>
+```
+</details>
+
 ---
 
 ## SkillTree — a tree you Read your way down
@@ -241,18 +272,18 @@ Claude Code auto-loads **one layer** of `.claude/skills/` and **won't descend** 
 </div>
 
 <details>
-<summary><b>The real <code>cc_tree_test</code> — on disk</b></summary>
+<summary><b>A tree on disk — an example</b></summary>
 
 <br/>
 
 ```
-cc_tree_test/
-  .claude/skills/cc-skill-tree/SKILL.md          ← root (the ONLY thing that auto-loads)
+my-tree/
+  .claude/skills/my-tree/SKILL.md                ← root (the ONLY thing that auto-loads)
   reason/.claude/skills/reason/SKILL.md
-  reason/thinklikeeinstein/.claude/skills/thinklikeeinstein/SKILL.md   ← real CoR leaf
+  reason/thinklikeeinstein/.claude/skills/thinklikeeinstein/SKILL.md   ← a CoR leaf
   reason/simplify-attn/.claude/skills/simplify-attn/SKILL.md
   debug/.claude/skills/debug/SKILL.md
-  debug/debug-attn/.claude/skills/debug-attn/SKILL.md                  ← real AC leaf
+  debug/debug-attn/.claude/skills/debug-attn/SKILL.md                  ← an AC leaf
 ```
 
 The root's body — the breadcrumbs:
@@ -267,8 +298,8 @@ Only this layer is loaded now. To descend, use the **Read tool** on a child belo
 </details>
 
 ```bash
-skilltree build cc_tree_test.manifest.json cc_tree_test   # JSON → tree, then validate
-skilltree validate cc_tree_test                            # every breadcrumb must resolve
+skilltree build my-tree.manifest.json my-tree   # a tree's manifest (its JSON) → its folders, then validate
+skilltree validate my-tree                       # every breadcrumb must resolve
 ```
 
 The manifest is the org chart — **edit it however you want, rebuild, and every breadcrumb + dir regenerates.**
@@ -287,26 +318,53 @@ claude plugin install chaincompiler@chaincompiler
 
 Every session then carries the plugin's skills, its usage hook, its two commands (`/improve-skills`,
 `/skill-dashboard`) and its `skill-improver` agent, the base skill package `paia-base-kit` installed beside it, and the
-navigator half of its self-interpreter MCP server. Claude Code starts the plugin's
+navigator half of its self-interpreter MCP server, whose five tools read any skill tree you point them at:
+`si_walk` walks it by its breadcrumbs, `si_reachable` lists every skill reachable from its root, `si_read_skill` finds
+a skill by name and returns its body, `si_search` searches it, optionally inside one branch, and `si_aioses` lists every
+AIOS made on this machine that the record of made agents holds. Claude Code starts the plugin's
 small launcher (`server/launch.py`, through `uv run`), which answers at once and starts the server itself —
 `si-server` from `chaincompiler-si==<release>` — behind it, so the first session connects even while uv is still
 installing the server's packages; each skill that runs package code says, before its first code block, the `uv run`
-line that runs it.
+line that runs it. Its eight capability skills are where to start: `forge-attention-chain`, `forge-cor` and
+`forge-skillchain` make a chain of each kind, `construct-language` a whole language (an attention chain, a chain of
+reasoning and the skillchain over them) in one call, and `make-prompt`, `make-persona`, `big-generator` and
+`persona-generator` build prompts and personas through the prompt engine; ask Claude to make one, or call the skill by
+name.
 
-**As a library, from PyPI.** The fifteen packages are on PyPI at one version, each pinning its siblings exactly, so one
-package brings the rest of its release:
+**As a library, from PyPI.** On Python 3.11 or later, the fifteen packages are on PyPI at one version, each pinning its
+siblings exactly, so one package brings the rest of its release; `chainaios`, which `chaincompiler-si` brings, installs
+the `chaincompiler` command the rest of this Quickstart runs:
 
 ```bash
 pip install chaincompiler-si     # the self-interpreter, with the agent tier and the three chain compilers
 pip install glyphsteer chaincompiler-market personapack chaincompiler-archetype goldenreq   # the packages beside the tiers
 ```
 
-**From a clone, to work on ChainCompiler itself:**
+⚠ The self-interpreter's build tool, `si-build-server`, holds `si_interpret`, which executes arbitrary Python with the
+permissions of the process running the server: run only programs you trust. The plugin registers only the navigator,
+`si-server`, which holds no such tool.
+
+**It watches its own use.** The plugin's usage hook logs every skill a session uses; `ccmarket usage` counts them,
+`ccmarket dashboard` writes one page of the skills and how often each was used, and `ccmarket check-metadata` checks
+every skill carries the metadata a marketplace lists. A skill that should have been used, or one that did not exist, is
+filed (`ccmarket mark-problem`, `ccmarket report-missed`) into a queue (`ccmarket reports`) that `/improve-skills` and the
+`skill-improver` agent work, each report closed with what was made (`ccmarket resolve`). Its marketplace is a git
+repository whose `registry.json` lists what an instance of ChainCompiler makes and holds — an AIOS, a skillchain, a
+chain of reasoning, an attention chain and a syntax — beside a skill, a tree, an exchange, a tool server and a child
+registry: a contribution is a pull request adding an
+entry, which the registry's gate (`ccmarket validate-registry`) admits as `unverified`, and only a maintainer makes one
+`verified` (`ccmarket promote`).
+
+**From a clone, to work on ChainCompiler itself:** this public repository is a mirror of ChainCompiler's one source
+home, written whole at every release, so a change is made there and reaches here as a release with a new changelog
+version; its release flow, `.claude/rules/22-seq-chaincompiler-release.md`, names every check a release passes,
+`pytest scripts/tests`, `lint-imports` and `scripts/check_versions.py` among them ([`DESIGN.md`](DESIGN.md) §18 · §19).
 
 ```bash
-# install every package in the repository, editable — rulecatcher included.
-# one clone, one command, no external setup.
-./install.sh            # pip install -e packages/* (no-deps)
+# install every package in the repository, editable — rulecatcher included — into a virtual environment of
+# its own: install.sh first removes the editable installs a renamed package left in whichever python3 runs it.
+python3 -m venv .venv && . .venv/bin/activate
+./install.sh            # pip install -e packages/* (no-deps); SWI-Prolog on the path runs the two tests of emitted Prolog
 
 python3 examples/_all/run_all.py   # ⭐ THE everything example — one domain through 10
                                    #    packages, end to end: persona → honeyc → gate →
@@ -317,6 +375,59 @@ chaincompiler demo      # construct a 'triage' language: AC + CoR + SC in one ca
 sccc        demo        # chain an AC + CoR + skill into one SKILL.md
 skilltree   demo        # build a breadcrumb tree, walk it, break a crumb → caught
 ```
+
+**Make a first agent, and check it.** A GBA is an agent in its own folder: a persona reasoning over attention chains,
+rolled up into a skillchain it walks. `gba new` writes its `CLAUDE.md` (the persona), its `.claude/rules`, the tree of
+its chains, its `kb/`, the `bandit-chain-system` skill and its manifest, `gba.json`; a Claude Code session that reads
+into the folder loads the agent, and `agent seat` gives it a launcher of its own. Any folder that carries a devdir — `.claude`, `.heaven`, `.agents`, `.cave`,
+`.onionmorph` or `.starsystem` — is an AIOS, and one ChainCompiler did not make is adopted as it stands:
+
+```bash
+chaincompiler gba new triage ./triage-agent -a 'scope=[Symptom] ⇒ [Scope] ⇒ |Severity|'   # an agent from one chain
+chaincompiler gba check ./triage-agent        # is it whole? (exits 1 on a violation)
+chaincompiler aios adopt ./my-project         # take a folder that exists: writes its aios.json, and records it
+chaincompiler aios check ./my-project         # exits 1 on an error; every finding says what is wrong, why, and what fixes it
+chaincompiler done set ./my-project pytest -q    # the task's done-check, kept in .chaincompiler-done.json; the command and its arguments, unquoted
+chaincompiler done check ./my-project            # runs it; exits 0 when done, 1 when not (here, until the project has tests), 2 when no check is set
+chaincompiler agent seat ./triage-agent --scope project --project ./my-project   # bind it to my-project
+chaincompiler agent call --project ./my-project "triage this report"   # it works in my-project; reports done
+```
+
+`-a` takes `<name>=<chain>`: the chain, under the name it is held by in the agent's tree; give `-a` once for each
+chain; a name given twice, or one the agent already holds, is refused. A GBA's gated bodies live in the sibling folder `.<name>.src/` that `gba new` writes beside it (here
+`./.triage-agent.src/`): copy the agent with that sibling, and change a skill through `gba construct` or the body in
+its sibling, never by editing the tree — `gba check` refuses a hand-edited body or a skill the manifest does not list,
+and `gba rebuild` writes the tree again from `gba.json` and its sibling. `./my-project` is any folder of yours that
+carries a devdir. An adopted folder names its starting and development skillchains on a line of its `CLAUDE.md` holding the words
+`starting skillchain` (or `development skillchain`) and the skill's name in backticks; where it names none, `aios adopt`
+takes them as `--main` and `--dev`, its dev space as `--dev-space`, and `--dry-run` shows what it would record and
+writes nothing, not even `aios.json`. A warning of `aios check` — a skillchain or a dev space not named, a kind of chain
+the folder holds none of — leaves the AIOS usable and says what would complete it; an error exits 1. `agent seat` takes any AIOS that carries a manifest (`aios.json` or `gba.json`) and refuses one that does not; it
+records its binding in the project's `.claude/` with `--scope project` (the project a folder other than the agent's
+own), and in your own Claude Code configuration folder without it, where every project you call from finds it;
+`--build-tool` also gives the seated agent's sessions the building half of the self-interpreter, `si-build-server`; the
+agent's launcher (`run-<agent>`) and its settings file are written beside the agent's folder either way. `agent call`
+hands the task to a Claude Code session through that launcher, with the caller's environment left out, so it needs
+Claude Code signed in; the agents a seated agent makes are recorded in its `kb/made-agents.json` while it runs and
+carried into your record when its launcher ends (`chaincompiler agent record` does the same by hand). `gba new`, `aios new` and `aios adopt` also record each folder in the record of made agents, a
+file in your Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), or wherever
+`CHAINCOMPILER_AIOS_RECORD` names. After the first agent: `gba construct` adds a chain system to it, `gba search` finds a
+skill in its tree, `gba rebuild` writes its tree again from `gba.json`; for an AIOS, `aios new` makes one, and
+`aios show`, `aios choose`, `aios grade` and `aios gap` read, pick, grade and write down the gaps of its choice points
+(`DESIGN.md` §8).
+The other two agent shapes are made the same way: `chaincompiler cog new` makes a Challenger · Generator · Observer
+flow, three seats around a shared workspace, and `chaincompiler gba hba` an agent that dispatches select and construct
+seats as subagents. `chaincompiler persona <prompt file>` compiles a glyph persona program — its legend, its workflow
+and its role — into a skill and its legend, and `chaincompiler persona-step <skill folder>` walks that persona's
+workflow, saying which step to perform now and moving on when it is performed.
+
+`chaincompiler gba mint` makes a sibling agent from one that exists, and only under a grant: someone files the request
+(`goldenreq file mint-grant <the agent's folder> --requester <who>`), and someone other than the one who asked accepts
+it (`goldenreq accept`), which writes the grant file beside the agent's folder. To have
+ChainCompiler's maker agent do the making, install the **CompiloApe** plugin — a project and plugin of its own, its
+folder its own one-plugin marketplace (`claude plugin marketplace add <its folder>`, then `claude plugin install
+compiloape@compiloape`): its `install` skill lays out your own folder of the agent, and its `call` skill hands it a task
+and returns what it made, without seating its persona in your session.
 
 > **[`examples/_all`](examples/_all)** is the dogfood: not ten isolated demos, but
 > **one artifact built by all ten tools in sequence** — proving every operation
@@ -345,7 +456,7 @@ chaincompiler/                 # the monorepo (this repo)
   skills/ · .mcp.json · .claude-plugin/          # the plugin payload: its skills, its server's registration, its manifests
   server/ · hooks/ · commands/ · agents/         # the server's launcher · the usage hook · two commands · the skill-improver agent
   cc-skills/ · workspace/                        # the dev skills' tree · work on the project (never published)
-  personas/ · examples/ · chains/                # worked agents · end-to-end examples · skillchain specs
+  personas/ · examples/                          # worked agents · end-to-end examples
   packages/
     rulecatcher/   honeyc/   skillchain-compiler/  # the engine (rulecatcher: zero deps)
     chaincompiler/                                 # the base
@@ -353,6 +464,10 @@ chaincompiler/                 # the monorepo (this repo)
     chainaios/                                     # the agent tier (owns the `chaincompiler` CLI)
     personacc/   personapack/   goldenreq/   glyphsteer/   archetype/   market/   si/
 ```
+
+Four folders publish under another name on PyPI: `accc` as `chaincompiler-accc`, `archetype` as
+`chaincompiler-archetype`, `si` as `chaincompiler-si`, and `market` as `chaincompiler-market` (import `ccmarket`); every
+other package publishes under its folder's name, `skillchain-compiler` importing as `skillchain`.
 
 `./install.sh` wires every package editable. **SkillTree** is published standalone on PyPI as
 **[`agent-skilltree`](https://pypi.org/project/agent-skilltree/)** (the bare name `skilltree` is taken by
@@ -381,6 +496,30 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.7.2 — 2026-12-02
+
+An AIOS measured once.
+
+- **An AIOS is measured from one walk.** Its own skills, its kinds and every name it gives are read from one walk of
+  its folder, kept with the AIOS until `refresh` and taken again by a check that finds the folder changed since, each
+  `SKILL.md` read at most once by the AIOS's own readers and a name looked up by its folder's name before its file;
+  the AIOS detector's chain check reads that walk, never walking the AIOS again, and reads the AIOS's own
+  folder, where it read the first of its skill folders; a node of a tree the AIOS holds is read with its tree and never
+  checked as an AIOS of its own, so a GBA `gba new` makes checks with no finding at a node of its tree (§8).
+- **No walk enters another checkout.** A folder below an AIOS that holds its own `.git` — a git worktree's checkout, or
+  a repository nested inside — is never read as the AIOS's: none of its skills, no name the AIOS gives, no choice
+  point and no skill step a skillchain names is taken from it, and a GBA's check reads none of it; a skill folder that
+  is itself such a checkout is never read; an AIOS whose own folder is such a checkout reads it as any AIOS reads its
+  folder (§8).
+- **The plugin proof never takes the seat's unread listing for an empty one.** It reads the seat's listing through the
+  base skill package's `read_listing` where the installed copy has one, so a listing it could not read stops `run`
+  with what it did and is a failed check of `install`; with an older copy, which cannot tell the two apart, `install`
+  claims no read (§16).
+- **The README** names the agent slot, the two places and choice points, that `adopt` writes only `aios.json` inside the folder and records the folder, and
+  CompiloApe, and its roadmap runs through P15; the release flow has a fresh reader read the README whole against the
+  design before the merge.
+- Suite: 513 passed in `pytest packages`.
 
 ### v0.7.1 — 2026-12-02
 
@@ -1163,8 +1302,8 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 84 |
 | `chaincompiler` | the base | 9 |
 | `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 13 |
-| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 131 |
-| `personacc` / `personapack` | personas | 16 / 30 |
+| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 156 |
+| `personacc` / `personapack` | a persona compiled whole · ten ready personas, each graded | 16 / 30 |
 | `goldenreq` | the acceptance gate and its five effects | 15 |
 | `glyphsteer` | retrieval steering | 61 |
 | `archetype` | archetype-as-state-machine compiler | 11 |
@@ -1173,7 +1312,7 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through | — (exercised by `sccc`'s tests) |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.1.0; import `skilltree`) | — (its own suite) |
 
-**496 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**513 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 

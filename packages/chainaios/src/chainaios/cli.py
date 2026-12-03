@@ -513,7 +513,7 @@ def cog_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
     c = make_cog(domain, root, atoms=list(atoms))
     click.echo(f"══ COG '{domain}' → {c.root}  (flow valid: {c.closed}) ══")
     click.echo(f"  seats: ./C ./G ./O (each an AIOS you go to)  ·  shared: ./workspace")
-    click.echo(f"  flow : cat {c.flow.relative_to(c.root) if c.flow else '—'}  (the C→G→O workflow you walk)")
+    click.echo(f"  flow : Read {c.flow.relative_to(c.root) if c.flow else '—'}  (the C→G→O workflow you walk)")
 
 
 @cog.command("flow")

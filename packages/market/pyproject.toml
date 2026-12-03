@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chaincompiler-market"
-version = "0.7.1"
+version = "0.7.2"
 description = "ChainCompiler's marketplace: the exchange (several skill trees under one master), the reports queue, and the registry with its trust levels, contribution gate and federation walk"
 readme = "README.md"
 requires-python = ">=3.11"

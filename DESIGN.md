@@ -71,7 +71,7 @@ with its task in `BACKLOG.md`.
 document always states the current design and nothing else. What changed, what it replaced and why go in
 the README's `## Changelog` — the project's one history, gated by `scripts/check_changelog.py`.
 
-**Where work state lives.** `roadmap.json` holds the phases (P0–P13; rendered to the roadmap SVG, the site and
+**Where work state lives.** `roadmap.json` holds the phases (P0–P15; rendered to the roadmap SVG, the site and
 the board `.claude/rules/chaincompiler_states.md`, and mirrored in prose by `ROADMAP.md`) and `BACKLOG.md` holds
 the tasks under them. Both move in the same change as the work
 (`.claude/rules/00-keeping-roadmap-and-backlog-current.md`); the board is never edited by hand. A question only the
@@ -177,6 +177,10 @@ decided keeps the status the target holds. A decision whose snapshot carries no 
 bytes on every build leaves it out — is read as the oldest, and importing it twice records it once.
 
 > **END OF STATE FENCE**
+
+A rule `catch` learns is a candidate until a person adopts it (`rulecatcher review` lists a scope's candidates with
+their ids, `rulecatcher adopt` takes them): `lint` judges text against a scope's adopted rules alone, so a scope gates
+text once its rules are adopted, and a scope holding none adopted passes every text.
 
 **honeyc** (`packages/honeyc`) compiles the Dense Rune-Chain notation (`[Entity]`, `|Bounded|`, `⇒`, `⇔`,
 relation markers, scopes, placeholders): a Lark grammar parses it to an AST, `normalize` flattens it to
@@ -303,7 +307,8 @@ session without the persona found. A persona carries the grade the evidence in t
 ## §7 The agent tier — `chainaios`
 
 `packages/chainaios` builds on the chain compilers and installs the `chaincompiler` command (`layers`,
-`demo`, `persona`, `persona-step`, `gba new|construct|mint|search|check|hba`, `cog new|flow`, `agent seat|call|record`, `done set|show|check`).
+`demo`, `persona`, `persona-step`, `gba new|construct|mint|search|check|hba|rebuild`, `aios new|adopt|check|show|choose|grade|gap`,
+`cog new|flow`, `agent seat|call|record`, `done set|show|check`).
 
 - **`construct_language(domain, ac_chain=, cor_persona=)`** mints a domain's attention chain, its CoR (the
   BANDIT unless one is given) and a skill chain over both — three skill dirs in one call.
@@ -472,8 +477,23 @@ of it.
   (its own `aios.json` or `gba.json`), and a choice point is found by the chain compiler's own rule for a choice step
   (§5), which stops at none; a skill found that way is resolved, never counted among the AIOS's own. The folders no
   program's source lives in (`.git`, `node_modules`, `__pycache__`, `.venv`, `.pytest_cache`, `dist`, `build`) are read
-  by none of these walks. Every finding `check` returns carries the finding's own words: what is wrong, why it is wrong
-  and what fixes it, and `chaincompiler aios check` prints all three.
+  by none of these walks — nor by the resolution of a skill step a skillchain names in its skills folder (§5), nor by a
+  GBA's check — and neither is a folder strictly below the AIOS's own that holds a `.git` of its own — a file or a
+  folder: a git worktree's checkout, or a repository nested inside — since it is another copy of a repository, its
+  skills never the AIOS's and no name the AIOS gives resolved inside it, a choice point and a skill step included; a
+  skill folder that is itself such a checkout, or a link to one, is one of these folders and is never read; an AIOS
+  whose own folder is such a checkout reads it as any AIOS reads its folder. Every finding `check` returns carries the finding's own words: what is wrong, why it is wrong
+  and what fixes it, and `chaincompiler aios check` prints all three. An AIOS is measured from one walk of its folder:
+  its own skills, its kinds, every name it gives and the chains the AIOS detector finds it holding are all read from
+  that walk, made the first time a reader needs it and kept with the AIOS, each `SKILL.md` in it read at most once by
+  the AIOS's own readers (the detectors read a skill's kind through SkillTree, on their own) and a name looked up by its
+  folder's name before its file — so a viewer that adopts an AIOS and checks it walks its folder once, and the detectors
+  `check` runs read the folders that walk holds as the AIOS's own. The walk is kept until `refresh`, and a check that
+  finds the folder changed since the walk was taken — a folder, a skill, a manifest or a `.git` added or removed, a
+  `SKILL.md` edited — takes it again, so a check judges the folder as it is when it runs; between checks, an AIOS held
+  while its folder changes answers its skills, its kinds and its names from the walk it took. The AIOS kind's row, and
+  ChainCompiler's requirements of an AIOS with it, is the AIOS's own folder's alone: every other folder of that walk
+  that carries a devdir is a node of a tree the AIOS holds, read with its tree and never checked as an AIOS of its own.
 - **The general makes nothing particular.** The patterns a particular system requires of its AIOSes — a design, a
   board, a map — are that system's detectors, plugged into SkillTree beside ChainCompiler's (§10); `Aios.check()`
   runs whatever is installed and names none of it.
@@ -781,7 +801,10 @@ structure check that package's `plugin_check.py` (`../paia-base-kit/DESIGN.md` �
 base package — the `installPath` `claude plugin list --json` gives, or a folder `--base-kit` or `PAIA_BASE_KIT` names —
 and imported from there, the listing read once a run; a listing that could not be read (the command failing, not
 answering within a minute, or answering no list) is refused as unread, with what it did, and never as a base package
-not installed; a session's seat takes the base package at 0.2.1 or newer, the first whose seat keeps the tool
+not installed; the seat's own listing, read by `install` and `run`, is read through the base package's `read_listing`
+where its copy has one (0.2.3 and newer), so a seat's listing it could not read is refused as unread and is a failed
+check of `install`, never a plugin not installed — and where its copy is older and cannot tell an unread listing from an
+empty one, `install` makes no check of a read and says so in its report; a session's seat takes the base package at 0.2.1 or newer, the first whose seat keeps the tool
 servers of the plugin a session is given, and `plugin_proof.py` refuses an older one, naming it. `plugin_proof.py`
 keeps only what is this plugin's own — its install checks beyond the general ones (the release's version, every shipped
 skill nested ones included, the launcher's files, the pinned server), the check that the session's `python3` imports
@@ -1101,6 +1124,17 @@ A version is released whole, by the release flow, and holds everything its line 
   comments on a default description say what the code does. Proven as every release is, the walk by its own flow
   (`.claude/rules/22-seq-aios-reads-its-own-folder.md`): every AIOS of the source home's bands measured before and
   after, no name an AIOS gives lost and no skill read by no AIOS.
+- **0.7.2 — an AIOS measured once.** An AIOS's own skills, its kinds and every name it gives are read from one walk of
+  its folder, each `SKILL.md` read at most once by the AIOS's own readers, kept until `refresh` and taken again by a
+  check that finds the folder changed, and the AIOS detector's chain check reads that walk and the AIOS's own folder,
+  never its first skill folder, and a node of a tree the AIOS holds is never checked as an AIOS of its own (§8); no walk
+  of an AIOS, of its choice points, of a skill step in its skills folder or of a GBA's check enters another checkout
+  below it, a folder holding its own `.git` (§8); the plugin proof reads the seat's listing through the base package's
+  `read_listing`, so a listing it could not read is refused as unread, and with an older copy, which cannot tell an
+  unread listing from an empty one, `install` claims no read (§16). The README names the agent slot, the two
+  places and choice points, that `adopt` writes only `aios.json`, and CompiloApe, and its roadmap runs through P15; the
+  release flow has a fresh reader read the README whole against this design before the merge. Proven as every release
+  is, the walk by its own flow, and a viewer's measure of every AIOS of a tree timed against its dev flow's budget.
 
 ## §22 Held ideas
 
