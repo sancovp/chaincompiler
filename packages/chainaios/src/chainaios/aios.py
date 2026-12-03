@@ -42,6 +42,10 @@ MANIFEST = "aios.json"
 GBA_MANIFEST = "gba.json"
 VERSION = 1
 TREE_MANIFEST = "skilltree.json"
+CHAIN_MANIFEST = "chain.json"
+MANIFESTS = (CHAIN_MANIFEST, TREE_MANIFEST, GBA_MANIFEST, MANIFEST)
+"""Every manifest an AIOS's readers read inside its folder: a skillchain's steps, a tree's kinds, a GBA's and an
+AIOS's own — each in the measure's stamp, since an edit made in place to one changes no folder's time."""
 GRADES = ("🏆", "✅", "⚠️", "❌")                         # best first; ❌ is demoted out of what a choice recalls
 _RANK = {g: i for i, g in enumerate(GRADES)}
 _STARTING = re.compile(r"starting skillchain[^`\n]*`([^`]+)`", re.I)
@@ -93,14 +97,18 @@ def _folders(root: Path, names: bool = False):
         dirnames[:] = keep
 
 
-def _walk(root: Path, pruned: list | None = None):
+def _walk(root: Path, pruned: list | None = None, files: dict | None = None):
     """The one walk an AIOS is measured by: every folder `_folders(root, names=True)` yields, in its order, each with
     whether it is one of the AIOS's own (`_folders(root)` yields it) — so its own skills and kinds and every name it
-    gives are read from one walk of its folder. Each folder it leaves out is appended to `pruned`, when given."""
+    gives are read from one walk of its folder. Each folder it leaves out is appended to `pruned`, when given, and the
+    names of the files each folder it enters holds go into `files`, by its normalized path, when given — complete once
+    the walk is consumed, so a reader asks the listing the walk already made instead of the filesystem again."""
     root = Path(root)
     yield root, True
     state = {os.path.normpath(root): ((root / TREE_MANIFEST).is_file() or (root / GBA_MANIFEST).is_file(), True)}
-    for dirpath, dirnames, _ in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root):
+        if files is not None:
+            files[os.path.normpath(dirpath)] = set(filenames)
         here = Path(dirpath)
         tree, own = state.get(os.path.normpath(dirpath), (False, False))
         keep = []
@@ -133,14 +141,24 @@ class _Measure:
     """One walk of an AIOS's folder, and each `SKILL.md` in it read at most once by the AIOS's own readers: what
     `skills`, `read_kinds` and `find_skill` read, so a viewer that adopts an AIOS and checks it walks its folder once.
     The detectors read a skill's kind through SkillTree, on their own. Its stamp — the modification time of every
-    folder the walk entered or left out and of every `SKILL.md` in it — tells whether the folder changed since the
-    walk (`current`): a skill, a folder, a manifest or a `.git` added or removed changes a folder's time, an edit a
-    `SKILL.md`'s."""
+    folder the walk entered or left out, of every `SKILL.md` in it and of every manifest the walk reads in it
+    (`MANIFESTS`) — tells whether the folder changed since the walk (`current`): a skill, a folder, a manifest or a
+    `.git` added or removed changes a folder's time, an edit a `SKILL.md`'s or a manifest's, an edit made in place
+    leaving its folder's time as it was."""
     def __init__(self, root: Path):
         pruned: list[Path] = []
-        self.entries = [(f, own, (f / "SKILL.md").is_file()) for f, own in _walk(root, pruned)]
+        listed: dict[str, set] = {}
+        walked = list(_walk(root, pruned, listed))
+        # a name the walk's own listing holds is asked of the filesystem only then, so a folder holding neither a
+        # skill nor a manifest costs no call beyond the walk itself; a folder the walk entered and never listed — a
+        # link to a folder, which os.walk names and does not descend into — is asked of the filesystem, through the link
+        def held(f: Path, name: str) -> bool:
+            names = listed.get(os.path.normpath(f))
+            return (name in names if names is not None else True) and (f / name).is_file()
+        self.entries = [(f, own, held(f, "SKILL.md")) for f, own in walked]
         self._paths = ([f for f, _, _ in self.entries] + pruned
-                       + [f / "SKILL.md" for f, _, has in self.entries if has])
+                       + [f / "SKILL.md" for f, _, has in self.entries if has]
+                       + [f / m for f, _, _ in self.entries for m in MANIFESTS if held(f, m)])
         self.stamp = _stamp(self._paths)
         self._read: dict[Path, Skill] = {}
 
@@ -185,6 +203,10 @@ class Aios:
     written: bool = True
     kinds: dict = field(default_factory=dict)
     _measured: "_Measure | None" = field(default=None, repr=False, compare=False)
+    # choice points read from the starting skillchain's `chain.json` (neither given nor kept) follow that file: read
+    # again with each new measure, so a check judges the steps it holds when it runs
+    _follow_chain: bool = field(default=False, repr=False, compare=False)
+    _chain_choices: "list[str] | None" = field(default=None, repr=False, compare=False)
 
     def _measure(self) -> "_Measure":
         """The one walk of this AIOS's folder, made the first time any reader needs it and kept until `refresh`, or
@@ -196,9 +218,11 @@ class Aios:
 
     def refresh(self) -> None:
         """Measure the folder again at the next read, the kinds found with it: an `Aios` held while its folder changes
-        answers `skills`, `read_kinds` and `find_skill` from the walk it took, until this or a `check`."""
+        answers `skills`, `read_kinds`, `find_skill` and the choice points it read from `chain.json` from the walk it
+        took, until this or a `check`."""
         self._measured = None
         self.kinds = {}
+        self._chain_choices = None
 
     # ── what the manifest names ───────────────────────────────────────────────
     @property
@@ -219,6 +243,14 @@ class Aios:
 
     @property
     def choices(self) -> list[str]:
+        """The choice points: as given or kept in the manifest, or, where `adopt` read them from the starting
+        skillchain's `chain.json`, that file's choice steps as the walk the AIOS holds finds it — written back into the
+        manifest the AIOS holds, so whatever reads `manifest["choices"]` reads the same list."""
+        if self._follow_chain:
+            if self._chain_choices is None:
+                self._chain_choices = self._choice_steps()
+                self.manifest["choices"] = list(self._chain_choices)
+            return list(self._chain_choices)
         return list(self.manifest.get("choices") or [])
 
     @property
@@ -310,12 +342,16 @@ class Aios:
                     "kb": kept.get("kb", "kb"), "wrote": [MANIFEST]}
         adopted = cls(root=root, manifest=manifest, case="adopted", written=write)
         adopted.kinds = adopted.read_kinds()
+        # choice points given, or kept in `aios.json` as given, are the AIOS's own; ones read from `chain.json` are
+        # written with `choices_from`, so a later adopt or load of the manifest follows that file too
         if choices is not None:
             manifest["choices"] = list(choices)
-        elif kept.get("choices") is not None:
+        elif kept.get("choices") is not None and kept.get("choices_from") != CHAIN_MANIFEST:
             manifest["choices"] = list(kept["choices"])
         else:
-            manifest["choices"] = adopted._choice_steps()
+            adopted._follow_chain = True
+            manifest["choices"] = adopted.choices
+            manifest["choices_from"] = CHAIN_MANIFEST
         if write:
             (root / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
                                          encoding="utf-8")
@@ -330,7 +366,9 @@ class Aios:
         root = Path(folder).expanduser().resolve()
         if (root / MANIFEST).is_file():
             manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
-            return cls(root=root, manifest=manifest, case=manifest.get("case", "adopted"))
+            loaded = cls(root=root, manifest=manifest, case=manifest.get("case", "adopted"))
+            loaded._follow_chain = manifest.get("choices_from") == CHAIN_MANIFEST
+            return loaded
         if (root / GBA_MANIFEST).is_file():
             gba = json.loads((root / GBA_MANIFEST).read_text(encoding="utf-8"))
             domain = gba.get("domain") or gba.get("name") or root.name

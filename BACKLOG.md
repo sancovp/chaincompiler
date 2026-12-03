@@ -8,6 +8,12 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 ---
 
+## P16 — A manifest changed in place is seen (v0.7.3, `DESIGN.md` §8 · §17 · §21)
+
+- [x] the measure's stamp holds every manifest the walk reads — `chain.json`, `skilltree.json`, `gba.json`, `aios.json` — so a check after one is edited in place judges it as it is; the choice points an AIOS read from its starting skillchain's `chain.json` are read again with each new walk, while those given or kept stay
+- [x] the release check's search for a descent written with `cat` reads every package's import roots as its build file declares them, `skillchain-compiler`'s `skillchain.py` among them
+- [x] (v0.7.3) 0.7.3 released whole by `22-seq-chaincompiler-release`
+
 ## P15 — An AIOS measured once (v0.7.2, `DESIGN.md` §8 · §16 · §21)
 
 - [x] an AIOS's own skills, its kinds and every name it gives read from one walk of its folder, kept with the AIOS until `refresh` and taken again by a check that finds the folder changed, each `SKILL.md` read at most once by the AIOS's own readers and a name looked up by its folder's name before its file

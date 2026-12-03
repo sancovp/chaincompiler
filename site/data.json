@@ -1,7 +1,7 @@
 {
   "project": "ChainCompiler",
   "tagline": "A compiler-compiler for cognition.",
-  "updated": "2026-11-30",
+  "updated": "2026-12-03",
   "phases": [
     {
       "id": "P0",
@@ -220,9 +220,28 @@
         "The plugin proof refuses a seat's listing it could not read as unread",
         "The README names the agent slot, the two places and choice points, and CompiloApe, and is read by a fresh reader before the merge"
       ]
+    },
+    {
+      "id": "P16",
+      "title": "A manifest changed in place is seen",
+      "status": "done",
+      "blurb": "The measure's stamp holds every manifest the walk reads, so a check after one is edited in place judges it as it is, and the release check searches every package's import roots for a descent written with cat.",
+      "items": [
+        "The measure's stamp holds chain.json, skilltree.json, gba.json and aios.json; choice points read from chain.json are read again with each new walk",
+        "The release check's cat search reads every package's import roots as its build file declares them, skillchain.py among them"
+      ]
     }
   ],
   "changelog": [
+    {
+      "version": "v0.7.3",
+      "date": "2026-12-03",
+      "changes": [
+        "**A check judges a manifest as it is.** The measure's stamp holds every manifest the walk reads \u2014 a `chain.json`, a",
+        "**The release check searches every import root.** Its search for a descent written with `cat` reads every package's",
+        "Suite: 518 passed in `pytest packages`."
+      ]
+    },
     {
       "version": "v0.7.2",
       "date": "2026-12-02",

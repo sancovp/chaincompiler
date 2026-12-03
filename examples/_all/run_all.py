@@ -3,7 +3,7 @@
 examples/_all — THE everything example.
 
 One domain ("reviewer": a cognition system that reviews & grades) flowed through
-EVERY package in the monorepo, end to end, each stage asserting, ending in a
+ten packages, end to end, each stage asserting, ending in a
 verifiable round-trip. This is the dogfood: if `./install.sh` worked, this runs
 green from a clean clone and proves the whole stack composes on a single artifact.
 

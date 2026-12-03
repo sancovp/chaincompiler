@@ -141,6 +141,12 @@ AIOS — so a viewer measures every AIOS of a tree in the time its dev flow allo
 In v0.7.2: every part ✓, the plugin proof refusing a seat's listing it could not read ✓, and the README read by a
 fresh reader before the merge ✓.
 
+## P16 — A manifest changed in place is seen &nbsp;`done`
+
+The measure's stamp holding every manifest the walk reads, so a check after one is edited in place judges it as it
+is and the choice points read from `chain.json` follow it, and the release check searching every package's import
+roots for a descent written with `cat` (`DESIGN.md` §8 · §17 · §21, v0.7.3). In v0.7.3: every part ✓.
+
 ## P13 — The design covers the code &nbsp;`planned`
 
 `DESIGN.md` is what anyone reads instead of the code (the host AIOS's design law): every file of the code named in it or a page of

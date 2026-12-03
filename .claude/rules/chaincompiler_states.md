@@ -29,3 +29,4 @@ shipped).
 | P13 · The design covers the code — `../../BACKLOG.md` | ● |   |   |
 | P14 · An AIOS reads its own folder — `../../BACKLOG.md` | ● | ● | ● |
 | P15 · An AIOS measured once — `../../BACKLOG.md` | ● | ● | ● |
+| P16 · A manifest changed in place is seen — `../../BACKLOG.md` | ● | ● | ● |

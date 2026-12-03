@@ -280,7 +280,8 @@ def aios() -> None:
 def _show(a) -> None:
     import json
     click.echo(json.dumps({"root": str(a.root), "case": a.case, "written": a.written, **{
-        k: a.manifest.get(k) for k in ("name", "domain", "main", "dev", "choices", "workspace", "dev_space", "kb")}},
+        k: a.manifest.get(k) for k in ("name", "domain", "main", "dev", "workspace", "dev_space", "kb")},
+        "choices": a.choices},
         indent=2, ensure_ascii=False))
 
 

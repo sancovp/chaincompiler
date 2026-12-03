@@ -202,6 +202,62 @@ def test_a_backticked_cat_in_a_packages_source_is_named(docs):
     assert any("packages/q/src/q/rules.py:1: descends with `cat `" in f for f in rc.part_sentences(docs, []))
 
 
+def test_a_cat_in_a_module_at_a_packages_own_folder_is_named(docs):
+    """A package whose build file names its module by `py-modules`, at its own folder and in no `src/` (as
+    `skillchain-compiler`'s `skillchain.py`), is searched as every other import root is."""
+    pkg = docs / "packages" / "flat"
+    pkg.mkdir(parents=True)
+    (pkg / "pyproject.toml").write_text('[project]\nname = "flat"\n\n[tool.setuptools]\npy-modules = ["flatmod"]\n',
+                                        encoding="utf-8")
+    (pkg / "flatmod.py").write_text('TEXT = "descend with `cat SKILL.md`"\nprint(f"  flow : cat {flow}")\n',
+                                    encoding="utf-8")
+    (pkg / "notes.py").write_text('TEXT = "`cat ` outside every import root"\n', encoding="utf-8")
+    commit_all(docs.parents[1])
+    found = rc.part_sentences(docs, [])
+    assert any("packages/flat/flatmod.py:1: descends with `cat `" in f for f in found)
+    assert any("packages/flat/flatmod.py:2: tells the reader to descend with `cat `" in f for f in found)
+    assert not any("packages/flat/notes.py" in f for f in found)
+
+
+def test_import_roots_are_what_each_build_file_declares(tmp_path):
+    for name, toml in (("a", '[tool.setuptools.packages.find]\nwhere = ["src"]\n'),
+                       ("b", '[tool.setuptools]\npy-modules = ["bmod"]\n'),
+                       ("c", '[tool.setuptools]\npackage-dir = {"" = "lib"}\n'), ("d", None)):
+        pkg = tmp_path / "packages" / name
+        pkg.mkdir(parents=True)
+        if toml is not None:
+            (pkg / "pyproject.toml").write_text(f'[project]\nname = "{name}"\n\n{toml}', encoding="utf-8")
+    for p in ("a/src", "c/lib", "d/src"):
+        (tmp_path / "packages" / p).mkdir()
+    (tmp_path / "packages" / "b" / "bmod.py").write_text("x = 1\n", encoding="utf-8")
+    assert rc.import_roots(tmp_path) == ["packages/a/src", "packages/b/bmod.py", "packages/c/lib", "packages/d/src"]
+
+
+@pytest.mark.parametrize("toml, roots", [
+    ('[tool.setuptools.packages.find]\nwhere = "src"\n', ["packages/e/src"]),          # one string, read as one item
+    ('[tool.setuptools]\npy-modules = "emod"\n', ["packages/e/emod.py"]),
+    ('[tool.setuptools]\npackage-dir = "src"\n', ["packages/e/src"]),                 # no table: the src/ fallback
+    ('[tool.setuptools.packages]\nfind = "src"\n', ["packages/e/src"]),
+    ('[tool.setuptools]\npackages = "src"\n', ["packages/e/src"]),
+])
+def test_a_build_file_field_of_an_unexpected_shape_neither_crashes_nor_hides_the_source(tmp_path, toml, roots):
+    pkg = tmp_path / "packages" / "e"
+    (pkg / "src").mkdir(parents=True)
+    (pkg / "emod.py").write_text("x = 1\n", encoding="utf-8")
+    (pkg / "pyproject.toml").write_text(f'[project]\nname = "e"\n\n{toml}', encoding="utf-8")
+    assert rc.import_roots(tmp_path) == roots
+
+
+def test_a_cat_under_a_where_given_as_one_string_is_named(docs):
+    pkg = docs / "packages" / "strwhere"
+    (pkg / "src").mkdir(parents=True)
+    (pkg / "pyproject.toml").write_text('[project]\nname = "strwhere"\n\n[tool.setuptools.packages.find]\nwhere = "src"\n',
+                                        encoding="utf-8")
+    (pkg / "src" / "m.py").write_text('TEXT = "descend with `cat SKILL.md`"\n', encoding="utf-8")
+    commit_all(docs.parents[1])
+    assert any("packages/strwhere/src/m.py:1: descends with `cat `" in f for f in rc.part_sentences(docs, []))
+
+
 def test_the_folder_itself_states_no_replaced_flow_reading():
     # this folder at its tip: the flow's own readings are absent, the lines stating these checks excepted
     assert rc.part_sentences(REPO, []) == []

@@ -560,6 +560,90 @@ def test_a_check_after_the_folder_changed_checks_it_as_it_is_now(tmp_path: Path)
     assert "late" in [s.name for s in a.skills()] and a.find_skill("develop-it") is None
 
 
+def test_a_check_after_a_manifest_changed_in_place_checks_it_as_it_is_now(tmp_path: Path):
+    """An edit made in place to a manifest the walk reads changes no folder's time and no `SKILL.md`: a held AIOS whose
+    starting skillchain's `chain.json` gains a choice step reports the new step's missing node at its next check, and
+    one whose `chain.json` drops the step no longer reports it."""
+    root = a_project(tmp_path)
+    chain = root / "skills" / "run-it" / "chain.json"
+    a = Aios.adopt(root, write=False)
+    assert a.choices == ["approach"] and a.check()["ok"]
+    before = os.stat(chain.parent).st_mtime_ns
+    with chain.open("w") as f:                          # in place: the same file, so its folder's time stays
+        f.write(json.dumps({"name": "run-it", "steps": [{"skill": "prepare"}, {"choice": "approach"},
+                                                        {"choice": "rhythm"}]}))
+    os.utime(chain.parent, ns=(before, before))
+    got = a.check()
+    assert "rhythm" in a.choices
+    assert [f["detail"] for f in got["findings"] if f["kind"] == "missing-choice-point"] == [
+        "its choice point `rhythm` is no node holding options"]
+    with chain.open("w") as f:
+        f.write(json.dumps({"name": "run-it", "steps": [{"skill": "prepare"}, {"choice": "approach"}]}))
+    os.utime(chain.parent, ns=(before, before))
+    assert "missing-choice-point" not in [f["kind"] for f in a.check()["findings"]]
+
+
+def test_a_skill_folder_that_is_a_link_is_read_through_the_link(tmp_path: Path):
+    """A skill folder that is a link to a folder outside the AIOS — as a project links a shared skill into its
+    `.claude/skills/` — is one of the AIOS's skills, read through the link, and its skill is found by name; an edit to
+    its `SKILL.md` is seen by the next check."""
+    shared = tmp_path / "shared" / "linked-skill"
+    shared.mkdir(parents=True)
+    (shared / "SKILL.md").write_text("---\nname: linked-skill\ndescription: shared\n---\n")
+    root = a_project(tmp_path)
+    (root / "skills" / "linked-skill").symlink_to(shared, target_is_directory=True)
+    a = Aios.adopt(root, write=False)
+    assert "linked-skill" in [s.name for s in a.skills()]
+    assert a.find_skill("linked-skill") is not None
+    (shared / "SKILL.md").write_text("---\nname: linked-skill\n---\n")     # its description dropped, in place
+    assert "skill-frontmatter" in [f["kind"] for f in a.check()["findings"]]
+
+
+def test_choice_points_read_from_chain_json_still_follow_it_once_written_into_the_manifest(tmp_path: Path):
+    """`adopt` writes the choice points it read from `chain.json` into `aios.json` marked `choices_from`, so a second
+    adopt and a load of that manifest follow the file too: a step added after the manifest was written is reported."""
+    root = a_project(tmp_path)
+    Aios.adopt(root)
+    assert json.loads((root / "aios.json").read_text())["choices_from"] == "chain.json"
+    (root / "skills" / "run-it" / "chain.json").write_text(json.dumps(
+        {"name": "run-it", "steps": [{"choice": "approach"}, {"choice": "rhythm"}]}))
+    for again in (Aios.adopt(root, write=False), Aios.load(root)):
+        assert again.choices == ["approach", "rhythm"]
+        assert again.manifest["choices"] == ["approach", "rhythm"]     # the manifest it hands out says the same
+        assert "missing-choice-point" in [f["kind"] for f in again.check()["findings"]]
+    from click.testing import CliRunner
+    from chainaios.cli import main
+    shown = CliRunner().invoke(main, ["aios", "show", str(root)])
+    assert shown.exit_code == 0, shown.output
+    assert json.loads(shown.output)["choices"] == ["approach", "rhythm"]
+
+
+def test_a_skill_folder_the_walk_cannot_list_is_still_found_by_its_skill(tmp_path: Path):
+    """A folder `os.walk` cannot list (readable by path, not by listing: mode 0o111) holds no names in the walk's own
+    listing, so its `SKILL.md` is asked of the filesystem, as 0.7.2 asked it."""
+    root = a_project(tmp_path)
+    hidden = root / "skills" / "unlisted"
+    hidden.mkdir()
+    (hidden / "SKILL.md").write_text("---\nname: unlisted\ndescription: listed by path only\n---\n")
+    hidden.chmod(0o111)
+    try:
+        if os.access(hidden, os.R_OK):
+            pytest.skip("this user can list any folder")
+        assert "unlisted" in [s.name for s in Aios.adopt(root, write=False).skills()]
+    finally:
+        hidden.chmod(0o755)
+
+
+def test_choice_points_given_or_kept_in_the_manifest_do_not_follow_chain_json(tmp_path: Path):
+    """Choice points given to `adopt`, or kept in `aios.json`, are the AIOS's own and stay as given when `chain.json`
+    changes; only the ones read from `chain.json` follow it."""
+    root = a_project(tmp_path)
+    a = Aios.adopt(root, write=False, choices=["approach"])
+    (root / "skills" / "run-it" / "chain.json").write_text(json.dumps(
+        {"name": "run-it", "steps": [{"choice": "approach"}, {"choice": "rhythm"}]}))
+    assert a.choices == ["approach"] and "missing-choice-point" not in [f["kind"] for f in a.check()["findings"]]
+
+
 def test_refresh_measures_a_changed_folder_again(tmp_path: Path):
     """Between checks an AIOS answers from the walk it took, until `refresh`."""
     root = a_project(tmp_path)

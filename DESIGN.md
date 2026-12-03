@@ -71,7 +71,7 @@ with its task in `BACKLOG.md`.
 document always states the current design and nothing else. What changed, what it replaced and why go in
 the README's `## Changelog` — the project's one history, gated by `scripts/check_changelog.py`.
 
-**Where work state lives.** `roadmap.json` holds the phases (P0–P15; rendered to the roadmap SVG, the site and
+**Where work state lives.** `roadmap.json` holds the phases (P0–P16; rendered to the roadmap SVG, the site and
 the board `.claude/rules/chaincompiler_states.md`, and mirrored in prose by `ROADMAP.md`) and `BACKLOG.md` holds
 the tasks under them. Both move in the same change as the work
 (`.claude/rules/00-keeping-roadmap-and-backlog-current.md`); the board is never edited by hand. A question only the
@@ -457,7 +457,11 @@ of it.
   manifest `aios.json` — and `make_gba` makes the case that owns its folder. `Aios.adopt(folder)` takes a folder that
   already exists as it stands: it reads the folder's skills through SkillTree's skill type and its kinds through the
   detectors (§10), writes only its own manifest, `aios.json`, which names the folder's starting skillchain, its
-  development skillchain, its choice points and its two places, and records the folder (§7); it writes, moves or
+  development skillchain, its choice points and its two places, and records the folder (§7) — its choice points, unless
+  given or kept in `aios.json` as given, are the choice steps of its starting skillchain's `chain.json`, read again with
+  each new walk of the folder, so a check judges the steps that file holds when it runs, and written into `aios.json`
+  marked `choices_from: "chain.json"`, so a later adopt or load of the manifest follows that file too, and the
+  manifest it holds — the one `aios show` prints — names the list it follows; it writes, moves or
   removes nothing else, ever, and a later call on an adopted AIOS keeps to the same — a rebuild writes only what the
   manifest says it wrote. `Aios.adopt(folder, write=False)` reads the folder the same way and writes nothing, not even
   the manifest, returning the AIOS as adopt would record it — the form a viewer measures a folder through. `Aios.load(folder)` opens either, `Aios.check()` runs the detectors' checks on it and the
@@ -481,7 +485,8 @@ of it.
   GBA's check — and neither is a folder strictly below the AIOS's own that holds a `.git` of its own — a file or a
   folder: a git worktree's checkout, or a repository nested inside — since it is another copy of a repository, its
   skills never the AIOS's and no name the AIOS gives resolved inside it, a choice point and a skill step included; a
-  skill folder that is itself such a checkout, or a link to one, is one of these folders and is never read; an AIOS
+  skill folder that is itself such a checkout, or a link to one, is one of these folders and is never read, while a link
+  to any other folder is read through the link as the folder it names; an AIOS
   whose own folder is such a checkout reads it as any AIOS reads its folder. Every finding `check` returns carries the finding's own words: what is wrong, why it is wrong
   and what fixes it, and `chaincompiler aios check` prints all three. An AIOS is measured from one walk of its folder:
   its own skills, its kinds, every name it gives and the chains the AIOS detector finds it holding are all read from
@@ -490,8 +495,10 @@ of it.
   folder's name before its file — so a viewer that adopts an AIOS and checks it walks its folder once, and the detectors
   `check` runs read the folders that walk holds as the AIOS's own. The walk is kept until `refresh`, and a check that
   finds the folder changed since the walk was taken — a folder, a skill, a manifest or a `.git` added or removed, a
-  `SKILL.md` edited — takes it again, so a check judges the folder as it is when it runs; between checks, an AIOS held
-  while its folder changes answers its skills, its kinds and its names from the walk it took. The AIOS kind's row, and
+  `SKILL.md` or a manifest the walk reads (a `chain.json`, a `skilltree.json`, a `gba.json`, an `aios.json`) edited,
+  in place or not — takes it again, so a check judges the folder as it is when it runs; between checks, an AIOS held
+  while its folder changes answers its skills, its kinds, its names and the choice points it read from `chain.json`
+  from the walk it took. The AIOS kind's row, and
   ChainCompiler's requirements of an AIOS with it, is the AIOS's own folder's alone: every other folder of that walk
   that carries a devdir is a node of a tree the AIOS holds, read with its tree and never checked as an AIOS of its own.
 - **The general makes nothing particular.** The patterns a particular system requires of its AIOSes — a design, a
@@ -863,7 +870,9 @@ the development log built by `scripts/build_blog.py`). `hooks/`, `commands/` and
 (§16). `scripts/` also holds the release's own tools — `set_version.py`, `check_versions.py` and `upload_release.py`
 (§18), `uvline.py`, `build_server_tools.py` and `plugin_proof.py` (§16), `whereimport.py` (§19), and `release_check.py`,
 which a release runs on its tip before its PR is opened: the generated files regenerated in a copy and compared, the
-frontmatter of every `SKILL.md`, the greps for every reading the release replaced and for a machine path, the publish
+frontmatter of every `SKILL.md`, the greps for every reading the release replaced, for a descent written with `cat` —
+searched in `.claude/` and in every package's import roots as its build file declares them, a module at a package's own
+folder (`skillchain-compiler`'s `skillchain.py`) among them — and for a machine path, the publish
 dry run into a local bare copy, and the tee probe of the plugin's launcher (§16, §18) — with their tests in
 `scripts/tests/`, each listed in `scripts/CLAUDE.md`. `.claude/` is the working surface for an agent
 developing this repository: the rules named in §0 and one skill, `cc-dev`, the entry to the dev skills. Those are one
@@ -1003,7 +1012,7 @@ that its wheel lacks, is found before PyPI is asked to hold it.
 | check | proves |
 |---|---|
 | `pytest packages` | each package's own suite |
-| `pytest examples/_all/test_all.py` (or `python examples/_all/run_all.py`) | one domain through every package end to end — persona, compile, gate, construct, organize, steer, interpret |
+| `pytest examples/_all/test_all.py` (or `python examples/_all/run_all.py`) | one domain through ten packages end to end — persona, compile, gate, construct, organize, steer, interpret |
 | `python examples/_all/bandit_self.py` | the roll-up closes on a domain and on the system's own components |
 | `pytest examples/nutrition` | the dietc rebuild: the agent closes, and a real day computes through the tools |
 | `pytest scripts/tests` | the version gate's planted refusals, the plugin grader's negative controls, the server launcher against a fake `uv` and its tool list against the real server, every Python block of the eight capability skills and `bandit-chain-system` run alone in an empty folder, the upload driver against a stand-in PyPI, and the release check's planted findings |
@@ -1049,7 +1058,7 @@ CompiloApe is this layer's maker agent and holds its build tool, the building ha
 **The agent slot** is ChainCompiler's own, general for any agent `make_gba` makes, and CompiloApe is its default
 filling. `chaincompiler agent seat <folder>` (`chainaios.slot`) is the install: it refuses a folder that is no AIOS
 with a manifest — made, or adopted (§8, THE GENERAL AIOS) — writes the launcher and the settings beside the agent, and records the binding — which agent an instance uses,
-and where — in `chaincompiler-agents.json`, in the project's folder or the user's configuration folder.
+and where — in `chaincompiler-agents.json`, in the project's `.claude/` folder (scope `project`) or the user's configuration folder.
 `chaincompiler agent call "<task>"` finds the binding from the project it is called in, hands the bound agent the
 task through its launcher with the caller's environment left out, and returns what it made; when the project carries
 a done-check, it runs the check once the agent has ended and reports `done` (§8).
@@ -1132,9 +1141,16 @@ A version is released whole, by the release flow, and holds everything its line 
   below it, a folder holding its own `.git` (§8); the plugin proof reads the seat's listing through the base package's
   `read_listing`, so a listing it could not read is refused as unread, and with an older copy, which cannot tell an
   unread listing from an empty one, `install` claims no read (§16). The README names the agent slot, the two
-  places and choice points, that `adopt` writes only `aios.json`, and CompiloApe, and its roadmap runs through P15; the
-  release flow has a fresh reader read the README whole against this design before the merge. Proven as every release
+  places and choice points, that `adopt` writes only `aios.json`, and CompiloApe, and its roadmap runs through P15, the phase
+  0.7.2 closes; the release flow has a fresh reader read the README whole against this design before the merge. Proven as every release
   is, the walk by its own flow, and a viewer's measure of every AIOS of a tree timed against its dev flow's budget.
+- **0.7.3 — a manifest changed in place is seen.** The measure's stamp holds every manifest the walk reads — a
+  `chain.json`, a `skilltree.json`, a `gba.json`, an `aios.json` — so a check after one is edited in place judges it as
+  it is, and the choice points an AIOS read from its starting skillchain's `chain.json` are read again with each new
+  walk, while those given or kept stay (§8); the release check's search for a descent written with `cat` reads every
+  package's import roots as its build file declares them, `skillchain-compiler`'s `skillchain.py` among them (§17).
+  Proven as every release is, the walk by its own flow, and on a constructed AIOS a held `Aios` whose `chain.json` gains
+  a choice step reporting `missing-choice-point` at its next check.
 
 ## §22 Held ideas
 

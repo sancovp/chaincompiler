@@ -21,7 +21,8 @@ installed packages, so only a clean tree with its own packages imported is the t
                section up to the next `## ` heading, `site/data.json` (which renders that changelog), and every goal
                file and goal proof under `.claude/goals/` (a merged goal's conditions are never reworded); and always
                the readings the flow names: `Promote a chain to golden` outside those histories, `` `cat `` and a
-               descent written as a command (`CAT_DESCENT`) in each package's `src/` and `.claude/`, a machine path or a `~/<name>` other than `~/.claude` in a tracked file
+               descent written as a command (`CAT_DESCENT`) in every package's import roots (`import_roots`) and
+               `.claude/`, a machine path or a `~/<name>` other than `~/.claude` in a tracked file
   publish      the publish dry run: the public repository cloned read-only into a local bare copy, the source home's
                `scalable-publishing/bin/publish_unit.sh` mirroring the tip into it, then in a clone of the result
                `check_changelog.py --require-new`, `update_site.py` exiting 0 and changing no generated file nor leaving
@@ -56,6 +57,7 @@ import sys
 import tarfile
 import tempfile
 import threading
+import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -308,6 +310,42 @@ CAT_DESCENT = r"(^|[^A-Za-z_`])cat ([^ ]*(SKILL\.md|\.claude/)|\{)"
 `.claude/` folder or a path filled in at run time — which the backticked grep does not see."""
 
 
+def import_roots(root: Path) -> list[str]:
+    """Every package's import roots, as its build file declares them, each relative to `root`: the folders
+    `[tool.setuptools.packages.find] where` and `package-dir` name, each module `py-modules` names (a `skillchain.py`
+    at the package's own folder), and a package's `src/` where its build file names none of these — so a search of
+    the packages' source reads every file an install of them imports."""
+    found: set[str] = set()
+    for folder in sorted(p for p in (root / "packages").glob("*") if p.is_dir()):
+        rel = folder.relative_to(root)
+        tool: dict = {}
+        if (folder / "pyproject.toml").is_file():
+            try:
+                tool = tomllib.loads((folder / "pyproject.toml").read_text(encoding="utf-8")) \
+                    .get("tool", {}).get("setuptools", {})
+            except (tomllib.TOMLDecodeError, UnicodeDecodeError):
+                tool = {}
+        # a field given as one string where setuptools takes a list is read as that one item, and a field of any other
+        # shape names nothing — never iterated letter by letter, and never a crash that stops the whole check
+        def names(value) -> list[str]:
+            if isinstance(value, str):
+                return [value]
+            return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
+        named: set[str] = set()
+        packages = tool.get("packages")
+        find = packages.get("find") if isinstance(packages, dict) else None
+        if isinstance(find, dict):
+            named |= {str(rel / w) for w in names(find.get("where"))}
+        package_dir = tool.get("package-dir")
+        if isinstance(package_dir, dict):
+            named |= {str(rel / d) for d in package_dir.values() if isinstance(d, str)}
+        named |= {str(rel / f"{m.replace('.', '/')}.py") for m in names(tool.get("py-modules"))}
+        if not named and (folder / "src").is_dir():
+            named.add(str(rel / "src"))
+        found |= {n for n in named if (root / n).exists()}
+    return sorted(found)
+
+
 def part_sentences(root: Path, replaced: list[str] | None) -> list[str]:
     """Not a finding: a history line; this checker's own source and tests, which carry every pattern they search for
     and plant them; for the two fixed greps alone, a line stating the grep with its pattern quoted and rule 02's own
@@ -327,10 +365,9 @@ def part_sentences(root: Path, replaced: list[str] | None) -> list[str]:
               if p not in own and not history_line(top, prefix, p, n)
               and not ("git grep" in git(top, "show", f"HEAD:{p}").splitlines()[n - 1] and f"'{golden}'"
                        in git(top, "show", f"HEAD:{p}").splitlines()[n - 1])]
-    # each package's src/ named as it is, since git reads a `*` in a path against the whole path and so never matches a
-    # file below `packages/*/src`
-    src = [f"{prefix}/{d}" if prefix else d
-           for d in [*sorted(str(q.relative_to(root)) for q in root.glob("packages/*/src")), ".claude"]]
+    # each package's import roots named as they are, since git reads a `*` in a path against the whole path and so
+    # never matches a file below `packages/*/src`, and a module at a package's own folder lives in no `src/`
+    src = [f"{prefix}/{d}" if prefix else d for d in [*import_roots(root), ".claude"]]
     found += [f"{p}:{n}: descends with `cat `, not the Read tool" for p, n, t in grep(top, "`cat ", True, src)
               if p not in own and "NOT `cat`" not in t and not ("git grep" in t and "'`cat '" in t)]
     found += [f"{p}:{n}: tells the reader to descend with `cat `, not the Read tool" for p, n, t in grep(top, CAT_DESCENT, False, src)
