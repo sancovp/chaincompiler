@@ -1,7 +1,7 @@
 {
   "project": "ChainCompiler",
   "tagline": "A compiler-compiler for cognition.",
-  "updated": "2026-12-03",
+  "updated": "2026-12-07",
   "phases": [
     {
       "id": "P0",
@@ -242,6 +242,21 @@
         "The record of made AIOSes leaves out a row whose folder no longer holds a manifest",
         "The dev copy of SkillTree's skill points at nothing outside ChainCompiler's folder",
         "The state the design's fenced passages hold written as backlog rows, each fence kept until what it describes is built"
+      ]
+    },
+    {
+      "id": "P18",
+      "title": "The persona on APE",
+      "status": "done",
+      "blurb": "Every persona text ChainCompiler writes renders through APE 0.3.0's persona template, each a syntax it declares, naming its language and carrying its legend; the bundle a persona syntax, PersonaSpec APE's chain of reasoning, personacc's registry APE's.",
+      "items": [
+        "APE 0.3.0 required, the version gate refusing a build file that requires less",
+        "A PersonaBundle declared as a persona syntax, read back to its sections",
+        "PersonaSpec made APE's chain-of-reasoning type, every cue kept, with a decision",
+        "personacc's language registry moved onto APE's, refusing a name registered already",
+        "Every declared syntax naming its language and carrying its legend in a section of its own",
+        "corcc's skill and prime, personacc's skill and role block, the GBA, HBA and COG roles, the persona AIOS and the glyph persona each rendered through its syntax",
+        "Every agent made from those texts made again: the GBAs re-applied, CompiloApe by its forge flow"
       ]
     }
   ]

@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-520%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-538%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -85,7 +85,7 @@ shows one compiled example, so it writes in shape and the gate catches drift.
 <img src="assets/roadmap.svg" alt="ChainCompiler roadmap" width="900"/>
 </div>
 
-**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `✓` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `✓` · **P7 Plugin** `✓` · **P8 GlyphSteer** `✓` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `✓` · **P12 The SDK** `✓` · **P13 The design covers the code** `planned` · **P14 An AIOS reads its own folder** `✓` · **P15 An AIOS measured once** `✓` · **P16 A manifest changed in place is seen** `✓` · **P17 What the review of the SDK sprint found** `✓`
+**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `✓` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `✓` · **P7 Plugin** `✓` · **P8 GlyphSteer** `✓` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `✓` · **P12 The SDK** `✓` · **P13 The design covers the code** `planned` · **P14 An AIOS reads its own folder** `✓` · **P15 An AIOS measured once** `✓` · **P16 A manifest changed in place is seen** `✓` · **P17 What the review of the SDK sprint found** `✓` · **P18 The persona on APE** `✓`
 
 Full detail in **[ROADMAP.md](ROADMAP.md)** (live on the **[site](site/)**); concrete tasks in **[BACKLOG.md](BACKLOG.md)**. The image and the site are *generated* from [`roadmap.json`](roadmap.json) by [`scripts/update_site.py`](scripts/update_site.py) — edit the data, run the script, everything updates.
 
@@ -132,7 +132,7 @@ honeyc render packages/honeyc/examples/mbr.rune --as prose
 
 <br/>
 
-Wires the linter + compiler into the `learn → gate → compile` loop — **forge** a language from examples, **gate** a chain against it, **package** it as a `SKILL.md`, and **prime**: render the block that teaches a model the language's grammar, to put in its context — and writes the result as a `SKILL.md`; ACCC ships three seed languages, `generic`, `debug` and `research`. Beside the tiers, **`personacc`** compiles a whole persona (description blocks, attention chains and the chains of reasoning that use them) into one skill or an agent's seats, and **`personapack`** holds ten ready personas, each graded `seed`, `proven-in-forge` or `tested-with-receipt` by the evidence its folder ships. The agent tier above the chain compilers, **`chainaios`**, is the SDK every maker calls: the general AIOS (`chainaios.aios` — make, adopt, load and check any folder that is an AIOS; adopting a folder writes only its `aios.json` inside it and records the folder in the record of made agents, and `adopt(write=False)` writes nothing), its two places (a workspace where its main skillchain runs and a dev space where its program changes: a worktree of the AIOS's repository, made by whoever develops it, never the folder in use; exploit is a run in the workspace, explore a change in the dev space that reaches the workspace only as a version, and a GBA is the case where both are one folder) and its choice points (a step of the main skillchain, written `[choice:<node>]`, that picks among the children of a node of its tree by the grades kept for each), the agent slot (`chaincompiler agent seat` and `agent call`, which seat and call any AIOS that carries a manifest), the top-door `construct_language()`, the roll-up into closed chain systems and the agent shapes (GBA · COG · HBA), and it installs the `chaincompiler` command. Every maker opens the base skill package's `understand-something` first, then ChainCompiler's own context, and makes the thing with ChainCompiler's system, so what it makes is a native skill folder; and `chainaios.detectors` registers ChainCompiler's kinds with SkillTree, so installing ChainCompiler teaches SkillTree an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax; `aios check` runs those detectors and whatever others are installed, so what your own project requires of its AIOSes (a design, a board, a map) is checked only by a detector of your own plugged into SkillTree. ChainCompiler's own maker agent, **CompiloApe**, is made with it and fills the agent slot by default; a host calls it through a skill. The whole design is [`DESIGN.md`](DESIGN.md).
+Wires the linter + compiler into the `learn → gate → compile` loop — **forge** a language from examples, **gate** a chain against it, **package** it as a `SKILL.md`, and **prime**: render the block that teaches a model the language's grammar, to put in its context — and writes the result as a `SKILL.md`; ACCC ships three seed languages, `generic`, `debug` and `research`. Beside the tiers, **`personacc`** compiles a whole persona (description blocks, attention chains and the chains of reasoning that use them) into one skill or an agent's seats, and **`personapack`** holds ten ready personas, each graded `seed`, `proven-in-forge` or `tested-with-receipt` by the evidence its folder ships. Every persona text ChainCompiler writes — corcc's chain-of-reasoning skill and prime, personacc's skill and role block, and the role an agent's `CLAUDE.md` carries — is a persona syntax declared on APE's persona template and rendered through it, never text of its own, so it carries APE's mode instruction and the legend of the language it is written in, each in a section of its own, it reads back to the sections it was made from, and a block drifting out of its language melts through APE's gate; APE 0.3.0, the first release holding that template, is the floor every package that imports APE requires. Imports point down, and that is a rule, not a habit: `.importlinter` holds every package under one layered contract, lazy imports included, and `lint-imports` keeps it — the base imports nothing from beside the tiers, so each tier is made from the one below it. The agent tier above the chain compilers, **`chainaios`**, is the SDK every maker calls: the general AIOS (`chainaios.aios` — make, adopt, load and check any folder that is an AIOS; adopting a folder writes only its `aios.json` inside it and records the folder in the record of made agents, and `adopt(write=False)` writes nothing), its two places (a workspace where its main skillchain runs and a dev space where its program changes: a worktree of the AIOS's repository, made by whoever develops it, never the folder in use; exploit is a run in the workspace, explore a change in the dev space that reaches the workspace only as a version, and a GBA is the case where both are one folder) and its choice points (a step of the main skillchain, written `[choice:<node>]`, that picks among the children of a node of its tree by the grades kept for each), the agent slot (`chaincompiler agent seat` and `agent call`, which seat and call any AIOS that carries a manifest), the top-door `construct_language()`, the roll-up into closed chain systems and the agent shapes (GBA · COG · HBA), and it installs the `chaincompiler` command. A GBA's identity is its manifest's profile: `make_gba(..., role_block=, rule_blocks=)` sets its role and its rules, and a custom `rule_blocks=` replaces the four default blocks (the loop, the law, the reward record, self-expansion), so `default_rule_blocks(domain)` returns them for you to extend — `{**default_rule_blocks(domain), "<your own>.md": …}`. Every maker opens the base skill package's `understand-something` first, then ChainCompiler's own context, and makes the thing with ChainCompiler's system, so what it makes is a native skill folder; and `chainaios.detectors` registers ChainCompiler's kinds with SkillTree, so installing ChainCompiler teaches SkillTree an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax; `aios check` runs those detectors and whatever others are installed, so what your own project requires of its AIOSes (a design, a board, a map) is checked only by a detector of your own plugged into SkillTree. ChainCompiler's own maker agent, **CompiloApe**, is made with it and fills the agent slot by default; a host calls it through a skill. The whole design is [`DESIGN.md`](DESIGN.md).
 
 ```bash
 chaincompiler layers     # print the stack
@@ -386,7 +386,9 @@ rebuilds; a hosted endpoint, discovery across users and a reputation tier are no
 
 **From a clone, to work on ChainCompiler itself:** this public repository is a mirror of ChainCompiler's one source
 home, written whole at every release, so a change is made there and reaches here as a release with a new changelog
-version; its release flow, `.claude/rules/22-seq-chaincompiler-release.md`, names every check a release passes,
+version: anything that exists only here is removed at the next publish, and a branch here is never merged here — its
+work is ported to the source home and the branch then closed — so the one pull request this repository takes is a
+marketplace entry, through its registry's gate (§15); its release flow, `.claude/rules/22-seq-chaincompiler-release.md`, names every check a release passes,
 `pytest scripts/tests`, `lint-imports` and `scripts/check_versions.py` among them ([`DESIGN.md`](DESIGN.md) §18 · §19).
 
 ```bash
@@ -551,6 +553,57 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.8.0 — 2026-12-07
+
+The persona on APE.
+
+- **Every persona text renders through APE's persona template.** On APE 0.3.0, each persona text ChainCompiler writes
+  is a persona syntax it declares and fills, where each was text of its own: corcc's chain-of-reasoning skill and
+  prime, personacc's skill and role block, the GBA builder's role blocks for the bandit, a seated persona, a branch
+  lord and a role given as plain text, the bandit's persona AIOS `CLAUDE.md`, the HBA's role and its select and
+  construct seats, the COG's role, and the glyph persona's body. Each text carries its sections' markers, APE's mode
+  instruction (when the agent becomes aware of work, it loads the persona for that context at once if it does not see
+  it loaded), and the legend of the language it is written in, in a section of
+  its own, and reads back through its syntax to the sections it was made from (§6 · §7 · §8). The base's `syntax`
+  module carries APE's template, its registries and the rune chain's legend to the packages above.
+- **A bundle is a persona syntax.** `PersonaBundleSyntax` holds a `PersonaBundle`'s description blocks as the syntax's
+  kinded blocks, and its attention chains and the chains of reasoning that use them as its chain sections (§6). A
+  block's kind is any string: it heads the block, and a kind APE's markers cannot take, or one naming a section, is
+  marked by a name made from it; each block is in APE's block registry, so either personacc syntax built again from its
+  declarative spec renders the same.
+- **`PersonaSpec` is APE's chain of reasoning.** `as_cor` and `from_cor` carry a spec to APE's `ChainOfReasoning` and
+  back, every cue phrase kept; the spec gains a `decision`, the held move when none is given, and its prime names the
+  decision when it differs from the held move; a spec of one move is refused, naming why, wherever its chain is made,
+  where a parser's error was raised (§5 · §6).
+- **personacc's language registry is APE's.** `LANG_GATES` is APE's registry itself, and `register_lang_gate`
+  registers through APE's `register_language`, so a name registered already is refused, where it replaced the gate
+  without a word; every block is graded and gated through APE's registry (§6). A rune block whose body holds prose
+  around its chain has drifted out of the rune language, so it now melts where 0.7.4's gate passed it; a body that is
+  only a chain, and one that is only prose, grade and gate as before.
+- **The glyph persona is written in the glyph language**, which chainaios registers in APE with its gate: a run of
+  glyphs joined by an arrow, nothing between them (§7).
+- **A seated persona is kept as its data.** `make_gba` keeps a persona seated at an agent's root with no role given in
+  its manifest as the persona's name, blurb and moves, and renders its role block from them at every rebuild, where it
+  kept the text it rendered; a role given as plain text (`role_block=`) is kept as given and renders through the
+  given-role syntax, and a role already rendered through a syntax is written as it is (§8).
+- **APE 0.3.0 is required**, by the base's build file, `install.sh` and the APE capability skills' uv lines, and the
+  version gate refuses a build file that requires less (§4 · §18).
+- §6 gained its paragraph on where the persona stands: a persona is made of persona blocks, its base APE, the PAIA
+  builder above APE, ChainCompiler above both, and every persona text it writes rendered through APE's template.
+- Every agent made from those texts is made again: the GBAs under `personas/` re-applied, every persona AIOS folder —
+  under `personas/` and under each GBA's source — written again through the bandit's writer, and CompiloApe by its forge
+  flow; `scripts/tests/test_persona_aios_texts.py` writes every persona folder the repository's git tree tracks again
+  from its own inputs and refuses one that differs from that fresh write by a byte, skipped, naming why, where glyphsteer
+  is not installed (§7). Every GBA's role and lord texts are what `role_texts` gives from its own manifest — the one in
+  JobWorld's preserved snapshot, whose sources are gone, written again through the bandit's role syntax — and
+  `scripts/tests/test_gba_role_texts.py` refuses a committed GBA whose role or lord text differs by a byte (§8).
+- A persona AIOS's `CLAUDE.md` calls GlyphSteer's `legend.json` its grade vocabulary, apart from the rune chain's
+  legend section, so the one text never gives two things one name.
+- The release flow runs a test again only when what it tests changed: the launcher's probe stands from the release
+  before while the launcher, its tool list and the release check are unchanged, and a test that must run again in a
+  session runs as a subagent.
+- Suite: 538 passed in `pytest packages`.
 
 ### v0.7.4 — 2026-12-03
 
@@ -1399,9 +1452,9 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `rulecatcher` | the linter / gate | 47 |
 | `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 84 |
 | `chaincompiler` | the base | 9 |
-| `accc` / `corcc` / `sccc` | the chain tier | 6 / 9 / 13 |
-| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 162 |
-| `personacc` / `personapack` | a persona compiled whole · ten ready personas, each graded | 16 / 30 |
+| `accc` / `corcc` / `sccc` | the chain tier | 6 / 14 / 13 |
+| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, the done-check | 169 |
+| `personacc` / `personapack` | a persona compiled whole · ten ready personas, each graded | 22 / 30 |
 | `goldenreq` | the acceptance gate and its five effects | 15 |
 | `glyphsteer` | retrieval steering | 61 |
 | `archetype` | archetype-as-state-machine compiler | 11 |
@@ -1410,13 +1463,15 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through | — (exercised by `sccc`'s tests) |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.1.0; import `skilltree`) | — (its own suite) |
 
-**520 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
+**538 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher` (rulecatcher catching a real categorical-notation grammar) and the dense-rune origin docs.
 
 ### Not done yet (honestly)
 
 The backlog's open tasks are P13's: every file of the code named in [`DESIGN.md`](DESIGN.md), with why it exists and
-what it connects to, and every written file beside it placed in it — the ground-truth process; and the three rows of its
-fenced state still owed, each a passage of the design to rewrite once what it describes holds. What is held as an
+what it connects to, and every written file beside it placed in it — the ground-truth process; and the four rows of its
+fenced state still owed, each a passage of the design to rewrite once what it describes holds; and version 0.9.0, every
+persona checked against the PAIA builder's persona spec before it is seated, once the PAIA builder publishes the package
+that holds that spec. What is held as an
 idea, and what would reopen it, is [`DESIGN.md`](DESIGN.md) §22.
 
 ---

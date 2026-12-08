@@ -12,8 +12,9 @@ from .notation import PersonaSpec
 
 def must_say_directive(spec: PersonaSpec) -> str:
     moves = ", ".join(m.name for m in spec.moves[:-1])
+    decides = f", deciding {spec.decision}" if spec.decision and spec.decision != spec.held.name else ""
     return (f"State your reasoning as ONE paragraph that performs, in order, {len(spec.moves)} moves: "
-            f"{moves}, and finally converges on {spec.held.name}.")
+            f"{moves}, and finally converges on {spec.held.name}{decides}.")
 
 
 def cor_template(spec: PersonaSpec) -> str:

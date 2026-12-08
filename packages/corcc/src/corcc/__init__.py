@@ -7,9 +7,11 @@ template). ACCC → CORCC → SCCC.
 """
 from __future__ import annotations
 
-__version__ = "0.7.4"
+__version__ = "0.8.0"
 
 from .forge import (
+    CorPrimeSyntax,
+    CorSkillSyntax,
     Persona,
     cor_chain,
     forge_persona,
@@ -18,12 +20,13 @@ from .forge import (
     outer_template,
     package,
     prime,
+    prime_text,
 )
 from .notation import BANDIT, DEFAULT, EINSTEIN, FEYNMAN, SEED_PERSONAS, Move, PersonaSpec
 
 __all__ = [
     "forge_persona", "Persona", "inner_template", "outer_template",
-    "lint", "package", "prime", "cor_chain",
+    "lint", "package", "prime", "prime_text", "cor_chain", "CorSkillSyntax", "CorPrimeSyntax",
     "Move", "PersonaSpec", "BANDIT", "DEFAULT", "EINSTEIN", "FEYNMAN",
     "SEED_PERSONAS", "__version__",
 ]

@@ -24,12 +24,15 @@ import shutil
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
+from types import SimpleNamespace
+from typing import ClassVar, Tuple
 
 from skilltree import Skill, SkillTree, TreeNode, materialize, validate, build_index, search as _tree_search
 
 from .bandit import roll_up_algebra, domain_bandit
 from .record import record_aios
 from chaincompiler import skill_markdown, slugify   # the CC base
+from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, is_persona_text, register_syntax, rune_legend
 from sccc.forge import files_below   # a folder read as an AIOS's walk reads it
 
 # the skill that teaches the loop, shipped as this package's data (DESIGN.md §8) — the one copy every GBA receives,
@@ -59,21 +62,82 @@ class GBA:
     def kb(self) -> Path: return self.root / "kb"
 
 
+# ── the role blocks: persona syntaxes on APE's template (DESIGN.md §6 · §8) ──
+EQUIPMENT = ("Your loop, your law, and your KB protocol are in your appended rules (`.claude/rules/`); your "
+             "chains and the `bandit-chain-system` how-to are your skills (`.claude/skills/`).")
+
+
+@register_syntax
+class BanditRoleSyntax(Persona):
+    """The bandit's role block, a GBA's `CLAUDE.md` when no persona is seated: who the agent is in its domain, then
+    where its equipment is, in the rune chain, its legend carried."""
+    SYNTAX: ClassVar[str] = "gba_bandit_role"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("identity", "equipment", "legend", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    identity: Piece
+    equipment: Piece = Field(default_factory=lambda: Text(text=EQUIPMENT))
+    legend: Legend = Field(default_factory=rune_legend)
+
+
+@register_syntax
+class SeatedRoleSyntax(Persona):
+    """A seated persona's role block, a GBA's `CLAUDE.md` when a chain of reasoning is seated at its root: who the
+    agent is, then its melt-gauge, in the rune chain, its legend carried."""
+    SYNTAX: ClassVar[str] = "gba_seated_role"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("identity", "gauge", "legend", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    identity: Piece
+    gauge: Piece
+    legend: Legend = Field(default_factory=rune_legend)
+
+
+@register_syntax
+class LordRoleSyntax(Persona):
+    """A branch lord's `CLAUDE.md`: who it is, its melt-gauge, its scope, and the way back up, in the rune chain,
+    its legend carried."""
+    SYNTAX: ClassVar[str] = "gba_lord"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("identity", "gauge", "scope", "up", "legend", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    identity: Piece
+    gauge: Piece
+    scope: Piece
+    up: Piece
+    legend: Legend = Field(default_factory=rune_legend)
+
+
+@register_syntax
+class GivenRoleSyntax(Persona):
+    """A role a caller gave as plain text (a profile's `role`), written as a GBA's `CLAUDE.md`: the text as its one
+    section, in the rune chain, its legend carried."""
+    SYNTAX: ClassVar[str] = "gba_given_role"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("role", "legend", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    role: Piece
+    legend: Legend = Field(default_factory=rune_legend)
+
+
+def as_role(text: str) -> str:
+    """A profile's role as the text a `CLAUDE.md` carries: a text a persona syntax rendered is written as it is; a
+    role given as plain text renders through `GivenRoleSyntax`."""
+    return text if is_persona_text(text) else GivenRoleSyntax(role=Text(text=text)).render()
+
+
 # ── the CLAUDE.md = ONE role block (the domain invariant = the persona) ──────
 def _role_block(domain: str, bandit_name: str) -> str:
     """The main role block: who the agent IS in this domain. The domain invariant.
     Everything else (the loop, the law, the KB protocol) is a rule block (see below),
-    appended into the CLAUDE.md by Claude Code from `.claude/rules/`."""
-    return "\n".join([
+    appended into the CLAUDE.md by Claude Code from `.claude/rules/`. Rendered through `BanditRoleSyntax`."""
+    return BanditRoleSyntax(identity=Text(text="\n".join([
         f"# {bandit_name}",
         "",
         f"You are the **{bandit_name}**, the base agent of this directory: the **ChainSelector for "
         f"`{domain}`**. Given a task in `{domain}` you pick an arm — **select** a proven chain (exploit) "
         f"or **construct** a new one (explore).",
-        "",
-        "Your loop, your law, and your KB protocol are in your appended rules (`.claude/rules/`); your "
-        "chains and the `bandit-chain-system` how-to are your skills (`.claude/skills/`).",
-    ])
+    ]))).render()
 
 
 # ── the rule blocks (equipment): everything that ISN'T the role invariant ────
@@ -259,9 +323,8 @@ def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
     #    role block / rule set, e.g. for an HBA — so identity survives every re-materialize)
     gba.manifest.write_text(json.dumps({"domain": gba.domain, **_portable(tree_dict, gba.root)}, indent=2))
     prof = tree_dict.get("_profile") or {}
-    role = prof.get("role") or _role_block(gba.domain, domain_bandit(gba.domain).name)
     rules = prof.get("rules") or default_rule_blocks(gba.domain, tree_dict["name"])
-    gba.claude_md.write_text(role)                                          # CLAUDE.md = role block
+    gba.claude_md.write_text(_root_role(gba.domain, tree_dict))             # CLAUDE.md = role block
     gba.rules_dir.mkdir(parents=True, exist_ok=True)                        # equipment: the rule blocks
     for fname, body in rules.items():
         (gba.rules_dir / fname).write_text(body)
@@ -315,22 +378,35 @@ def _publish_own(gba: GBA, old_registry: str | None) -> None:
     reg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+def _root_role(domain: str, tree_dict: dict) -> str:
+    """The role block a GBA's `CLAUDE.md` carries, from its manifest's profile: a role the caller gave, written as a
+    persona text; a persona seated at the root, rendered from its data; else the bandit's role block."""
+    prof = tree_dict.get("_profile") or {}
+    if prof.get("role"):
+        return as_role(prof["role"])
+    if prof.get("persona"):
+        return _persona_role_block(domain, SimpleNamespace(**prof["persona"]))
+    return _role_block(domain, domain_bandit(domain).name)
+
+
 def _persona_role_block(domain: str, persona) -> str:
     """A role block derived from a CUSTOM CoR persona (not the bandit): who you ARE in this
-    domain, with the melt-gauge loop (the ordered moves; the last is the held convergence)."""
-    moves = " → ".join(m.name for m in persona.moves)
-    return "\n".join([
-        f"# {persona.name}",
-        "",
-        f"You are the **{persona.name}**, the base agent of this directory: the compiled "
-        f"chain-of-reasoning for `{domain}`. {persona.blurb}.",
-        "",
-        f"Your reasoning is the melt-gauge **{moves}** — perform the moves in order on every "
-        "task (the last move is your held convergence; skipping or scrambling them = the persona "
-        "is melting). Your loop, your law, and your KB protocol are in your appended rules "
-        "(`.claude/rules/`); your chains and the `bandit-chain-system` how-to are your skills "
-        "(`.claude/skills/`).",
-    ])
+    domain, with the melt-gauge loop (the ordered moves; the last is the held convergence).
+    Rendered through `SeatedRoleSyntax`; `persona` is anything with a `name`, a `blurb` and `moves` named."""
+    moves = " → ".join(m if isinstance(m, str) else m.name for m in persona.moves)
+    return SeatedRoleSyntax(
+        identity=Text(text="\n".join([
+            f"# {persona.name}",
+            "",
+            f"You are the **{persona.name}**, the base agent of this directory: the compiled "
+            f"chain-of-reasoning for `{domain}`. {persona.blurb}.",
+        ])),
+        gauge=Text(text=(
+            f"Your reasoning is the melt-gauge **{moves}** — perform the moves in order on every "
+            "task (the last move is your held convergence; skipping or scrambling them = the persona "
+            "is melting). Your loop, your law, and your KB protocol are in your appended rules "
+            "(`.claude/rules/`); your chains and the `bandit-chain-system` how-to are your skills "
+            "(`.claude/skills/`)."))).render()
 
 
 def _lord_block(lord: dict, *, coord: str | None, gba_root: Path, n_children: int,
@@ -344,48 +420,72 @@ def _lord_block(lord: dict, *, coord: str | None, gba_root: Path, n_children: in
     moves = " → ".join(lord["moves"])
     up = (Path(os.path.relpath(os.path.abspath(gba_root), os.path.abspath(node_dir))).as_posix()
           if node_dir is not None else str(gba_root))
-    return "\n".join([
-        f"# {lord['name']}",
-        "",
-        f"You are the **{lord['name']}**, the lord of this branch of `{lord['domain']}`. "
-        f"{lord['blurb']}.",
-        "",
-        f"Your reasoning is the melt-gauge **{moves}** — perform the moves in order on every "
-        "task (the last move is your held convergence; skipping or scrambling them = the "
-        "persona is melting).",
-        "",
-        "## Your scope",
-        "",
-        f"You curate THIS subtree ({n_children} frame(s) below) — your chains are in "
-        "`.claude/skills/`, and they loaded when you read in here."
-        + (f" Search only your own region, from this folder: `chaincompiler gba search {up} \"<q>\" "
-           f"--scope {coord}`." if coord else ""),
-        "",
-        "## Up",
-        "",
-        f"Read `{up}/CLAUDE.md` (relative to this folder) for the domain frame, the loop, the law, and the KB "
-        "protocol. You are a seat inside it — return what you produced; do not re-plan the whole "
-        "task from here.",
-    ])
+    return LordRoleSyntax(
+        identity=Text(text="\n".join([
+            f"# {lord['name']}",
+            "",
+            f"You are the **{lord['name']}**, the lord of this branch of `{lord['domain']}`. "
+            f"{lord['blurb']}.",
+        ])),
+        gauge=Text(text=(
+            f"Your reasoning is the melt-gauge **{moves}** — perform the moves in order on every "
+            "task (the last move is your held convergence; skipping or scrambling them = the "
+            "persona is melting).")),
+        scope=Text(text="\n".join([
+            "## Your scope",
+            "",
+            f"You curate THIS subtree ({n_children} frame(s) below) — your chains are in "
+            "`.claude/skills/`, and they loaded when you read in here."
+            + (f" Search only your own region, from this folder: `chaincompiler gba search {up} \"<q>\" "
+               f"--scope {coord}`." if coord else ""),
+        ])),
+        up=Text(text="\n".join([
+            "## Up",
+            "",
+            f"Read `{up}/CLAUDE.md` (relative to this folder) for the domain frame, the loop, the law, and the KB "
+            "protocol. You are a seat inside it — return what you produced; do not re-plan the whole "
+            "task from here.",
+        ]))).render()
 
 
-def _write_lords(node: dict, node_dir: Path, gba_root: Path) -> int:
-    """Emit a `CLAUDE.md` at every branch carrying a `_lord` (post-materialize, since
-    `materialize` rmtree's the root). Returns how many lords were seated."""
-    n = 0
+def _lord_texts(node: dict, node_dir: Path, gba_root: Path) -> list[tuple[Path, str]]:
+    """The `CLAUDE.md` of every branch carrying a `_lord`, as (its folder, its text), each lord's coordinate read from
+    the materialized tree on disk."""
+    out: list[tuple[Path, str]] = []
     lord = node.get("_lord")
     if lord and node_dir.resolve() != gba_root.resolve():
         skills = node_dir / ".claude" / "skills"
         hit = next(iter(sorted(skills.glob(f"*-{node['name']}"))), None)   # coord from ground truth
         coord = hit.name.split("-", 1)[0] if hit else None
-        node_dir.mkdir(parents=True, exist_ok=True)
-        (node_dir / "CLAUDE.md").write_text(_lord_block(
-            lord, coord=coord, gba_root=gba_root, n_children=len(node.get("children", [])),
-            node_dir=node_dir))
-        n += 1
+        out.append((node_dir, _lord_block(lord, coord=coord, gba_root=gba_root,
+                                          n_children=len(node.get("children", [])), node_dir=node_dir)))
     for child in node.get("children", []):
-        n += _write_lords(child, node_dir / child["name"], gba_root)
-    return n
+        out += _lord_texts(child, node_dir / child["name"], gba_root)
+    return out
+
+
+def _write_lords(node: dict, node_dir: Path, gba_root: Path) -> int:
+    """Emit a `CLAUDE.md` at every branch carrying a `_lord` (post-materialize, since
+    `materialize` rmtree's the root). Returns how many lords were seated."""
+    lords = _lord_texts(node, node_dir, gba_root)
+    for folder, text in lords:
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "CLAUDE.md").write_text(text)
+    return len(lords)
+
+
+def role_texts(root: str | Path) -> dict[str, str]:
+    """The persona texts a GBA's every rebuild writes (`_apply_tree`), read from its own manifest and its materialized
+    tree, as {path relative to the folder: text}: its role block, `CLAUDE.md`, and the `CLAUDE.md` of each branch lord.
+    Its sources are not read, so an agent whose sources are gone is still answered. A committed agent whose files
+    differ from these holds a persona text its writer no longer writes."""
+    root = Path(root).resolve()
+    manifest = json.loads((root / "gba.json").read_text(encoding="utf-8"))
+    domain = manifest.get("domain", manifest.get("name", root.name))
+    texts = {"CLAUDE.md": _root_role(domain, manifest)}
+    for folder, text in _lord_texts(manifest, root, root):
+        texts[(folder / "CLAUDE.md").relative_to(root).as_posix()] = text
+    return texts
 
 
 def _node_dict(domain: str, sysd, *, root: bool, persona=None) -> dict:
@@ -502,8 +602,9 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
     root.mkdir(parents=True, exist_ok=True)
     src = root.parent / f".{root.name}.src"           # gated bodies, OUTSIDE the indexed root
     src.mkdir(parents=True, exist_ok=True)
-    if persona is not None and role_block is None:
-        role_block = _persona_role_block(domain, persona)
+    # a persona seated with no role given is kept as data in the profile, so every rebuild renders its role block
+    seated = ({"name": persona.name, "blurb": persona.blurb, "moves": [m.name for m in persona.moves]}
+              if persona is not None and role_block is None else None)
 
     # CONSTRUCT the closed AC/CoR/SC algebra (gated bodies land in `src`, which persists)
     sysd = roll_up_algebra(domain, atoms, db=str(src / ".cc.db"),
@@ -519,8 +620,10 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
         "name": slugify(f"{domain}-loop"), "kind": "sc",
         "description": f"the {domain} default workflow — walk it", "skill_src": str(loop_src)})
 
-    if role_block or rule_blocks:
+    if role_block or rule_blocks or seated:
         tree_dict["_profile"] = {"role": role_block, "rules": rule_blocks}
+        if seated:
+            tree_dict["_profile"]["persona"] = seated
 
     gba = GBA(domain=domain, root=root, closed=sysd.closed, report=dict(sysd.report))
     viol, n, lords = _apply_tree(gba, tree_dict)

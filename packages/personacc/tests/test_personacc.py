@@ -130,7 +130,9 @@ def test_unknown_lang_grades_prose_until_gate_registered():
         issues, _ = pc.lint_blocks(_wired(blocks=(b,)))
         assert issues == []                               # "A -> B -> C" contains "->" ⇒ clean
     finally:
+        from prompt_engineering.languages import PARSES
         LANG_GATES.pop("arrowlang", None)
+        PARSES.pop("arrowlang", None)   # APE's register_language writes both tables
 
 
 def test_seat_smoke_builds_a_gba(tmp_path: Path):

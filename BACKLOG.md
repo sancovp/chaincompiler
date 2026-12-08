@@ -8,6 +8,18 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 ---
 
+## P18 — The persona on APE (v0.8.0, `DESIGN.md` §6 · §7 · §8 · §21)
+
+- [x] APE 0.3.0 required by the base's build file, `install.sh` and the APE capability skills' uv lines; the version gate refusing a build file that requires less, its planted case failing on 0.7.4
+- [x] a `PersonaBundle` declared as a persona syntax (`PersonaBundleSyntax`), read back to the sections it was made from
+- [x] corcc's `PersonaSpec` carried to APE's `ChainOfReasoning` and back, every cue phrase kept, gaining a decision, the held move when none is given
+- [x] personacc's language registry APE's: `LANG_GATES` is APE's `LANGUAGES`, `register_lang_gate` registers through `register_language` and refuses a name registered already, every block graded and gated through it
+- [x] every syntax ChainCompiler declares naming its language and carrying its legend in a section of its own
+- [x] corcc's skill and prime, personacc's skill and role block, the GBA builder's bandit, seated, lord and given roles, the persona AIOS `CLAUDE.md`, the HBA's role and seats, the COG's role and the glyph persona's body each rendered through its syntax, before and after compared from one input
+- [x] a persona seated at a GBA's root kept in its manifest as the persona's data and rendered at every rebuild; the two committed GBAs moved to it
+- [x] every agent made from those texts made again: the GBAs under `personas/` re-applied, CompiloApe by its forge flow (its forge reading the role as 0.8.0 writes it, CompiloApe 0.3.1)
+- [ ] 0.8.0 released whole by `22-seq-chaincompiler-release`
+
 ## P17 — What the review of the SDK sprint found (v0.7.4, `DESIGN.md` §7 · §10 · §15 · §17 · §21)
 
 - [x] the release check's import roots read a build file's `packages` given as a list of package folders (the flat layout), with a test that plants that shape and fails on 0.7.3
@@ -43,9 +55,10 @@ owed, and the fence it names is removed only once it is ticked and the passage r
 - [ ] §18, the distribution names — the passage names four packages published under another name, `skillchain` among them and `market` not; the build files publish four under a name other than their folder's, `accc` as `chaincompiler-accc`, `archetype` as `chaincompiler-archetype`, `si` as `chaincompiler-si` and `market` as `chaincompiler-market`, and the folder `skillchain-compiler` under its own name, its import `skillchain`: the passage is rewritten to them
 - [x] §18, how the fifteen install and what PyPI holds — `install.sh` installs the fifteen editable with `--no-deps` and their outside dependencies from PyPI, after removing what `scripts/superseded_installs.py` names (its test `scripts/tests/test_superseded_installs.py`); `rulecatcher` is this project's on PyPI; PyPI holds fourteen at v0.3.0, short of `framework`, all fifteen at v0.3.1 with `skill2framework`, and all fifteen at each release since, `chaincompiler-market` in place of `skill2framework` from v0.4.0; all fifteen at 0.7.3
 - [ ] §18, the version line's bounds — the passage gives `agent-skilltree`'s lower bound as `>=1.0.0`; `install.sh` and every build file that declares it give `>=1.1.0`: the passage is rewritten to the bound the build files hold
-- [x] §18, the rest of the version line — `agent-prompt-engineering` declared at `>=0.2.1`; every build file gives `readme = "README.md"` and `license = "MIT"` under a `setuptools>=77` build requirement, and every package folder holds the repository's `LICENSE`; `set_version.py` writes the line and `check_versions.py` refuses each break of it, each refusal planted in `scripts/tests/test_check_versions.py`; the line started at v0.3.0, above the plugin's 0.2.4
+- [ ] §18, APE's bound — two passages give `agent-prompt-engineering`'s lower bound as `0.2.1`, the one on how the fifteen install (`install.sh` installing it at ≥ 0.2.1) and the version line's (the lower bound `install.sh` states); `install.sh`, the base's build file and the version gate give `>=0.3.0`, the first APE holding the persona template (§4 states it): both passages are rewritten to that bound
+- [x] §18, the rest of the version line — every build file gives `readme = "README.md"` and `license = "MIT"` under a `setuptools>=77` build requirement, and every package folder holds the repository's `LICENSE`; `set_version.py` writes the line and `check_versions.py` refuses each break of it, each refusal planted in `scripts/tests/test_check_versions.py`; the line started at v0.3.0, above the plugin's 0.2.4
 - [x] §18, publishing to PyPI — the fifteen are `chaincompiler-pkg-*` units of the manifest, each `pypi` set, no public repository and `auto_publish` off; uploaded after each merge by `upload_release.py` through `publish_package.sh` in dependency order within PyPI's quota of four new projects in 86,400 s (`q=4;w=86400` in its `RateLimit-Policy` header, `429 Too many new projects created` past it, a refused try counting for nothing), `--whole` read before the install from PyPI, and the wheel proof before the merge; PyPI refused the name `framework` with a `400 Bad Request` though its build passed `twine check` (v0.3.0 short of it, v0.3.1 carrying `skill2framework`); a failed upload reported by twine's and the script's error lines; the simple index's cache life its `cache-control` max-age, 600 s, its two forms cached apart (`Vary: Accept`); v0.3.3's measured lag — each version's JSON and the HTML pages naming the upload within 72 s, pip finding no 0.3.3 about five minutes after `chaincompiler-si`'s upload — is the goal `chaincompiler-distribution-whole`'s C26 proof
-- [x] §19, the checks — the wheel proof, the install from PyPI and the plugin proof run on every release; `.github/workflows/checks.yml` runs on every push to `main` and every pull request, installing a clean clone with `./install.sh` on Python 3.11 and the newest and running `pytest packages`, both `examples/_all` scripts, `pytest examples/nutrition` and `lint-imports`; the nutrition example finds its fixtures from its own file; a test reaches the package under test through the install, never a path into a clone's `src/`; every action the three workflows use is at a release that runs on Node 24 (`checkout@v7`, `setup-python@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`); every check passes with no failure, SWI-Prolog on the path, at the counts the README's `## Status` states (520 at 0.7.4)
+- [x] §19, the checks — the wheel proof, the install from PyPI and the plugin proof run on every release; `.github/workflows/checks.yml` runs on every push to `main` and every pull request, installing a clean clone with `./install.sh` on Python 3.11 and the newest and running `pytest packages`, both `examples/_all` scripts, `pytest examples/nutrition` and `lint-imports`; the nutrition example finds its fixtures from its own file; a test reaches the package under test through the install, never a path into a clone's `src/`; every action the three workflows use is at a release that runs on Node 24 (`checkout@v7`, `setup-python@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`); every check passes with no failure, SWI-Prolog on the path, at the counts the README's `## Status` states (534 at 0.8.0)
 
 ## P16 — A manifest changed in place is seen (v0.7.3, `DESIGN.md` §8 · §17 · §21)
 
@@ -299,6 +312,17 @@ owed, and the fence it names is removed only once it is ticked and the passage r
   sweeps' pull requests #1 and #2 closed, each with a comment naming v0.1.64's merge and its publish, and the branches
   `fix/bug-sweep`, `fix/confirmed-bug-sweep` and `backup/pre-scrub-20260617-124016` deleted, all three histories kept
   as bundles in `not-unified/chaincompiler-internal` first; the public repository holds `main` alone (DESIGN §18).
+
+- [x] **The persona on APE** — version 0.8.0 (`DESIGN.md` §21, its line; §6, where the persona stands): every persona
+  text ChainCompiler writes rendered through APE 0.3.0's persona template, each a syntax ChainCompiler declares, naming
+  its language and carrying its legend; `PersonaBundle` a persona syntax; corcc's `PersonaSpec` APE's chain-of-reasoning
+  type; personacc's language registry moved down onto APE's; every agent made from those texts made again
+- [ ] **The persona checked against the PAIA builder's spec** — version 0.9.0 (`DESIGN.md` §21, its line): every
+  persona ChainCompiler makes validates against the PAIA builder's persona spec before it is seated, once the PAIA
+  builder publishes the package that holds it
+- [ ] **The mode section names the agent's other personas** — version 0.9.0 (`DESIGN.md` §21, its line; §6): each
+  persona text's `modes` section names, after APE's mode instruction, the other personas the agent carries (APE's
+  `Modes.others`) — a GBA's root its branch lords; every agent made again
 
 ## Gate — set-valued / closed-class vocabulary check  `✓` (found by a metaformal self-test, fixed 2026-06-17)
 

@@ -25,7 +25,7 @@ itself (`|RecurseOrClose|`), sequenced by the SC.
 | the rollup lane (atoms dict · persona= · sequence= · closure) | `packages/chainaios/src/chainaios/bandit.py:161-225` (+ `construct.py` for the lighter `construct_language`) |
 | the CoR persona model (Move cues = the melt-gauge) | `packages/corcc/src/corcc/{notation,forge,paragraph}.py` |
 | the SC resolver/rollup | `packages/sccc/src/sccc/forge.py` |
-| the frontmatter writer | APE `prompt_engineering/skillpack.py` (installed, 0.2.1 or newer): it writes a description as a YAML scalar, quoted and escaped wherever plain text would not parse back to itself |
+| the frontmatter writer | APE `prompt_engineering/skillpack.py` (installed, 0.3.0 or newer, which ChainCompiler requires): it writes a description as a YAML scalar, quoted and escaped wherever plain text would not parse back to itself |
 | WHO READS `skills/` — the plugin payload | `.claude-plugin/plugin.json` + `marketplace.json` (descriptions ENUMERATE the shipped skills; version must bump on payload change) |
 | the same-change discipline | `.claude/rules/00-keeping-roadmap-and-backlog-current.md` + `scripts/{check_changelog,update_site}.py` |
 | ⛔ THE TOPOLOGY | chaincompiler has ONE source home, where it is edited, and is published to `sancovp/chaincompiler` with a version and a changelog entry per release — edit only the source home, never the published repo |

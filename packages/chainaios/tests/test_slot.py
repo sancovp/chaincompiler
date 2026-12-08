@@ -100,8 +100,11 @@ def test_a_call_refuses_a_project_that_holds_the_agent_or_lies_in_it_and_an_erro
 def test_a_call_past_its_timeout_is_stopped_and_reported(world, monkeypatch):
     tmp, g = world
     seat_agent(g.root)
-    (tmp / "bin" / "fake.conf").open("a").write("FAKE_SLEEP=30\n")
-    out = call_agent("x", project=tmp / "work", timeout=1)
+    # the timeout is long enough for the launcher and the stand-in to start and write their child's pid on a loaded
+    # machine (at one second, 2 of 5 runs under twelve busy processes stopped the agent before it had), and the
+    # stand-in sleeps far longer, so the call still ends by its timeout
+    (tmp / "bin" / "fake.conf").open("a").write("FAKE_SLEEP=120\n")
+    out = call_agent("x", project=tmp / "work", timeout=10)
     assert out["ok"] is False and out["exit"] == "timeout"
     child = int((tmp / "fake.log.child").read_text())             # the process the agent started is stopped too,
     with pytest.raises(ProcessLookupError):                        # though the agent itself ignores the request to end

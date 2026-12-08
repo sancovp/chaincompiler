@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 
 # External deps (installed WITH deps, since the monorepo packages below go in --no-deps):
 #   - pydantic-stack-core : THE foundation (RenderablePiece + MetaStack — every prompt is a MetaStack of blocks)
-#   - agent-prompt-engineering (APE) : the prompt engine the whole stack imports DOWN onto (>=0.2.1, on pydantic-stack-core)
+#   - agent-prompt-engineering (APE) : the prompt engine the whole stack imports DOWN onto (>=0.3.0: its persona template, the syntaxes, the registry of languages and the one chain of reasoning; on pydantic-stack-core)
 #   - agent-skilltree : coordinate-addressed skill placement (PyPI name; import name stays `skilltree`).
 #     >=1.1.0: the skill type every package reads and writes a SKILL.md through (`skilltree.Skill`), on 1.0's
 #     portable trees, the detectors ChainCompiler plugs into and a search that reads any query;
@@ -24,7 +24,7 @@ cd "$(dirname "$0")"
 OLD=$(python3 scripts/superseded_installs.py) || { echo "install.sh: could not read this environment's installs; removing none" >&2; OLD=""; }
 if [ -n "$OLD" ]; then python3 -m pip uninstall -y $OLD; fi
 
-python3 -m pip install "setuptools>=77" "pydantic-stack-core>=0.1.4" "agent-prompt-engineering>=0.2.1" "agent-skilltree>=1.1.0" numpy lark pyyaml click "fastmcp>=4.1,<5"
+python3 -m pip install "setuptools>=77" "pydantic-stack-core>=0.1.4" "agent-prompt-engineering>=0.3.0" "agent-skilltree>=1.1.0" numpy lark pyyaml click "fastmcp>=4.1,<5"
 
 # The monorepo packages, editable. Layering (imports point DOWN, enforced by .importlinter):
 #   chainaios > sccc > corcc > accc > chaincompiler > prompt_engineering(APE).

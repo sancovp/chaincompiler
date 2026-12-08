@@ -17,15 +17,21 @@ and the honest weakening.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import hashlib
 from pathlib import Path
+import re
 import tempfile
+from typing import ClassVar, List, Optional, Tuple
 
 from accc import Language as ACLanguage
 from accc import forge as ac_forge
-from accc import gate as ac_gate
 from accc import parse_ac
-from corcc import Persona, cor_chain, forge_persona, prime as cor_prime
+from corcc import Persona, PersonaSpec, cor_chain, forge_persona, prime_text
 from chaincompiler import slugify, write_skill  # made FROM CC (CC re-exports APE's write_skill/slugify)
+from chaincompiler.syntax import (LANGUAGES, AttentionChain, ChainOfReasoning, Field, KindedBlock, Legend, Piece, Text,
+                                  gate_body, parse_chain, register_block, register_language, register_syntax,
+                                  rune_legend)
+from chaincompiler.syntax import Persona as PersonaTemplate   # APE's one persona template
 
 from .notation import Block, PersonaBundle
 
@@ -93,55 +99,31 @@ def lint(bundle: PersonaBundle) -> list[str]:
     return issues
 
 
-# ── the language-gate registry (TYPE ⊥ SYNTAX) ───────────────────────────────
-# A block is (type, LANGUAGE, string). Each chain LANGUAGE carries its own melt-gauge:
-# a callable `gate(body: str) -> list[str]` returning violation strings (empty = clean).
-# "rune" is the built-in honeyc Dense Rune-Chain gauge; new languages register here.
+# ── the language registry (TYPE ⊥ SYNTAX) — APE's own ─────────────────────────
+# A block is (type, LANGUAGE, string). Each LANGUAGE carries its own melt-gauge: a callable
+# `gate(body: str) -> list[str]` returning violation strings (empty = clean). The registry is APE's
+# (`prompt_engineering.languages`): the rune chain is built in, and a language registered here is
+# registered there, so APE's persona `check` and this package's lint run the one gate.
 
-def _rune_gate(body: str) -> list[str]:
-    """The 'rune' language gate = the block melt-gauge (the SAME gauge CORCC uses on a CoR).
-
-    CORCC forges an accc Language from a CoR's canonical `cor_chain(spec)` and gates the
-    spoken CoR text against it (`corcc.lint` = `ac_gate(persona.inner, cor_text)`); drift
-    out of the syntax = the persona "melting". The block analogue: the block IS its own
-    notation, so we forge the Language from the block's CLEAN rune skeleton (the canonical
-    chain `parse_ac` recovers) and gate the RAW body against it. A clean chain equals its
-    skeleton → 0 violations; a body that hides prose between foci, misplaces the `|Held|`,
-    or drops a `⇒` drifts from the skeleton → the gate fires. The forge needs a scratch DB
-    (the gate is only defined against a forged Language — the forge-backed check, stated
-    plainly), so a throwaway temp DB is used and discarded per call.
-    """
-    foci, held = parse_ac(body)  # body is rune-chain-graded, so this succeeds
-    canonical = " ⇒ ".join(f"[{f}]" for f in foci)
-    if held:
-        canonical += f" ⇒ |{held}|"
-    with tempfile.TemporaryDirectory() as tmp:
-        language = ac_forge("rune-block-gate", [canonical], db=str(Path(tmp) / "rune-gate.db"))
-        violations, _warnings = ac_gate(language, body)
-    if violations:
-        return [f"{len(violations)} violation(s) vs its rune skeleton {canonical!r}"]
-    return []
-
-
-LANG_GATES: dict[str, callable] = {"rune": _rune_gate}
+LANG_GATES = LANGUAGES   # APE's registry itself, never a copy
 
 
 def register_lang_gate(name: str, fn) -> None:
-    """Register a melt-gauge for a chain LANGUAGE: `fn(body: str) -> list[str]` (violations).
+    """Register a melt-gauge for a LANGUAGE in APE's registry: `fn(body: str) -> list[str]` (violations).
 
-    TYPE ⊥ SYNTAX: registering a gate makes a language LINTABLE — blocks written in it
-    then grade "chain" and are melt-gauged like any rune block. Until a language has a
-    gate it is unlintable = soup-grade (its blocks grade "prose")."""
-    LANG_GATES[name] = fn
+    TYPE ⊥ SYNTAX: registering a gate makes a language LINTABLE — blocks written in it then grade
+    "chain" and are melt-gauged like any rune block. Until a language has a gate it is unlintable =
+    soup-grade (its blocks grade "prose"). A name registered already is refused (`ValueError`), so no
+    caller replaces another's gate."""
+    register_language(name, fn)
 
 
 def lint_blocks(bundle: PersonaBundle) -> tuple[list[str], list[str]]:
     """Block-level syntaxification gate → `(issues, warnings)`, dispatched by `lang`.
 
-    For each description block, split on its `grade`:
-      - "chain" → run the language's registered melt-gauge (`LANG_GATES[block.lang]`, the
-        same gauge CORCC uses on a CoR). A chain block that drifts out of its language's
-        syntax is a hard ISSUE.
+    For each description block, split on its `grade` (APE's registry of languages):
+      - "chain" → run the language's gate through APE's registry (`gate_body`). A chain block
+        that drifts out of its language is a hard ISSUE.
       - "prose" → a WARNING: "unsyntactified block: <kind>" for an unparsed rune body, or
         "no gate registered for lang=<x>" for a block in an unknown (unlintable) language.
         Tolerated soup, but flagged so the migration to one-notation-all-the-way-down is
@@ -153,13 +135,9 @@ def lint_blocks(bundle: PersonaBundle) -> tuple[list[str], list[str]]:
     warnings: list[str] = []
     for b in bundle.blocks:
         if b.grade == "chain":
-            gate = LANG_GATES.get(b.lang)
-            if gate is None:  # defensive: grade==chain implies a gate exists, but be safe
-                warnings.append(f"no gate registered for lang={b.lang}")
-                continue
-            for v in gate(b.body):
+            for v in gate_body(b.body, b.lang):
                 issues.append(f"block {b.kind!r} (lang={b.lang}) MELTS the gate: {v}")
-        elif b.lang != "rune" and b.lang not in LANG_GATES:
+        elif b.lang not in LANG_GATES:
             warnings.append(f"no gate registered for lang={b.lang}")
         else:
             warnings.append(f"unsyntactified block: {b.kind}")
@@ -265,41 +243,131 @@ def forge_bundle(bundle: PersonaBundle, *, db: str, strict_uses: bool = False) -
     )
 
 
+# ── the persona syntaxes: a bundle on APE's persona template ─────────────────
+BUNDLE_INTRO = ("This is a **persona** — a set of DESCRIPTION BLOCKS, a set of ATTENTION CHAINS "
+                "(how to think), and one or more CHAINS OF REASONING (spoken, ending in a decision) "
+                "that use them. Adopt the blocks; think along the attention chains; perform the CoR.")
+
+
+@register_block
+class TitledBlock(KindedBlock):
+    """A description block on APE's template: a kinded block whose text carries its kind as a `##` heading — the kind
+    the bundle gave (`title`, any string), while `kind` is the name the block is marked by (`marker_kind`). Registered
+    in APE's block registry, and the type of both syntaxes' `blocks`, so a persona's declarative spec builds it again."""
+    title: Optional[str] = None
+
+    def render(self) -> str:
+        return f"## {(self.title or self.kind).replace('_', ' ').strip().title()}\n\n{self.body.strip()}"
+
+
+def _marker_taken(name: str) -> bool:
+    """Whether APE's kinded block takes `name` as a block's kind (its own rule for a marker's name)."""
+    try:
+        KindedBlock(kind=name, body="")
+        return True
+    except ValueError:
+        return False
+
+
+def marker_kind(kind: str) -> str:
+    """The name a description block of `kind` is marked by in a persona text. A block's kind is any string (notation's
+    `Block`), while APE marks a kinded block by its kind, takes only a name of letters, digits, `-` and `_`, and refuses
+    one that names a section of the syntax, since its marker would be read as that section's. So the kind is its own
+    marker when APE takes it, it names no section of personacc's syntaxes and it is not of the made form below; any
+    other kind is marked `block-<its letters>-<six hex of its hash>`, a name no such kind can be, one per kind."""
+    sections = set(PersonaBundleSyntax.SECTIONS) | set(RoleBlockSyntax.SECTIONS)
+    if _marker_taken(kind) and kind not in sections and not kind.startswith("block-"):
+        return kind
+    letters = re.sub(r"[^A-Za-z0-9_-]+", "-", kind).strip("-_") or "kind"
+    return f"block-{letters}-{hashlib.sha1(kind.encode('utf-8')).hexdigest()[:6]}"
+
+
+def kinded(block: Block) -> TitledBlock:
+    """A description block as APE's kinded block: marked by `marker_kind`, headed by its own kind, its body, its
+    language."""
+    return TitledBlock(kind=marker_kind(block.kind), title=block.kind, body=block.body, lang=block.lang)
+
+
+def attention_chain(ac: str) -> AttentionChain:
+    """An attention-chain string as APE's attention chain."""
+    foci, held = parse_chain(ac)
+    return AttentionChain(foci=foci, held=held)
+
+
+@register_syntax
+class PersonaBundleSyntax(PersonaTemplate):
+    """A persona bundle declared as a persona syntax: its description blocks the syntax's open list of kinded blocks,
+    its attention chains and the chains of reasoning that use them its chain sections — APE's attention-chain and
+    chain-of-reasoning types — in the rune chain, its legend carried. Rendered, it is personacc's skill."""
+    SYNTAX: ClassVar[str] = "personacc_bundle"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("intro", "blocks_head", "blocks", "acs", "cors", "legend", "modes",
+                                           "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    intro: Piece = Field(default_factory=lambda: Text(text=BUNDLE_INTRO))
+    blocks_head: Optional[Piece] = None
+    blocks: List[TitledBlock] = Field(default_factory=list)
+    acs: List[AttentionChain] = Field(default_factory=list)
+    cors: List[ChainOfReasoning] = Field(default_factory=list)
+    legend: Legend = Field(default_factory=rune_legend)
+
+    @classmethod
+    def from_bundle(cls, bundle: PersonaBundle) -> "PersonaBundleSyntax":
+        return cls(blocks=[kinded(b) for b in bundle.blocks],
+                   blocks_head=Text(text="# Description blocks") if bundle.blocks else None,
+                   acs=[attention_chain(ac) for ac in bundle.acs], cors=[c.as_cor() for c in bundle.cors])
+
+    def format_acs(self, acs: List[AttentionChain]) -> str:
+        lines = ["# Attention chains (how to think — silent templates)", ""]
+        if acs:
+            lines += ["```rune", *[ac.notation() for ac in acs], "```"]
+        else:
+            lines.append("_(none — this persona's chains are carried by its CoR)_")
+        return "\n".join(lines)
+
+    def format_cors(self, cors: List[ChainOfReasoning]) -> str:
+        # a move recovered without its cues is cued by its name (CORCC)
+        return "\n\n".join(["# Chains of reasoning (spoken; you MUST perform these, in order)",
+                            *[prime_text(PersonaSpec.from_cor(c)) for c in cors]])
+
+
+@register_syntax
+class RoleBlockSyntax(PersonaTemplate):
+    """The role block a seat's `CLAUDE.md` carries, made from a bundle: its name and blurb, then its description
+    blocks as kinded blocks, in the rune chain, its legend carried."""
+    SYNTAX: ClassVar[str] = "personacc_role"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("header", "blocks", "legend", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    header: Piece
+    blocks: List[TitledBlock] = Field(default_factory=list)
+    legend: Legend = Field(default_factory=rune_legend)
+
+
 # ── render / package ─────────────────────────────────────────────────────────
 def render_blocks(bundle: PersonaBundle) -> str:
     """The description blocks rendered as markdown sections (one `##` per block)."""
-    out: list[str] = []
-    for b in bundle.blocks:
-        title = b.kind.replace("_", " ").strip().title()
-        out.append(f"## {title}")
-        out.append("")
-        out.append(b.body.strip())
-        out.append("")
-    return "\n".join(out).strip()
+    return "\n\n".join(kinded(b).render() for b in bundle.blocks)
 
 
 def role_block(bundle: PersonaBundle) -> str | None:
-    """Assemble a CLAUDE.md-ready role block from the description blocks.
+    """Assemble a CLAUDE.md-ready role block from the description blocks, rendered through `RoleBlockSyntax`.
 
     Returns None when the bundle carries no blocks (a degenerate persona whose
     identity is its CoR — `make_gba` then derives the role from the persona moves).
     """
     if not bundle.blocks:
         return None
-    header = f"# {bundle.name}"
-    if bundle.blurb:
-        header += f"\n\n{bundle.blurb}"
-    body = render_blocks(bundle)
-    return f"{header}\n\n{body}".strip()
+    header = f"# {bundle.name}" + (f"\n\n{bundle.blurb}" if bundle.blurb else "")
+    return RoleBlockSyntax(header=Text(text=header), blocks=[kinded(b) for b in bundle.blocks]).render()
 
 
 def package(bundle: PersonaBundle, out_dir: str, *, db: str | None = None,
             description: str | None = None) -> Path:
-    """Compile the persona bundle to a publishable `<name>/SKILL.md` package.
-
-    The body renders: the description blocks as sections + the AC set + each CoR's
-    re-injectable PRIME (from CORCC). Written via `chaincompiler.write_skill`.
-    A `db` is needed to forge each CoR's prime; if omitted a temp DB is used.
+    """Compile the persona bundle to a publishable `<name>/SKILL.md` package, its body the bundle rendered through
+    `PersonaBundleSyntax`: the description blocks + the AC set + each CoR's re-injectable PRIME (from CORCC).
+    Written via `chaincompiler.write_skill`. Each CoR is forged into `db` as it is packaged; if omitted a temp DB
+    is used.
     """
     desc = description or (
         f"Persona (blocks + attention chains + chain-of-reasoning): {bundle.blurb}."
@@ -307,29 +375,9 @@ def package(bundle: PersonaBundle, out_dir: str, *, db: str | None = None,
     )
 
     def _build(db_path: str) -> str:
-        personas = [forge_persona(cor, db=db_path) for cor in bundle.cors]
-        parts: list[str] = [
-            "This is a **persona** — a set of DESCRIPTION BLOCKS, a set of ATTENTION CHAINS "
-            "(how to think), and one or more CHAINS OF REASONING (spoken, ending in a decision) "
-            "that use them. Adopt the blocks; think along the attention chains; perform the CoR.",
-            "",
-        ]
-        blocks_md = render_blocks(bundle)
-        if blocks_md:
-            parts += ["# Description blocks", "", blocks_md, ""]
-        parts += ["# Attention chains (how to think — silent templates)", ""]
-        if bundle.acs:
-            parts.append("```rune")
-            parts += [ac.strip() for ac in bundle.acs]
-            parts.append("```")
-        else:
-            parts.append("_(none — this persona's chains are carried by its CoR)_")
-        parts.append("")
-        parts += ["# Chains of reasoning (spoken; you MUST perform these, in order)", ""]
-        for p in personas:
-            parts.append(cor_prime(p))       # a move recovered without its cues is cued by its name (CORCC)
-            parts.append("")
-        return "\n".join(parts).rstrip()
+        for cor in bundle.cors:
+            forge_persona(cor, db=db_path)
+        return PersonaBundleSyntax.from_bundle(bundle).render()
 
     if db is None:
         with tempfile.TemporaryDirectory() as tmp:

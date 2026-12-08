@@ -1,7 +1,7 @@
-<svg viewBox="0 0 4562 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
-<rect x="0" y="0" width="4562" height="436" rx="14" fill="#ffffff"/>
+<svg viewBox="0 0 4812 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<rect x="0" y="0" width="4812" height="436" rx="14" fill="#ffffff"/>
 <text x="40" y="44" font-size="22" font-weight="800" fill="#15151a">ChainCompiler — roadmap</text>
-<text x="40" y="68" font-size="13" fill="#5e5e66">A compiler-compiler for cognition.  ·  updated 2026-12-03</text>
+<text x="40" y="68" font-size="13" fill="#5e5e66">A compiler-compiler for cognition.  ·  updated 2026-12-07</text>
 <rect x="40" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="56" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P0</text>
 <rect x="168" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
@@ -299,5 +299,28 @@
 <text x="4306" y="354" font-size="11" fill="#15151a">•  The record of made AIOSes leaves …</text>
 <text x="4306" y="374" font-size="11" fill="#15151a">•  The dev copy of SkillTree's skill…</text>
 <text x="4306" y="394" font-size="11" fill="#15151a">•  The state the design's fenced pas…</text>
+<path d="M4520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="4540" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="4556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P18</text>
+<rect x="4668" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="4712" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
+<text x="4556" y="154" font-size="16" font-weight="800" fill="#15151a">The persona on APE</text>
+<text x="4556" y="176" font-size="11.5" fill="#5e5e66">Every persona text</text>
+<text x="4556" y="192" font-size="11.5" fill="#5e5e66">ChainCompiler writes renders</text>
+<text x="4556" y="208" font-size="11.5" fill="#5e5e66">through APE 0.3.0's persona</text>
+<text x="4556" y="224" font-size="11.5" fill="#5e5e66">template, each a syntax it</text>
+<text x="4556" y="240" font-size="11.5" fill="#5e5e66">declares, naming its language</text>
+<text x="4556" y="256" font-size="11.5" fill="#5e5e66">and carrying its legend; the</text>
+<text x="4556" y="272" font-size="11.5" fill="#5e5e66">bundle a persona syntax,</text>
+<text x="4556" y="288" font-size="11.5" fill="#5e5e66">PersonaSpec APE's chain of</text>
+<text x="4556" y="304" font-size="11.5" fill="#5e5e66">reasoning, personacc's registry</text>
+<text x="4556" y="320" font-size="11.5" fill="#5e5e66">APE's.</text>
+<text x="4556" y="346" font-size="11" fill="#15151a">•  APE 0.3.0 required, the version g…</text>
+<text x="4556" y="366" font-size="11" fill="#15151a">•  A PersonaBundle declared as a per…</text>
+<text x="4556" y="386" font-size="11" fill="#15151a">•  PersonaSpec made APE's chain-of-r…</text>
+<text x="4556" y="406" font-size="11" fill="#15151a">•  personacc's language registry mov…</text>
+<text x="4556" y="426" font-size="11" fill="#15151a">•  Every declared syntax naming its …</text>
+<text x="4556" y="446" font-size="11" fill="#15151a">•  corcc's skill and prime, personac…</text>
+<text x="4556" y="466" font-size="11" fill="#15151a">•  Every agent made from those texts…</text>
 <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c4c4bf"/></marker></defs>
 </svg>

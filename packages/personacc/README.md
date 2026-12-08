@@ -55,12 +55,15 @@ PersonaCC builds the full persona *above* it. New block kinds are legal by desig
   `strict=True` drops the escape hatch: an uncovered move is a **violation**.
   (Weakened to a warning by default because the seed/proof bundles' real attention
   atoms legitimately don't re-list every CoR move.)
-- **`package(bundle, out_dir)`** — compile to `<name>/SKILL.md` (blocks as
-  sections + the AC set + each CoR's PRIME) via `chaincompiler.write_skill`.
+- **`package(bundle, out_dir)`** — compile to `<name>/SKILL.md` via `chaincompiler.write_skill`, its body the bundle
+  rendered through `PersonaBundleSyntax`, a persona syntax declared on APE's persona template: the blocks as kinded
+  blocks, each under its kind as a heading, the AC set, each CoR's PRIME, the rune chain's legend and the mode
+  instruction, each in a section of its own, so the text reads back through the syntax to the sections it was made from.
+- **`role_block(bundle)`** — the role a seat's `CLAUDE.md` carries: the bundle's name, blurb and blocks rendered
+  through `RoleBlockSyntax`; `None` when the bundle holds no blocks.
 - **`seat(bundle)`** — return exactly the kwargs
-  `chainaios.make_gba(domain, root, **seat(bundle))` accepts:
-  `{atoms, blurb, role_block, persona}`. Only `cors[0]` is seated today; seating
-  additional CoRs is future work.
+  `chainaios.make_gba(domain, root, **seat(bundle))` accepts: the first CoR as the agent's own chain of reasoning, and
+  every further CoR as a seat `make_gba` seats as a branch of its own.
 
 ## TOTAL SYNTAXIFICATION (the doctrine)
 
@@ -68,8 +71,8 @@ One notation all the way down: **every persona block can be made with AC syntax,
 natural language never appears free — only as a component the specific AC syntax
 licenses** (e.g. a condition gloss inside a focus). Blocks therefore carry a **grade**
 (`Block.grade`): `prose` (soup — free NL, tolerated *only* for migration) → `chain`
-(code — real chain syntax). Detection is honest — for the default `rune` language it
-uses accc's **real parser** (`parse_ac`), not a regex; a body is a chain iff it parses.
+(code — real chain syntax). Detection is honest — a block is graded by APE's registry of languages, which for the
+default `rune` language runs the rune chain's **real parser**, not a regex; a body is a chain iff it parses.
 The **melt-gauge** that CORCC runs on a CoR (forge the language, gate the text, drift =
 melting) now runs on the whole persona: `forge.lint_blocks(bundle)` gates every
 chain-graded block (a hard issue if it melts) and warns on every prose block
@@ -81,10 +84,11 @@ label is orthogonal to the language is orthogonal to the string. The typed conte
 canonical; **every string is a *render*** of it in some chain language, and
 re-rendering one typed corpus across languages IS the de-lore/masking mechanism —
 myth-lang and research-lang are two render targets of the same typed persona. A
-language is lintable once its melt-gauge is registered (`register_lang_gate(name, fn)`;
-`LANG_GATES` holds `rune` by default); until then its blocks grade `prose` ("no gate
-registered for lang=<x>"). To emit a conformant string, the LLM needs only the type
-label + which syntax.
+language is lintable once its melt-gauge is registered (`register_lang_gate(name, fn)`, which registers it in APE's
+registry of languages and refuses a name registered already; `LANG_GATES` is that registry, holding `rune` by
+default); until then its blocks grade `prose` ("no gate registered for lang=<x>"). A block drifting out of its
+language melts through the gate APE's persona `check` runs too. To emit a conformant string, the LLM needs only the
+type label + which syntax.
 
 ## The library
 

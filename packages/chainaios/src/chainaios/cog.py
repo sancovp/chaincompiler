@@ -20,11 +20,13 @@ import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
+from typing import ClassVar, Tuple
 
 from skilltree import Skill, SkillTree, TreeNode, materialize, validate
 
 from .gba import GBA, make_gba
 from chaincompiler import skill_markdown, slugify   # the CC base
+from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, register_syntax, rune_legend
 
 SEATS = ("C", "O", "G")
 
@@ -66,19 +68,34 @@ class COG:
 
 
 # ── the COG role (CLAUDE.md) — who you are when you enter the COG dir ────────
+@register_syntax
+class CogRoleSyntax(Persona):
+    """The COG's role block, its `CLAUDE.md`: who it is and its three seats, then how it is walked, in the rune
+    chain, its legend carried."""
+    SYNTAX: ClassVar[str] = "cog_role"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("identity", "workflow", "legend", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    identity: Piece
+    workflow: Piece
+    legend: Legend = Field(default_factory=rune_legend)
+
+
 def _cog_role(domain: str) -> str:
-    return "\n".join([
-        f"# {domain.capitalize()}COG",
-        "",
-        f"You are the **{domain} COG** — a flow through three role-AIOS directories you GO TO:",
-        "- **C** — Challenger — `./C/` (go there; become it; mint the AC/CoR the work needs)",
-        "- **G** — Generator — `./G/` (go there; become it; use those skills to produce)",
-        "- **O** — Observer  — `./O/` (go there; become it; observe; feed the next C)",
-        "",
-        "Each seat is its own AIOS (its own CLAUDE.md, rules, tree, kb). Artifacts stay in the seat dir "
-        "or in the shared `./workspace/`. Your **default workflow is the `*-cog` flow skill** — Read it "
-        "from `.claude/skills/` and walk it. It is all prompts; you travel the dirs and it works via skills.",
-    ])
+    return CogRoleSyntax(
+        identity=Text(text="\n".join([
+            f"# {domain.capitalize()}COG",
+            "",
+            f"You are the **{domain} COG** — a flow through three role-AIOS directories you GO TO:",
+            "- **C** — Challenger — `./C/` (go there; become it; mint the AC/CoR the work needs)",
+            "- **G** — Generator — `./G/` (go there; become it; use those skills to produce)",
+            "- **O** — Observer  — `./O/` (go there; become it; observe; feed the next C)",
+        ])),
+        workflow=Text(text=(
+            "Each seat is its own AIOS (its own CLAUDE.md, rules, tree, kb). Artifacts stay in the seat dir "
+            "or in the shared `./workspace/`. Your **default workflow is the `*-cog` flow skill** — Read it "
+            "from `.claude/skills/` and walk it. It is all prompts; you travel the dirs and it works via skills."))
+    ).render()
 
 
 def _cog_rules(domain: str) -> dict[str, str]:

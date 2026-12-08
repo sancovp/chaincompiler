@@ -155,6 +155,14 @@ inside the folder, and the design's fenced state written into the backlog, each 
 built (`DESIGN.md` §7 · §10 · §15 · §17 · §21, v0.7.4). In v0.7.4: every part ✓, the release check reading a file of
 another encoding without stopping ✓.
 
+## P18 — The persona on APE &nbsp;`done`
+
+Every persona text ChainCompiler writes rendered through APE 0.3.0's persona template, each a syntax it declares, naming
+the language its persona is written in and carrying that language's legend in a section of its own: a `PersonaBundle`
+a persona syntax, corcc's `PersonaSpec` APE's chain-of-reasoning type with a decision, personacc's language registry
+APE's, and every agent made from those texts made again (`DESIGN.md` §6 · §7 · §8 · §21, v0.8.0). In v0.8.0: every
+part ✓, each persona text rendered before and after from one input and read back through its syntax ✓.
+
 ## P13 — The design covers the code &nbsp;`planned`
 
 `DESIGN.md` is what anyone reads instead of the code (the host AIOS's design law): every file of the code named in it or a page of

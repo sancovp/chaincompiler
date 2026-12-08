@@ -31,3 +31,4 @@ shipped).
 | P15 · An AIOS measured once — `../../BACKLOG.md` | ● | ● | ● |
 | P16 · A manifest changed in place is seen — `../../BACKLOG.md` | ● | ● | ● |
 | P17 · What the review of the SDK sprint found — `../../BACKLOG.md` | ● | ● | ● |
+| P18 · The persona on APE — `../../BACKLOG.md` | ● | ● | ● |

@@ -29,7 +29,7 @@ flowchart TB
         ACCC["accc<br/>attention chains"] --> CORCC["corcc<br/>chains of reasoning"] --> SCCC["sccc<br/>skill chains"]
     end
     subgraph BASE["Base"]
-        CC["chaincompiler<br/>forge · gate · grammar · package · prime"]
+        CC["chaincompiler<br/>forge · gate · grammar · package · prime · syntax (APE's persona template, through which every persona text above renders)"]
     end
     subgraph ENG["Engine (in this repo)"]
         RC["rulecatcher — the gate"]
@@ -37,7 +37,7 @@ flowchart TB
         SKC["skillchain — the rollup writer"]
     end
     subgraph DEP["From PyPI — their internals are not ours"]
-        APE["agent-prompt-engineering · SEAM: prompt engine, grammar seam, write_skill"]
+        APE["agent-prompt-engineering · SEAM: prompt engine, grammar seam, write_skill, the persona template and its registries of syntaxes and languages"]
         PSC["pydantic-stack-core · SEAM: the blocks under APE"]
         ST["agent-skilltree, a program that names nothing built on it · SEAM: the tree, its gate, coherence and search, and its detectors, where ChainCompiler plugs in how an AIOS and its other kinds are recognized · DESIGN §10"]
         BK["paia-base-kit, the base skill package for Claude Code · SEAM: installed with the plugin as its dependency; its understanding, opened first by every maker"]

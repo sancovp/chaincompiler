@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import ClassVar, Tuple
 
 import accc
 import corcc
@@ -28,6 +29,24 @@ import sccc
 from corcc.notation import BANDIT, Move, PersonaSpec
 
 from chaincompiler import slugify, write_skill   # the CC base (chainaios is ABOVE CC + the *CC)
+from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, register_syntax, rune_legend
+
+
+@register_syntax
+class PersonaAiosSyntax(Persona):
+    """The persona AIOS's `CLAUDE.md` a roll-up writes: who it is, its closed algebra, its knowledge base, how it
+    improves itself, its loop — in the rune chain, its legend carried."""
+    SYNTAX: ClassVar[str] = "bandit_persona_aios"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("identity", "algebra", "kb", "improve", "loop", "legend", "modes",
+                                           "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    identity: Piece
+    algebra: Piece
+    kb: Piece
+    improve: Piece
+    loop: Piece
+    legend: Legend = Field(default_factory=rune_legend)
 
 
 # ── the domain-specialized bandit (the selector, given a domain flavor) ──────
@@ -55,10 +74,10 @@ def kb_instructions(domain: str) -> str:
         f"1. **Record** — every time you run a {domain} chain, write what happened to a",
         f"   `kb/<topic>.md` note: the task, the chain you chose (select vs construct),",
         "   the reward, and what you'd do differently. One note per topic; append, don't overwrite.",
-        "2. **Tag** — head each note with a `glyphs:` line (a GlyphSteer legend facet, e.g.",
+        "2. **Tag** — head each note with a `glyphs:` line (a facet of your grade vocabulary, e.g.",
         "   `🏆`/`✅`/`⚠️`/`❌`) recording how well the chain worked. The grade is the reward signal.",
-        "3. **Index** — the KB is a corpus; treat each note as a chunk. The legend in",
-        "   `legend.json` is the controlled glyph vocabulary you annotate with.",
+        "3. **Index** — the KB is a corpus; treat each note as a chunk. Your grade vocabulary,",
+        "   `legend.json` (GlyphSteer's), is the controlled glyph vocabulary you annotate with.",
     ])
 
 
@@ -69,7 +88,7 @@ def glyphsteer_improve_instructions(domain: str) -> str:
         "",
         "Your KB is not static — you read it back through GlyphSteer to get better:",
         "",
-        "1. **Annotate** the KB with the legend (`glyphsteer.annotate_chunk`) so each note",
+        "1. **Annotate** the KB with your grade vocabulary (`glyphsteer.annotate_chunk`) so each note",
         "   carries its grade facet lexically (the ASCII tag) and densely (the emoji direction).",
         "2. **Steer** retrieval: when a new task arrives, `glyphsteer.search(con, task, facet=🏆)`",
         "   surfaces your *best-graded* prior chains first — that is the `Recall` move made real.",
@@ -77,7 +96,7 @@ def glyphsteer_improve_instructions(domain: str) -> str:
         "3. **Promote** — when a constructed chain earns 🏆 twice, FILE A GOLDENIZATION REQUEST",
         "   (goldenreq) with the graded notes as evidence — never self-fold to golden; promotion",
         "   happens only on an accepted verdict. Demote ❌ chains out of `Recall`.",
-        "4. **Loop** — this is your reward update: the KB + the legend ARE your bandit policy,",
+        "4. **Loop** — this is your reward update: the KB + the grade vocabulary ARE your bandit policy,",
         "   improved by reading yourself. Re-run after every batch of tasks.",
     ])
 
@@ -99,7 +118,8 @@ class BanditChainSystem:
 def _write_persona_aios(domain: str, persona: PersonaSpec, ac: list[Path], cor: Path,
                         sc: Path, root: Path, *, selector: bool = True) -> Path:
     """Write the domain-specific persona as an AIOS dir: CLAUDE.md (the persona) +
-    legend.json (the glyph vocab) + kb/ (its own knowledge base) + a skills/ pointer.
+    legend.json (its grade vocabulary, GlyphSteer's; the CLAUDE.md's legend section is the rune
+    chain's, and the text never calls the two by one word) + kb/ (its own knowledge base) + a skills/ pointer.
     A persona IS a CLAUDE.md inside a dir — not a single SKILL.md.
 
     `selector=True` = the default bandit (the ChainSelector); False = a custom
@@ -110,47 +130,48 @@ def _write_persona_aios(domain: str, persona: PersonaSpec, ac: list[Path], cor: 
     pdir.mkdir(parents=True, exist_ok=True)
     (pdir / "kb").mkdir(exist_ok=True)
 
-    # the GlyphSteer legend this persona annotates its KB with (built-in GRADE vocab)
+    # the grade vocabulary this persona annotates its KB with (GlyphSteer's built-in GRADE)
     try:
         from glyphsteer import GRADE
         from glyphsteer.legend import save_legend
         save_legend(GRADE, pdir / "legend.json")
-        legend_line = "Legend: `legend.json` (GlyphSteer GRADE vocabulary: 🏆 ✅ ⚠️ ❌)."
+        legend_line = "Grade vocabulary: `legend.json` (GlyphSteer GRADE: 🏆 ✅ ⚠️ ❌), apart from the rune chain's Legend."
     except Exception:  # glyphsteer not installed — the persona still stands
-        legend_line = "Legend: install `glyphsteer` to enable the grade vocabulary."
+        legend_line = "Grade vocabulary: install `glyphsteer` to enable it."
 
     moves = " → ".join(m.name for m in persona.moves)
     who = "the ChainSelector" if selector else "a chain-of-reasoning persona"
     kind = "a bandit chain system" if selector else "a rolled-up chain system"
-    claude_md = "\n".join([
-        f"# {persona.name} — {kind} for `{domain}`",
-        "",
-        f"You are the **{persona.name}**: {who} ({moves}), specialized to the "
-        f"`{domain}` domain. {persona.blurb}.",
-        "",
-        "## Your closed algebra (the chains you were rolled up from)",
-        "",
-        "These three skill dirs are your minted, closed AC→CoR→SC algebra:",
-        "",
-        *[f"- **AC** (how to think): `{p.parent.name}`" for p in ac],
-        f"- **CoR** ({'the bandit, spoken' if selector else 'spoken — the melt-gauge'}): `{cor.parent.name}`",
-        f"- **SC** (the rollup): `{sc.parent.name}`",
-        "",
-        legend_line,
-        "",
-        kb_instructions(domain),
-        "",
-        glyphsteer_improve_instructions(domain),
-        "",
-        "## The loop",
-        "",
-        ("`Task → Recall (search your KB, 🏆-faceted) → Decide (select golden vs construct new) "
-         "→ Execute → Reward (grade it, write the KB note)` — then improve yourself by reading the KB back."
-         if selector else
-         f"`{moves}` — perform the moves in order on every task (the last move is your held "
-         "convergence; skipping or scrambling them = the persona is melting). Grade each run in "
-         "the KB, then improve yourself by reading the KB back."),
-    ])
+    claude_md = PersonaAiosSyntax(
+        identity=Text(text="\n".join([
+            f"# {persona.name} — {kind} for `{domain}`",
+            "",
+            f"You are the **{persona.name}**: {who} ({moves}), specialized to the "
+            f"`{domain}` domain. {persona.blurb}.",
+        ])),
+        algebra=Text(text="\n".join([
+            "## Your closed algebra (the chains you were rolled up from)",
+            "",
+            "These three skill dirs are your minted, closed AC→CoR→SC algebra:",
+            "",
+            *[f"- **AC** (how to think): `{p.parent.name}`" for p in ac],
+            f"- **CoR** ({'the bandit, spoken' if selector else 'spoken — the melt-gauge'}): `{cor.parent.name}`",
+            f"- **SC** (the rollup): `{sc.parent.name}`",
+            "",
+            legend_line,
+        ])),
+        kb=Text(text=kb_instructions(domain)),
+        improve=Text(text=glyphsteer_improve_instructions(domain)),
+        loop=Text(text="\n".join([
+            "## The loop",
+            "",
+            ("`Task → Recall (search your KB, 🏆-faceted) → Decide (select golden vs construct new) "
+             "→ Execute → Reward (grade it, write the KB note)` — then improve yourself by reading the KB back."
+             if selector else
+             f"`{moves}` — perform the moves in order on every task (the last move is your held "
+             "convergence; skipping or scrambling them = the persona is melting). Grade each run in "
+             "the KB, then improve yourself by reading the KB back."),
+        ]))).render()
     (pdir / "CLAUDE.md").write_text(claude_md)
     (pdir / "kb" / "README.md").write_text(
         f"# {domain} KB\n\nThis persona's knowledge base. One note per topic, each headed "

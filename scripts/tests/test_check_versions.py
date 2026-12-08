@@ -100,6 +100,13 @@ def test_an_outside_dependency_without_its_lower_bound_is_refused(tree):
     refused(tree, "packages/market/pyproject.toml", "lower bound >=1.1.0")
 
 
+def test_a_build_file_requiring_an_ape_older_than_its_persona_template_is_refused(tree):
+    # the base imports APE, and every persona text renders through APE 0.3.0's persona template (DESIGN.md §6 · §18)
+    sub(tree / "packages/chaincompiler/pyproject.toml", '"agent-prompt-engineering>=0.3.0"',
+        '"agent-prompt-engineering>=0.2.1"')
+    refused(tree, "packages/chaincompiler/pyproject.toml", "lower bound >=0.3.0")
+
+
 def test_a_build_file_without_its_readme_is_refused(tree):
     sub(tree / "packages/sccc/pyproject.toml", 'readme = "README.md"\n', "")
     refused(tree, "packages/sccc/pyproject.toml", "does not declare its folder's README.md")

@@ -71,7 +71,7 @@ with its task in `BACKLOG.md`.
 document always states the current design and nothing else. What changed, what it replaced and why go in
 the README's `## Changelog` — the project's one history, gated by `scripts/check_changelog.py`.
 
-**Where work state lives.** `roadmap.json` holds the phases (P0–P17; rendered to the roadmap SVG, the site and
+**Where work state lives.** `roadmap.json` holds the phases (P0–P18; rendered to the roadmap SVG, the site and
 the board `.claude/rules/chaincompiler_states.md`, and mirrored in prose by `ROADMAP.md`) and `BACKLOG.md` holds
 the tasks under them. Both move in the same change as the work
 (`.claude/rules/00-keeping-roadmap-and-backlog-current.md`); the board is never edited by hand. A question only the
@@ -218,10 +218,20 @@ else of the repository (§2).
 - **bridge** — `compile_chain` (a chain through honeyc into its lenses) and the grammar seam
   (`learn`, `gate`, `grammar_lines`, `foreign_tokens`), which lives in APE and is re-exported here.
 - **prime** — `build_prime(scope, adopted_rows, example_chain)`, the re-injectable block of §1.
-- **skillpack** — APE's `write_skill`, `skill_markdown` and `slugify`, re-exported. APE, from its 0.2.1, writes a
-  description as a YAML scalar, quoted and escaped wherever plain text would not parse back to itself, so a
-  description holding a colon and a space, a quote or a line break makes frontmatter that parses; every build file
-  requires that release.
+- **skillpack** — APE's `write_skill`, `skill_markdown` and `slugify`, re-exported. APE writes a description as a YAML
+  scalar, quoted and escaped wherever plain text would not parse back to itself, so a description holding a colon and a
+  space, a quote or a line break makes frontmatter that parses.
+- **syntax** (`packages/chaincompiler/src/chaincompiler/syntax.py`) — APE's persona template and what a persona syntax
+  is declared with, carried to the packages above so the base stays the one package that imports APE: the template
+  `Persona` and its `register_syntax`, `render_persona` and `read_persona`; the section types `KindedBlock`, `Legend`,
+  `Piece`, `Text` and `Field`, the one a defaulted section is declared with; APE's chain types `AttentionChain` and
+  `ChainOfReasoning`; its registry of languages, `LANGUAGES`, with `register_language`, `grade` and `gate_body`; and its
+  own `rune_legend()`, the key of the rune chain every persona ChainCompiler writes carries, `declared(package)`, the
+  syntaxes a package declares, and `is_persona_text`, whether a text was rendered through a syntax (§6); and APE's
+  block registry's `register_block`, which a block a syntax declares joins, so a persona's declarative spec builds it
+  again. Every persona syntax of corcc, personacc and chainaios is declared through it.
+APE 0.3.0, the first release holding the persona template, is the lower bound the base's build file and `install.sh`
+give APE, and the version gate refuses a build file that requires less (§18).
 The console command named `chaincompiler` is installed by the agent tier (§7).
 
 ## §5 The three chain compilers — ACCC, CORCC, SCCC
@@ -238,7 +248,17 @@ persona recovered without them, as personapack's SamayaReviewer and ParamitaRead
 paragraph skeleton, so every persona packages and seats. `forge_persona` forges
 the move chain as an attention-chain language, and `lint` gates the spoken CoR against it: drift out of
 the syntax is the persona *melting* — the melt-gauge. `package` writes the CoR with its paragraph
-skeleton (rendered through APE's `cor_skeleton`) and its inner attention chain. Seed personas: **BANDIT**
+skeleton (rendered through APE's `cor_skeleton`) and its inner attention chain. A `PersonaSpec` is APE's one
+chain-of-reasoning type: `as_cor` carries it to APE's `ChainOfReasoning` — its moves with every cue phrase, its blurb
+and its decision — and `from_cor` brings one back, the same spec; its `decision` is the held move when none is given,
+and its prime names the decision when it differs from the held move. A rune chain holds at least one focus and a held
+move, so `cor_chain` refuses a persona of fewer than two moves, naming it, before any parser meets its chain — and with
+it every door that makes a chain from a spec: `package`, `prime`, `prime_text` and personacc's skill. The skill `package` writes and the `prime` are
+each a persona syntax corcc declares (`forge.py`'s `CorSkillSyntax` and `CorPrimeSyntax`, §6), filled from the spec's
+chain of reasoning and rendered; `prime_text` is the prime's sections joined as text, which personacc's skill carries for
+each of its CoRs. `packages/corcc/tests/test_corcc_on_ape.py` proves the spec carried to APE's type and back with
+several cues per move, the decision, both syntaxes' language and legend, the skill and the prime read back to their
+sections, and a persona of one move refused at every door that makes its chain. Seed personas: **BANDIT**
 (`Task → Recall → Decide → Execute → Reward`, the ChainSelector — given a task it exploits a proven chain
 or explores by constructing one; the default CoR everywhere), **EINSTEIN** and **FEYNMAN** (flavours: each
 one proven chain).
@@ -304,6 +324,62 @@ session without the persona found. A persona carries the grade the evidence in t
 
 > **END OF STATE FENCE**
 
+**Where the persona stands.** A [persona](../prompt-engineering/design/terms.md#persona) is made of
+[persona blocks](../prompt-engineering/design/terms.md#persona-block), and its base is APE: the prompt builder below
+ChainCompiler, the PAIA builder above APE, ChainCompiler above both. personacc, corcc and the glyph persona are
+compilers of persona blocks, and every persona text ChainCompiler writes renders through APE's persona template,
+never as text of its own: a `PersonaBundle` is a [persona syntax](../prompt-engineering/design/terms.md#persona-syntax)
+declared on that template — its description blocks the syntax's open list of kinded blocks, each a kind, a language
+and a body, the kind any string and its block headed by it, while the name the block is marked by is that kind where
+APE's markers take it and it names no section of personacc's syntaxes, else a name made from it that no kind can be
+(`marker_kind`); its attention chains and the chains of reasoning that use them its chain sections — and corcc's
+`PersonaSpec` is APE's one chain-of-reasoning type, its moves with their cue phrases, its blurb and its decision. The
+syntax holds at two grains: its layout, and the [persona language](../prompt-engineering/design/terms.md#persona-language)
+its sections are written in, one language for the persona with its legend given in a section or a carried rule, each
+language registered in APE with its gate, so a block that drifts out of it melts. corcc's chain-of-reasoning skill and
+prime, personacc's skill and role block, and the GBA builder's role blocks for the bandit, a seated persona and a branch
+lord are each a syntax ChainCompiler declares and fills. Every persona they make validates against the PAIA builder's
+persona spec before it is seated (`../../application/paia-builder/design/types.md`, P4). The skill set, the tool set
+and the identity an agent carries are parts of the agent, not of its persona (the PAIA builder's registry, the parts
+of an agent). `role_block` renders the stack into the text a seat's `CLAUDE.md` carries, the
+[persona carrier](../prompt-engineering/design/terms.md#persona-carrier) a GBA's folder holds.
+
+**The syntaxes ChainCompiler declares.** Each persona text ChainCompiler writes is one of these syntaxes filled and
+rendered, declared through the base's `syntax` module (§4) and registered in APE by name; each is written in the rune
+chain, `LANGUAGE = "rune"`, save the glyph persona's, and carries its language's legend in its `legend` section,
+APE's mode instruction in `modes` — when the agent becomes aware of work, it loads the persona for that context at
+once if it does not see it loaded, a summary or a note saying it was loaded counting for nothing, and the other
+personas the agent carries are named after it — and its own sections in the order given:
+
+| syntax | declared in | sections | the text it writes |
+|---|---|---|---|
+| `corcc_skill` | `corcc/forge.py` `CorSkillSyntax` | intro · cor · legend | corcc's chain-of-reasoning skill (§5) |
+| `corcc_prime` | `corcc/forge.py` `CorPrimeSyntax` | head · cor · syntax · legend | corcc's prime (§5) |
+| `personacc_bundle` | `personacc/forge.py` `PersonaBundleSyntax` | intro · blocks_head · blocks · acs · cors · legend | personacc's skill: the description blocks as kinded blocks (`TitledBlock`, each under its kind as a heading), the attention chains, each CoR's prime |
+| `personacc_role` | `personacc/forge.py` `RoleBlockSyntax` | header · blocks · legend | `role_block`, the role a seat's `CLAUDE.md` carries |
+| `gba_bandit_role` | `chainaios/gba.py` `BanditRoleSyntax` | identity · equipment · legend | a GBA's `CLAUDE.md` with no persona seated (§8) |
+| `gba_seated_role` | `chainaios/gba.py` `SeatedRoleSyntax` | identity · gauge · legend | a GBA's `CLAUDE.md` with a persona seated at its root (§8) |
+| `gba_lord` | `chainaios/gba.py` `LordRoleSyntax` | identity · gauge · scope · up · legend | a branch lord's `CLAUDE.md` (§8) |
+| `gba_given_role` | `chainaios/gba.py` `GivenRoleSyntax` | role · legend | a role a caller gave as plain text (§8) |
+| `bandit_persona_aios` | `chainaios/bandit.py` `PersonaAiosSyntax` | identity · algebra · kb · improve · loop · legend | the persona AIOS `CLAUDE.md` a roll-up writes (§7) |
+| `hba_role` · `hba_seat` | `chainaios/hba.py` `HbaRoleSyntax` · `HbaSeatSyntax` | identity · legend · identity · steps · returns · legend | the HBA's `CLAUDE.md`, and the body of each of its two seats' agent definitions, beneath the frontmatter Claude Code reads (§8) |
+| `cog_role` | `chainaios/cog.py` `CogRoleSyntax` | identity · workflow · legend | the COG's `CLAUDE.md` (§8) |
+| `glyph_persona` | `chainaios/persona.py` `GlyphPersonaSyntax` | identity · legend · workflow · walk | a compiled glyph persona's body, written in the glyph language (§7) |
+
+A text a syntax rendered reads back through the same syntax to the sections it was made from, and a syntax built again
+from its declarative spec (`spec()`, APE's template's) renders the same text: a description block is `TitledBlock`,
+registered in APE's block registry and the type of both personacc syntaxes' `blocks`, so it comes back headed by its
+kind. personacc's language
+registry is APE's: `LANG_GATES` is APE's `LANGUAGES` itself, `register_lang_gate` registers through APE's
+`register_language`, which refuses a name registered already, and `lint_blocks` grades and gates every block through
+that registry (`grade`, `gate_body`), so a block drifting out of its language melts through the gate APE's persona
+`check` runs too. In the rune language a body is its own chain and nothing else: a body holding a chain grades `chain`
+and is gated as that chain's canonical form, so prose before, after or between its foci is drift and melts; a body
+holding no chain grades `prose` and is reported. `packages/personacc/tests/test_personacc_on_ape.py` proves a bundle rendered through its syntax and read
+back, a gate registered through personacc being the one APE's registry runs, a taken name refused, a drifting block
+melting, a block of any kind rendered through both syntaxes headed by its kind, both syntaxes built again from their
+spec rendering the same, and personacc's two syntaxes' language and legend.
+
 ## §7 The agent tier — `chainaios`
 
 `packages/chainaios` builds on the chain compilers and installs the `chaincompiler` command (`layers`,
@@ -324,14 +400,28 @@ session without the persona found. A persona carries the grade the evidence in t
   and counts a round, and the step after it, the terminal one, is reached only when the user confirms and only
   after a whole round — and `chaincompiler persona-step <folder>` keeps a walk in the persona's folder between an
   agent's turns, saying which step to perform now. The agent performs each step; the walk holds the order. It lives
-  in the agent tier because it needs GlyphSteer, and the base imports nothing from beside the tiers (§2).
+  in the agent tier because it needs GlyphSteer, and the base imports nothing from beside the tiers (§2). The
+  compiled persona's body is `GlyphPersonaSyntax` filled (§6), written in the glyph language, which `chainaios.persona`
+  registers in APE at its first import with its gate: a run of glyphs joined by one arrow (`→` or `⇒`), nothing else
+  between or around them, so prose hidden between glyphs is a violation.
 - **`roll_up_algebra(domain, atoms, persona=)`** mints one or more attention chains, a CoR (the BANDIT
   specialized to the domain, or the given persona), the skill-chain rollup, and a persona folder
-  (`CLAUDE.md`, a GlyphSteer grade legend, `kb/`), then organizes them as a SkillTree and validates it. The
+  (`CLAUDE.md`, `PersonaAiosSyntax` filled, §6, whose legend section is the rune chain's; GlyphSteer's grade vocabulary,
+  `legend.json`, which the `CLAUDE.md` names its grade vocabulary so the two are never one word; `kb/`), then organizes
+  them as a SkillTree and validates it. The
   result is a `BanditChainSystem`, and it is **closed** when every artifact is a skill dir and the tree
   validates with zero violations. The persona carries two standing instructions: keep a graded knowledge
   base of every run, and read it back through GlyphSteer to recall the best-graded chains — filing a
-  goldenization request (§9) for a chain that earns the top grade twice, never promoting it itself.
+  goldenization request (§9) for a chain that earns the top grade twice, never promoting it itself. The folder is
+  written once, when the system is minted, and re-applying a GBA never writes it again, so a change to the writer
+  reaches every committed persona folder — under `personas/` and under each GBA's `.<name>.src/personas/` — only by
+  writing each again from the inputs it was rolled up from. `scripts/tests/test_persona_aios_texts.py` reads every
+  persona folder the git tree holding this repository tracks — the source home's whole tree, the writer's folders in
+  other projects among them, or the repository alone in a clone — reads each `CLAUDE.md` back to the inputs it was
+  written from, writes the folder again from them in a scratch folder, and refuses, naming it, a folder whose three
+  written files differ from that fresh write by a byte, or whose text reads back to no inputs; since the writer writes
+  `legend.json` and names the grade vocabulary only where glyphsteer, chainaios's optional extra `legend`, is
+  installed, the test is skipped without it, naming why.
 - **`hierarchicalize(workdir=)`** applies that roll-up to every component the system is made of — accc,
   corcc, sccc, glyphsteer, skilltree, si, honeyc, rulecatcher — and assembles one master tree: the
   system's own granular view of itself.
@@ -433,6 +523,21 @@ beside it, is checked on its own.
 - **Lords.** A sub-domain constructed with its own persona gets its own `CLAUDE.md`, scoped to its
   branch, with the way back up to the domain frame — reading into it seats that persona. A sub-domain
   without one stays in the root's region. Lords grow on warrant, never one per leaf.
+- **The role blocks.** A GBA's `CLAUDE.md` and each lord's are persona syntaxes filled at every rebuild (§6): the
+  bandit's role when no persona is seated, a seated persona's when one is, a lord's from its `_lord` entry. A persona
+  seated at the root with no role given is kept in the manifest's profile as its data — its name, its blurb and its
+  moves, `_profile.persona` — and its role block rendered from them at every rebuild, so a change to the syntax reaches
+  every GBA when it is rebuilt; a role given as plain text (`role_block=`) is kept as given and written through the
+  given-role syntax (`as_role`), and a role already rendered through a syntax is written as it is. `role_texts(root)`
+  gives the persona texts every rebuild writes — the role block and each lord's `CLAUDE.md`, by their paths in the
+  folder — from the agent's own manifest and materialized tree, its sources unread, so an agent whose sources are gone,
+  which is never rebuilt, is still answered; `scripts/tests/test_gba_role_texts.py` reads every GBA the git tree holding
+  this repository tracks — the source home's whole tree, or the repository alone in a clone — and refuses, naming it,
+  an agent whose role or lord text differs from what `role_texts` gives by a byte.
+  `packages/chainaios/tests/test_persona_texts_on_ape.py` proves every syntax chainaios declares naming its language and
+  carrying its legend, the bandit, seated, lord and given roles, the persona AIOS `CLAUDE.md`, the HBA's role and seats
+  and the COG's role read back to their sections, a rebuild giving back the same seated role, `role_texts` what every
+  rebuild writes and so with the sources gone, and the glyph persona's body written in the glyph language.
 - **The `bandit-chain-system` skill** every GBA receives is package data of `chainaios`
   (`data/bandit-chain-system/SKILL.md`), read through `importlib.resources` (`gba.py`'s `_BCS_SKILL`) and written into
   the GBA byte for byte, so an installed `chainaios` carries it as an editable one does. The plugin's `skills/` copy equals it, a file and not a link, and
@@ -511,13 +616,14 @@ of it.
 flow skill in the COG's tree, a role and a rule, and three seats `C/`, `G/`, `O/` — each a GBA — around a
 shared `workspace/`. The Challenger mints the frames the Generator needs and places them in its tree, the
 Generator uses them to produce, the Observer records what happened for the next cycle. There is no
-runtime engine: the agent walks the folders.
+runtime engine: the agent walks the folders. The COG's `CLAUDE.md` is `CogRoleSyntax` filled (§6).
 
 **Stage 3 — the HBA** (`chainaios.hba`). `make_hba` writes a GBA whose loop dispatches instead of acting
 inline: `.claude/agents/select-agent.md` decides between running a proven chain and constructing one, and
 `.claude/agents/construct-agent.md` builds the missing chain in its own context window, so the
 dispatching agent's context never fills with the material needed to build it. Claude Code's Agent tool
-does the delegation at run time.
+does the delegation at run time. The HBA's `CLAUDE.md` is `HbaRoleSyntax` filled, and each seat's agent definition is
+its frontmatter, which Claude Code reads, then `HbaSeatSyntax` filled (§6).
 
 **Stage 4 — the lattice.** `make_cog(seats=)` makes any of the three seats an HBA — the eight `PATTERNS`,
 from all GBAs to all HBAs.
@@ -795,8 +901,9 @@ prerequisite, and nothing is installed into the user's own Python:
   block, covering every block and command in the skill: `uv run --no-project --with <distribution>==<release>
   python3` for its Python, and `uvx --from <distribution>==<release> <command>` for a console command (a command a
   distribution installs). The line names every distribution the code it runs imports, a lazy or optional import
-  included (`roll_up_algebra` writes its legend only with `glyphsteer` present), an outside one at the lower bound
-  §18 states. The same line says that from a clone where `./install.sh` ran, the clone's `python3` runs it, so the copy
+  included (`roll_up_algebra` writes its legend only with `glyphsteer` present), an outside one at its lower bound —
+  `agent-prompt-engineering>=0.3.0` (§4), `agent-skilltree>=1.1.0` (§10), the bounds `scripts/check_versions.py` holds
+  every build file and every uv line to. The same line says that from a clone where `./install.sh` ran, the clone's `python3` runs it, so the copy
   a GBA carries (§8) is true in both places. The wording is `scripts/uvline.py`'s, which the two skill generators
   (`scripts/build_meta_ape_skills.py`, `skills/bigdog/build.py`) write from and the hand-written skills carry.
 - A step that needs this repository's source — a script under `packages/*/experiments`, the dense sidecar's compose
@@ -1051,6 +1158,11 @@ that runs on Node 24. A release is still proven by its release flow, run from th
 
 > **END OF STATE FENCE**
 
+A release's proof runs a test again only when what the test tests changed: a test whose subject is the same bytes the
+release before proved — the plugin's launcher, its stored tool list and the release check that probes them, for the
+tee probe — stands from that release, named in the proof, and the rest of the proof runs beside it; a test that must
+run again and needs a Claude Code session runs as a subagent (the release flow, `.claude/rules/22-seq-chaincompiler-release.md`).
+
 ## §20 The agent that knows ChainCompiler
 
 ChainCompiler's own agent — the agent that knows ChainCompiler and makes agents and projects with it — is CompiloApe
@@ -1173,6 +1285,29 @@ A version is released whole, by the release flow, and holds everything its line 
   a file stops nothing (§17); and the state the design's fenced passages hold written as rows of the board's backlog,
   each fence left where it stands until everything its passage describes is built. Proven as every release is, each law by a test that
   fails on 0.7.3.
+- **0.8.0 — the persona on APE.** On APE 0.3.0, required by every package whose source imports APE, the version gate
+  refusing a build file that imports it without requiring 0.3.0: every persona text ChainCompiler writes renders through
+  APE's persona template, never as text of its own (§6, where the persona stands) — a `PersonaBundle` declared as a
+  persona syntax, its description blocks the syntax's kinded blocks and its chains its chain sections; corcc's
+  `PersonaSpec` made APE's one chain-of-reasoning type, its moves with their cue phrases, its blurb, and a decision it
+  gains, the held move when none is given; personacc's language registry moved down onto APE's, `register_lang_gate`
+  registering through APE's `register_language` and so refusing a name registered already, and every block graded and
+  gated by APE's registry; every syntax ChainCompiler declares naming the one language its persona is written in and
+  carrying that language's legend in a section of its own; and each persona text a syntax ChainCompiler declares and
+  fills — corcc's chain-of-reasoning skill and prime, personacc's skill and role block, the GBA builder's role blocks
+  for the bandit, a seated persona and a branch lord (§8), the bandit's persona AIOS `CLAUDE.md` (§7), the HBA's role
+  and its select and construct seats and the COG's role (§8), and the glyph persona's body (§7). Every agent made from
+  those texts is made again by its own flow — the GBAs under `personas/` re-applied, and CompiloApe by its forge flow.
+  Proven as every release is: each persona text rendered from the same input before and after, every difference one the
+  template brings (its markers, the mode instruction, a section's own heading, a legend) or the version line brings,
+  and the text after read back through its syntax to the sections it was made from; every persona of the persona pack
+  seated by its package's own test and its agent closed; a block drifting out of its language melting through APE's
+  gate; and each law by a test that fails on 0.7.4.
+- **0.9.0 — every persona checked against the PAIA builder's persona spec.** Every persona ChainCompiler makes validates
+  against the PAIA builder's persona spec before it is seated (§6, where the persona stands), once the PAIA builder
+  publishes the package that holds it, the layer above APE that ChainCompiler then requires; and each persona text's
+  `modes` section names, after APE's mode instruction, the other personas the agent carries (APE's `Modes.others`) — a
+  GBA's root its branch lords (§6) — every agent made from those texts made again.
 
 ## §22 Held ideas
 

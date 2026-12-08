@@ -1,7 +1,7 @@
 {
   "project": "ChainCompiler",
   "tagline": "A compiler-compiler for cognition.",
-  "updated": "2026-12-03",
+  "updated": "2026-12-07",
   "phases": [
     {
       "id": "P0",
@@ -243,9 +243,42 @@
         "The dev copy of SkillTree's skill points at nothing outside ChainCompiler's folder",
         "The state the design's fenced passages hold written as backlog rows, each fence kept until what it describes is built"
       ]
+    },
+    {
+      "id": "P18",
+      "title": "The persona on APE",
+      "status": "done",
+      "blurb": "Every persona text ChainCompiler writes renders through APE 0.3.0's persona template, each a syntax it declares, naming its language and carrying its legend; the bundle a persona syntax, PersonaSpec APE's chain of reasoning, personacc's registry APE's.",
+      "items": [
+        "APE 0.3.0 required, the version gate refusing a build file that requires less",
+        "A PersonaBundle declared as a persona syntax, read back to its sections",
+        "PersonaSpec made APE's chain-of-reasoning type, every cue kept, with a decision",
+        "personacc's language registry moved onto APE's, refusing a name registered already",
+        "Every declared syntax naming its language and carrying its legend in a section of its own",
+        "corcc's skill and prime, personacc's skill and role block, the GBA, HBA and COG roles, the persona AIOS and the glyph persona each rendered through its syntax",
+        "Every agent made from those texts made again: the GBAs re-applied, CompiloApe by its forge flow"
+      ]
     }
   ],
   "changelog": [
+    {
+      "version": "v0.8.0",
+      "date": "2026-12-07",
+      "changes": [
+        "**Every persona text renders through APE's persona template.** On APE 0.3.0, each persona text ChainCompiler writes",
+        "**A bundle is a persona syntax.** `PersonaBundleSyntax` holds a `PersonaBundle`'s description blocks as the syntax's",
+        "**`PersonaSpec` is APE's chain of reasoning.** `as_cor` and `from_cor` carry a spec to APE's `ChainOfReasoning` and",
+        "**personacc's language registry is APE's.** `LANG_GATES` is APE's registry itself, and `register_lang_gate`",
+        "**The glyph persona is written in the glyph language**, which chainaios registers in APE with its gate: a run of",
+        "**A seated persona is kept as its data.** `make_gba` keeps a persona seated at an agent's root with no role given in",
+        "**APE 0.3.0 is required**, by the base's build file, `install.sh` and the APE capability skills' uv lines, and the",
+        "\u00a76 gained its paragraph on where the persona stands: a persona is made of persona blocks, its base APE, the PAIA",
+        "Every agent made from those texts is made again: the GBAs under `personas/` re-applied, every persona AIOS folder \u2014",
+        "A persona AIOS's `CLAUDE.md` calls GlyphSteer's `legend.json` its grade vocabulary, apart from the rune chain's",
+        "The release flow runs a test again only when what it tests changed: the launcher's probe stands from the release",
+        "Suite: 538 passed in `pytest packages`."
+      ]
+    },
     {
       "version": "v0.7.4",
       "date": "2026-12-03",

@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from accc import parse_ac  # accc's REAL chain parser — used for the honest is_chain check
+from chaincompiler.syntax import grade  # APE's registry of languages, routed through CC
 from corcc.notation import PersonaSpec  # NOTE: really the COR SPEC (half-persona). Do not rename.
 
 
@@ -45,9 +45,10 @@ class Block:
     - `kind` is a FREE STRING (e.g. "role", "description", "approach", "wrapper",
       "invocation_terms" — or anything new). New kinds are legal by design; the
       block grammar is a template-template, so it never closes over a fixed enum.
-    - `lang` names the chain language the `body` is written in. "rune" (the default)
-      is the honeyc Dense Rune-Chain that accc parses/gates. Other languages are
-      lintable only once a gate is registered for them (`forge.register_lang_gate`).
+    - `lang` names the language the `body` is written in. "rune" (the default) is the
+      Dense Rune-Chain, the language APE's registry holds built in. Other languages are
+      lintable only once a gate is registered for them in APE's registry
+      (`forge.register_lang_gate`, which registers through APE's `register_language`).
     - `body` is the block's string (a chain in `lang`, or — soup-grade — prose).
     """
     kind: str
@@ -60,29 +61,11 @@ class Block:
 
     @property
     def is_chain(self) -> bool:
-        """True iff this block's body is a conformant chain IN ITS OWN `lang`.
-
-        Keyed to `lang`:
-          - "rune" — HONEST DETECTION via accc's REAL parser (not a regex). accc
-            exposes `parse_ac`, which runs the HoneyC parser and raises unless the
-            body contains a well-formed attention chain (`[Focus] ⇒ … ⇒ |Held|`).
-            That clean parse-check exists, so we use it directly; the
-            forge-in-a-throwaway-db fallback is NOT needed and is deliberately not
-            used. (Broad `except` because a non-chain body can trip the parser with
-            parser-internal errors, not only ValueError.)
-          - any OTHER lang — we cannot parse an arbitrary language, so it is a chain
-            iff a gate is REGISTERED for that lang (an unknown language is unlintable
-            = soup-grade). The gate itself (the melt-gauge) runs later in
-            `forge.lint_blocks`.
-        """
-        if self.lang == "rune":
-            try:
-                parse_ac(self.body)
-                return True
-            except Exception:
-                return False
-        from .forge import LANG_GATES  # lazy: forge imports notation; avoid a cycle
-        return self.lang in LANG_GATES
+        """True iff this block's body is written in its own `lang`, as APE's registry of languages grades it: a rune
+        body when it parses as a rune chain, a body in another registered language always (its gate decides whether
+        it keeps to it), a body in a language registered nowhere never. The gate itself (the melt-gauge) runs in
+        `forge.lint_blocks`."""
+        return grade(self.body, self.lang) == "chain"
 
     @property
     def grade(self) -> str:

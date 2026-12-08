@@ -279,7 +279,11 @@ error, never dropped]
     answered from `server/tools.json`, the `tools/call` written to the real server only after the real server's own
     answer to the launcher's `initialize` appears in the log (so never before the sleep ends), and answered with
     the skill's body, and every client request id answered exactly once; the session's result, stripped, is the
-    tool's answer in either form the tool returns it — its text or its structured content.
+    tool's answer in either form the tool returns it — its text or its structured content. A test runs again only
+    when what it tests changed: when `server/launch.py`, `server/tools.json` and `scripts/release_check.py` are the
+    bytes the release before proved and `server/initialize.json` differs only in its version, the release before's
+    passing probe stands, named in the proof, and the release check runs its other parts (`--only`); a test that must
+    run again and needs a session runs as a subagent.
   - the grader (`scripts/tests/test_plugin_proof.py`): besides its controls, a passing session that also reads the
     plugin's `README.md` and `DESIGN.md` still passes, and a session whose server never came up behind the launcher
     (connected at the start, every call of its tools an error naming why) fails.

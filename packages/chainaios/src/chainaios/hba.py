@@ -12,9 +12,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import ClassVar, Optional, Tuple
 
 from .gba import GBA, make_gba, default_rule_blocks
 from chaincompiler import slugify   # the CC base
+from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, register_syntax, rune_legend
 
 
 @dataclass
@@ -32,15 +34,41 @@ class HBA:
     def rules_dir(self) -> Path: return self.root / ".claude" / "rules"
 
 
+@register_syntax
+class HbaRoleSyntax(Persona):
+    """The HBA's role block, its `CLAUDE.md`: who it is and how it works, in the rune chain, its legend carried."""
+    SYNTAX: ClassVar[str] = "hba_role"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("identity", "legend", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    identity: Piece
+    legend: Legend = Field(default_factory=rune_legend)
+
+
+@register_syntax
+class HbaSeatSyntax(Persona):
+    """A seat of the HBA, the body of its agent definition under `.claude/agents/` (the definition's frontmatter is
+    the carrier's, written before it): who the seat is, its steps, what it returns, in the rune chain, its legend
+    carried."""
+    SYNTAX: ClassVar[str] = "hba_seat"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("identity", "steps", "returns", "legend", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "rune"
+
+    identity: Piece
+    steps: Piece
+    returns: Optional[Piece] = None
+    legend: Legend = Field(default_factory=rune_legend)
+
+
 def _hba_role(domain: str) -> str:
-    return "\n".join([
+    return HbaRoleSyntax(identity=Text(text="\n".join([
         f"# {domain.capitalize()}HBA",
         "",
         f"You are the **{domain.capitalize()}HBA** — the Hierarchical BanditAgent for `{domain}`. You do "
         f"**not** select or construct inline; you **dispatch to subagents and execute** what they return. "
         f"Your seat subagents are in `.claude/agents/`; your protocol, law, and KB rules are appended from "
         f"`.claude/rules/`; your tree + golden chains are your skills (`.claude/skills/`).",
-    ])
+    ]))).render()
 
 
 def _hba_dispatch_rule(domain: str) -> str:
@@ -68,15 +96,16 @@ def _select_agent_def(domain: str, root_node: str) -> str:
         "tools: Bash, Read, Grep, Glob",
         "---",
         "",
-        f"You are the **Select seat** for `{domain}`. Given a task:",
-        "",
-        f"1. Search the HBA's tree: `chaincompiler gba search <hba-dir> \"<task>\"`, then Read the hits "
-        f"(start at the root, `.claude/skills/0-{root_node}/SKILL.md`).",
-        "2. **Neural-match**: judge whether any hit *truly* fits the task — not just keyword overlap.",
-        "3. Return ONE line: `EXEC <skill-name>` if a golden chain fits, else "
-        "`CONSTRUCT <name>: <attention-chain>` describing the gap to fill.",
-        "",
-        "Return only the decision. You do not execute and you do not construct.",
+        HbaSeatSyntax(
+            identity=Text(text=f"You are the **Select seat** for `{domain}`. Given a task:"),
+            steps=Text(text="\n".join([
+                f"1. Search the HBA's tree: `chaincompiler gba search <hba-dir> \"<task>\"`, then Read the hits "
+                f"(start at the root, `.claude/skills/0-{root_node}/SKILL.md`).",
+                "2. **Neural-match**: judge whether any hit *truly* fits the task — not just keyword overlap.",
+                "3. Return ONE line: `EXEC <skill-name>` if a golden chain fits, else "
+                "`CONSTRUCT <name>: <attention-chain>` describing the gap to fill.",
+            ])),
+            returns=Text(text="Return only the decision. You do not execute and you do not construct.")).render(),
     ])
 
 
@@ -89,14 +118,17 @@ def _construct_agent_def(domain: str) -> str:
         "tools: Bash, Read, Write, Grep, Glob",
         "---",
         "",
-        f"You are the **Construct seat** for `{domain}`. You work in your **own context** so the HBA never melts.",
-        "",
-        "1. Load the `bandit-chain-system` skill and read widely across the domain's existing ACs — this "
-        "deep context is *why you are isolated*.",
-        "2. Roll up + CLOSE a new chain for the gap: "
-        "`chaincompiler gba construct <hba-dir> <name> \"<attention-chain>\"` "
-        "(it persists into the HBA's tree + re-indexes).",
-        "3. Return ONLY the finished skill name + path. Keep your large working context to yourself.",
+        HbaSeatSyntax(
+            identity=Text(text=f"You are the **Construct seat** for `{domain}`. You work in your **own context** "
+                               "so the HBA never melts."),
+            steps=Text(text="\n".join([
+                "1. Load the `bandit-chain-system` skill and read widely across the domain's existing ACs — this "
+                "deep context is *why you are isolated*.",
+                "2. Roll up + CLOSE a new chain for the gap: "
+                "`chaincompiler gba construct <hba-dir> <name> \"<attention-chain>\"` "
+                "(it persists into the HBA's tree + re-indexes).",
+                "3. Return ONLY the finished skill name + path. Keep your large working context to yourself.",
+            ]))).render(),
     ])
 
 

@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from chaincompiler.syntax import ChainOfReasoning   # APE's one chain-of-reasoning type, routed through CC
+
 
 @dataclass(frozen=True)
 class Move:
@@ -30,13 +32,32 @@ class Move:
 
 @dataclass(frozen=True)
 class PersonaSpec:
+    """A chain of reasoning as corcc compiles it: its moves in order, each with its cue phrases, the last the held
+    convergence; a blurb; and the decision it ends in, the held move's name when none is given. It is APE's one
+    chain-of-reasoning type (`as_cor`, `from_cor`), every cue phrase kept both ways."""
     name: str
     moves: tuple[Move, ...]          # ordered; last move = the held convergence
     blurb: str = ""
+    decision: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.decision and self.moves:
+            object.__setattr__(self, "decision", self.moves[-1].name)
 
     @property
     def held(self) -> Move:
         return self.moves[-1]
+
+    def as_cor(self) -> ChainOfReasoning:
+        """This chain of reasoning as APE's chain-of-reasoning type."""
+        return ChainOfReasoning.from_moves(self.name, [(m.name, m.cues) for m in self.moves], blurb=self.blurb,
+                                           decision=self.decision)
+
+    @classmethod
+    def from_cor(cls, cor: ChainOfReasoning) -> "PersonaSpec":
+        """A chain of reasoning read from APE's chain-of-reasoning type."""
+        return cls(name=cor.name, moves=tuple(Move(n, c) for n, c in cor.moves()), blurb=cor.blurb,
+                   decision=cor.decision)
 
 
 # ── THE DEFAULT persona: the agent IS the bandit ────────────────────────────

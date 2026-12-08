@@ -7,7 +7,7 @@ The release version is the newest README changelog entry. Refused, each named wi
   - a package's `version` or a `__version__` it defines that differs from it;
   - a plugin manifest version (`plugin.json`, `marketplace.json`) that differs;
   - a dependency among the fifteen, an optional extra's included, not pinned `==` to it;
-  - a declared `agent-prompt-engineering` or `agent-skilltree` without the lower bound §18 states;
+  - a declared `agent-prompt-engineering` or `agent-skilltree` without its lower bound (`LOWER`, DESIGN.md §4 · §10 · §16);
   - a module a package's source imports that its build file does not declare (a lazy import as an optional extra);
   - a build file that does not give its package's page on PyPI its README (`readme = "README.md"`, the file present)
     and the repository's license (`license = "MIT"`), or whose `setuptools` build requirement is below 77, the first
@@ -43,7 +43,7 @@ sys.path.insert(0, str(HERE))
 from update_site import parse_changelog  # noqa: E402
 from uvline import server_launch  # noqa: E402
 
-LOWER = {"agent-prompt-engineering": "0.2.1", "agent-skilltree": "1.1.0"}
+LOWER = {"agent-prompt-engineering": "0.3.0", "agent-skilltree": "1.1.0"}
 LICENSE = "MIT"         # the repository's LICENSE, as every package's metadata states it
 SETUPTOOLS = 77         # the first setuptools that reads `license = "MIT"` (an SPDX expression)
 

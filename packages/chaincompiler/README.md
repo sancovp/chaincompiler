@@ -13,7 +13,10 @@ notation shares:
 - `package_skill(name, body, out_dir=…, description=…)` writes a compiled body as `<name>/SKILL.md`;
 - `build_prime(...)` renders the block that teaches a model the grammar and shows it one compiled example, so the model
   writes in shape and the gate catches drift;
-- `compile_chain` runs a chain through [`honeyc`](https://pypi.org/project/honeyc/) into its lenses.
+- `compile_chain` runs a chain through [`honeyc`](https://pypi.org/project/honeyc/) into its lenses;
+- `chaincompiler.syntax` carries the persona template of `agent-prompt-engineering` (APE 0.3.0 or newer) — the template
+  a persona syntax is declared on, its registries of syntaxes and languages, and the rune chain's legend — so every
+  persona text the packages above write renders through one template.
 
 The three chain compilers — [`chaincompiler-accc`](https://pypi.org/project/chaincompiler-accc/) (attention chains),
 [`corcc`](https://pypi.org/project/corcc/) (chains of reasoning) and [`sccc`](https://pypi.org/project/sccc/) (skill

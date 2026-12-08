@@ -20,8 +20,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import ClassVar, Tuple
 
 from chaincompiler.skillpack import slugify, write_skill
+from chaincompiler.syntax import LANGUAGES, Field, Piece, Text, register_language, register_syntax
+from chaincompiler.syntax import Persona as PersonaTemplate   # APE's one persona template; `Persona` below is ours
 
 # operator glyphs that are NOT vocabulary entries (arrows / connectors)
 _OPERATORS = set("→⇒⇔↔⟶⇄⟷=+/")
@@ -200,22 +203,69 @@ def parse_persona(text: str) -> Persona:
     )
 
 
+# ---- the glyph language and the glyph persona's syntax ------------------------
+_ARROW = re.compile(r"→|⇒")
+
+
+def _glyphs(body: str) -> list[str]:
+    return [g for g in (_clean_glyph(r) for r in _NONASCII.findall(body)) if g]
+
+
+def glyph_parses(body: str) -> bool:
+    """A body is written in the glyph language when it holds an arrow and a glyph."""
+    return bool(_ARROW.search(body)) and bool(_glyphs(body))
+
+
+def glyph_gate(body: str) -> list[str]:
+    """The glyph language's gate: the body is its own glyph chain, its glyphs joined by its arrow with nothing else
+    between or around them; prose hidden between glyphs is a violation."""
+    glyphs, arrow = _glyphs(body), _ARROW.search(body)
+    if len(glyphs) < 2 or not arrow:
+        return ["not a glyph chain: it needs two glyphs or more joined by an arrow"]
+    canonical = f" {arrow.group(0)} ".join(glyphs)
+    if " ".join(body.split()) != canonical:
+        return [f"drifts from its glyph chain {canonical!r}"]
+    return []
+
+
+if "glyph" not in LANGUAGES:   # registered once, at this module's first import
+    register_language("glyph", glyph_gate, parses=glyph_parses)
+
+
+@register_syntax
+class GlyphPersonaSyntax(PersonaTemplate):
+    """The compiled glyph persona's body: who it is with its header fields, the legend of its glyph language, its
+    `⚙️` workflow, and how the workflow is walked — written in the glyph language."""
+    SYNTAX: ClassVar[str] = "glyph_persona"
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("identity", "legend", "workflow", "walk", "modes", "extra")
+    LANGUAGE: ClassVar[str] = "glyph"
+
+    identity: Piece
+    legend: Piece
+    workflow: Piece
+    walk: Piece = Field(default_factory=lambda: Text(text=WALK_NOTE))
+
+
+WALK_NOTE = ("> Terminal output is reached only after a whole round of the looping steps. Walk the workflow "
+             "with `chaincompiler persona-step <this folder>` — it says which step to perform now; `--advance` "
+             "finishes it, and `--confirm` says the user confirmed, so the walk goes on to the terminal step.")
+
+
 def _render_body(p: Persona) -> str:
+    """The compiled persona's body, rendered through `GlyphPersonaSyntax`."""
     from glyphsteer import render_legend
     h = p.fields
-    out = [f"# {h.get('ROLE', p.name)} — compiled persona", ""]
-    for key in ("LAW", "Mission", "FnMx", "ActsLike", "OutputWrapper"):
-        if h.get(key):
-            out.append(f"- **{key}**: {h[key]}")
-    out += ["", "## Legend (the glyph vocabulary)", "```", render_legend(p.legend), "```", ""]
-    out += ["## Workflow (⚙️ steps)", ""]
-    for s in p.steps:
-        ctrl = f"  _[{', '.join(s['ctrl'])}]_" if s["ctrl"] else ""
-        out.append(f"{s['step']}. {s['body']}{ctrl}")
-    out += ["", "> Terminal output is reached only after a whole round of the looping steps. Walk the workflow "
-            "with `chaincompiler persona-step <this folder>` — it says which step to perform now; `--advance` "
-            "finishes it, and `--confirm` says the user confirmed, so the walk goes on to the terminal step."]
-    return "\n".join(out)
+    identity = [f"# {h.get('ROLE', p.name)} — compiled persona"]
+    fields = [f"- **{key}**: {h[key]}" for key in ("LAW", "Mission", "FnMx", "ActsLike", "OutputWrapper")
+              if h.get(key)]
+    if fields:
+        identity += ["", *fields]
+    steps = [f"{s['step']}. {s['body']}" + (f"  _[{', '.join(s['ctrl'])}]_" if s["ctrl"] else "")
+             for s in p.steps]
+    return GlyphPersonaSyntax(
+        identity=Text(text="\n".join(identity)),
+        legend=Text(text="\n".join(["## Legend (the glyph vocabulary)", "```", render_legend(p.legend), "```"])),
+        workflow=Text(text="\n".join(["## Workflow (⚙️ steps)", "", *steps]))).render()
 
 
 def lint_pipeline(p: Persona) -> dict | None:
