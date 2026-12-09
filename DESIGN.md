@@ -71,7 +71,7 @@ with its task in `BACKLOG.md`.
 document always states the current design and nothing else. What changed, what it replaced and why go in
 the README's `## Changelog` — the project's one history, gated by `scripts/check_changelog.py`.
 
-**Where work state lives.** `roadmap.json` holds the phases (P0–P18; rendered to the roadmap SVG, the site and
+**Where work state lives.** `roadmap.json` holds the phases (P0–P19; rendered to the roadmap SVG, the site and
 the board `.claude/rules/chaincompiler_states.md`, and mirrored in prose by `ROADMAP.md`) and `BACKLOG.md` holds
 the tasks under them. Both move in the same change as the work
 (`.claude/rules/00-keeping-roadmap-and-backlog-current.md`); the board is never edited by hand. A question only the

@@ -85,7 +85,7 @@ shows one compiled example, so it writes in shape and the gate catches drift.
 <img src="assets/roadmap.svg" alt="ChainCompiler roadmap" width="900"/>
 </div>
 
-**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `✓` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `✓` · **P7 Plugin** `✓` · **P8 GlyphSteer** `✓` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `✓` · **P12 The SDK** `✓` · **P13 The design covers the code** `planned` · **P14 An AIOS reads its own folder** `✓` · **P15 An AIOS measured once** `✓` · **P16 A manifest changed in place is seen** `✓` · **P17 What the review of the SDK sprint found** `✓` · **P18 The persona on APE** `✓`
+**P0 Foundation** `✓` · **P1 Project Surface** `✓` · **P2 Exchange** `✓` · **P3 Self-Hosting & SI** `✓` · **P4 Marketplace** `✓` · **P5 Federation** `✓` ([plan](FEDERATION.md)) · **P6 Skill OS** `✓` · **P7 Plugin** `✓` · **P8 GlyphSteer** `✓` · **P9 The chapter rung (SkillTome's)** `✓` · **P10 Distribution** `✓` · **P11 Replication** `✓` · **P12 The SDK** `✓` · **P13 The design covers the code** `planned` · **P14 An AIOS reads its own folder** `✓` · **P15 An AIOS measured once** `✓` · **P16 A manifest changed in place is seen** `✓` · **P17 What the review of the SDK sprint found** `✓` · **P18 The persona on APE** `✓` · **P19 What the review of 0.8.0 found** `planned`
 
 Full detail in **[ROADMAP.md](ROADMAP.md)** (live on the **[site](site/)**); concrete tasks in **[BACKLOG.md](BACKLOG.md)**. The image and the site are *generated* from [`roadmap.json`](roadmap.json) by [`scripts/update_site.py`](scripts/update_site.py) — edit the data, run the script, everything updates.
 

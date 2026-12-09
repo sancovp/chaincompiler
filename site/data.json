@@ -1,7 +1,7 @@
 {
   "project": "ChainCompiler",
   "tagline": "A compiler-compiler for cognition.",
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "phases": [
     {
       "id": "P0",
@@ -257,6 +257,23 @@
         "Every declared syntax naming its language and carrying its legend in a section of its own",
         "corcc's skill and prime, personacc's skill and role block, the GBA, HBA and COG roles, the persona AIOS and the glyph persona each rendered through its syntax",
         "Every agent made from those texts made again: the GBAs re-applied, CompiloApe by its forge flow"
+      ]
+    },
+    {
+      "id": "P19",
+      "title": "What the review of 0.8.0 found",
+      "status": "planned",
+      "blurb": "Every move's own cues kept when two moves share a name, a lord's text answered from the manifest alone, personacc's README saying what grades a rune block, and what a fresh reader of 0.8.0's code found: the one-move refusal stated and tested at every door, two test comments rewritten.",
+      "items": [
+        "A persona whose moves share a name carried to APE's chain of reasoning and back with every move's own cues",
+        "role_texts gives a lord's text from the manifest alone, the same for a pruned tree",
+        "personacc's README says a rune block is graded by APE's pattern match, not honeyc's parser",
+        "personacc's lint and forge_bundle docstrings say a persona of one move is refused, each door tested",
+        "The refusal of a persona of one move tested at every door the design names",
+        "test_slot's timeout comment says why, without a count of runs",
+        "test_gba_role_texts's planted role named by what it is, not by a version",
+        "The release flow's stage 7 says what pip check must show where another project's requirements are broken",
+        "A pre-merge proof refused when the code it reads changed after it ran"
       ]
     }
   ],

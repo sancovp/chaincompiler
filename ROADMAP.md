@@ -169,3 +169,14 @@ part ✓, each persona text rendered before and after from one input and read ba
 `design/` it reaches, with why it exists and what it connects to, and every written file beside it placed in it or
 absorbed — the ground-truth process run on ChainCompiler.
 
+## P19 — What the review of 0.8.0 found &nbsp;`planned`
+
+A persona whose moves share a name carried to APE's chain of reasoning and back with every move's own cue phrases,
+`role_texts` giving a lord's text from the agent's manifest alone so a pruned tree gives the same text, and personacc's
+README saying that a rune block is graded by APE's registry of languages, a pattern match, never honeyc's parser
+(`DESIGN.md` §5 · §6 · §8); and what a fresh reader of 0.8.0's code found: personacc's `lint` and `forge_bundle`
+saying that a persona of one move is refused, that refusal tested at every door §5 names, and two test comments
+saying what they are about rather than a count of runs or a version; and the release flow's stage 7 saying what `pip check` must show in an environment whose other
+projects carry broken requirements of their own, and a pre-merge proof refused when the code it reads changed
+after it ran.
+

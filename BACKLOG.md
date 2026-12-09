@@ -8,6 +8,23 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 
 ---
 
+## P19 — What the review of 0.8.0 found (the next version, `DESIGN.md` §5 · §6 · §8)
+
+The three findings the review of pull request 3015 named OWED on its last tip (`1814c4f053`), none of which blocked 0.8.0:
+
+- [ ] a persona whose moves share a name carried to APE's chain of reasoning and back with every move's own cue phrases: `as_cor` hands APE the cues keyed by move name (`ChainOfReasoning.from_moves`), so two moves of one name keep only the last one's and `from_cor` reads it back twice (`corcc/notation.py` `as_cor` · `from_cor`; `DESIGN.md` §5 says every cue phrase kept), with a test of two moves of one name failing on 0.8.0
+- [ ] `role_texts` gives a lord's text from the agent's manifest alone, so a tree whose `.claude/skills/` was pruned gives the same text as a whole one: it reads the lord's coordinate from the materialized tree on disk (`chainaios/gba.py` `_lord_texts`; `DESIGN.md` §8), with a test pruning a lord's skills folder failing on 0.8.0
+- [ ] personacc's README says what grades a rune block: APE's registry of languages, whose rune test is `parse_chain`'s pattern match over `[...]` and `|...|`, not honeyc's parser, so prose that mentions a bracketed tag and a held focus grades `chain` and melts (`packages/personacc/README.md`; `notation.py` `Block.is_chain`)
+
+What a fresh reader of the code 0.8.0 changed found after its release, read against its design:
+
+- [ ] personacc's `lint` and `forge_bundle` say what a persona of one move does: `cor_chain` refuses it (`DESIGN.md` §5) and runs outside `lint`'s `try`, so `lint`, `uses_them`, `forge_bundle` and `package` raise `ValueError` where `lint`'s docstring promises a list of issues and `forge_bundle`'s says it never raises on a lint failure (`personacc/forge.py` `lint` · `forge_bundle`), the docstrings rewritten to the refusal, with a test of each door
+- [ ] the refusal of a persona of one move tested at every door `DESIGN.md` §5 names — `package`, `prime`, `prime_text` and personacc's skill — not at `cor_chain` and `prime_text` alone (`corcc/tests/test_corcc_on_ape.py`)
+- [ ] `chainaios/tests/test_slot.py`'s comment on the call timeout says why the timeout is that long, without the count of runs it carries (a measurement is a board's)
+- [ ] `scripts/tests/test_gba_role_texts.py`'s planted role named by what it is, a role written as plain text before the syntax, not by a version
+- [ ] the release flow's stage 7 says what `pip check` must show in an environment whose other projects carry broken requirements of their own (OM's venv: six lines, none of the fifteen or APE), and how each one is shown to be another project's: its measure before the install, beside the one after (`22-seq-chaincompiler-release.md`, after-merge stage 7)
+- [ ] a check a release's proof rests on runs again on the committed tip before the merge whenever the code it reads changed after it ran — CompiloApe's forge flow ran at `a95a891d1d`, and the reviews' fixes then changed eleven of the packages' files before the tip (0.8.0's `R12-PROVEN.md`): the release check names each pre-merge proof with the commit it ran on and refuses one older than a change to the code it reads (`22-seq-chaincompiler-release.md` THE PROOF · `scripts/release_check.py`)
+
 ## P18 — The persona on APE (v0.8.0, `DESIGN.md` §6 · §7 · §8 · §21)
 
 - [x] APE 0.3.0 required by the base's build file, `install.sh` and the APE capability skills' uv lines; the version gate refusing a build file that requires less, its planted case failing on 0.7.4
@@ -18,7 +35,7 @@ from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do unde
 - [x] corcc's skill and prime, personacc's skill and role block, the GBA builder's bandit, seated, lord and given roles, the persona AIOS `CLAUDE.md`, the HBA's role and seats, the COG's role and the glyph persona's body each rendered through its syntax, before and after compared from one input
 - [x] a persona seated at a GBA's root kept in its manifest as the persona's data and rendered at every rebuild; the two committed GBAs moved to it
 - [x] every agent made from those texts made again: the GBAs under `personas/` re-applied, CompiloApe by its forge flow (its forge reading the role as 0.8.0 writes it, CompiloApe 0.3.1)
-- [ ] 0.8.0 released whole by `22-seq-chaincompiler-release`
+- [x] 0.8.0 released whole by `22-seq-chaincompiler-release`
 
 ## P17 — What the review of the SDK sprint found (v0.7.4, `DESIGN.md` §7 · §10 · §15 · §17 · §21)
 
@@ -58,7 +75,7 @@ owed, and the fence it names is removed only once it is ticked and the passage r
 - [ ] §18, APE's bound — two passages give `agent-prompt-engineering`'s lower bound as `0.2.1`, the one on how the fifteen install (`install.sh` installing it at ≥ 0.2.1) and the version line's (the lower bound `install.sh` states); `install.sh`, the base's build file and the version gate give `>=0.3.0`, the first APE holding the persona template (§4 states it): both passages are rewritten to that bound
 - [x] §18, the rest of the version line — every build file gives `readme = "README.md"` and `license = "MIT"` under a `setuptools>=77` build requirement, and every package folder holds the repository's `LICENSE`; `set_version.py` writes the line and `check_versions.py` refuses each break of it, each refusal planted in `scripts/tests/test_check_versions.py`; the line started at v0.3.0, above the plugin's 0.2.4
 - [x] §18, publishing to PyPI — the fifteen are `chaincompiler-pkg-*` units of the manifest, each `pypi` set, no public repository and `auto_publish` off; uploaded after each merge by `upload_release.py` through `publish_package.sh` in dependency order within PyPI's quota of four new projects in 86,400 s (`q=4;w=86400` in its `RateLimit-Policy` header, `429 Too many new projects created` past it, a refused try counting for nothing), `--whole` read before the install from PyPI, and the wheel proof before the merge; PyPI refused the name `framework` with a `400 Bad Request` though its build passed `twine check` (v0.3.0 short of it, v0.3.1 carrying `skill2framework`); a failed upload reported by twine's and the script's error lines; the simple index's cache life its `cache-control` max-age, 600 s, its two forms cached apart (`Vary: Accept`); v0.3.3's measured lag — each version's JSON and the HTML pages naming the upload within 72 s, pip finding no 0.3.3 about five minutes after `chaincompiler-si`'s upload — is the goal `chaincompiler-distribution-whole`'s C26 proof
-- [x] §19, the checks — the wheel proof, the install from PyPI and the plugin proof run on every release; `.github/workflows/checks.yml` runs on every push to `main` and every pull request, installing a clean clone with `./install.sh` on Python 3.11 and the newest and running `pytest packages`, both `examples/_all` scripts, `pytest examples/nutrition` and `lint-imports`; the nutrition example finds its fixtures from its own file; a test reaches the package under test through the install, never a path into a clone's `src/`; every action the three workflows use is at a release that runs on Node 24 (`checkout@v7`, `setup-python@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`); every check passes with no failure, SWI-Prolog on the path, at the counts the README's `## Status` states (534 at 0.8.0)
+- [x] §19, the checks — the wheel proof, the install from PyPI and the plugin proof run on every release; `.github/workflows/checks.yml` runs on every push to `main` and every pull request, installing a clean clone with `./install.sh` on Python 3.11 and the newest and running `pytest packages`, both `examples/_all` scripts, `pytest examples/nutrition` and `lint-imports`; the nutrition example finds its fixtures from its own file; a test reaches the package under test through the install, never a path into a clone's `src/`; every action the three workflows use is at a release that runs on Node 24 (`checkout@v7`, `setup-python@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`); every check passes with no failure, SWI-Prolog on the path, at the counts the README's `## Status` states (538 at 0.8.0)
 
 ## P16 — A manifest changed in place is seen (v0.7.3, `DESIGN.md` §8 · §17 · §21)
 

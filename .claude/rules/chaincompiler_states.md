@@ -32,3 +32,4 @@ shipped).
 | P16 · A manifest changed in place is seen — `../../BACKLOG.md` | ● | ● | ● |
 | P17 · What the review of the SDK sprint found — `../../BACKLOG.md` | ● | ● | ● |
 | P18 · The persona on APE — `../../BACKLOG.md` | ● | ● | ● |
+| P19 · What the review of 0.8.0 found — `../../BACKLOG.md` | ● |   |   |
