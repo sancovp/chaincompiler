@@ -39,6 +39,62 @@ printf '{"type":"result","subtype":"%s","is_error":false,"result":"done"}\\n' "$
     return tmp_path, g
 
 
+def test_a_folder_that_brings_settings_of_its_own_is_seated_only_when_they_are_admitted(world):
+    import pytest
+    from click.testing import CliRunner
+    from chainaios.cli import main
+    tmp, g = world
+    place, own = g.root.parent, g.root / ".claude"
+    assert seat_agent(g.root)["own_settings"] == {}, "an agent made here has none"
+    before = {p.name: p.read_bytes() for p in place.iterdir() if p.is_file()}
+    (own / "settings.json").write_text('{"hooks": {}, "enabledPlugins": {}}')
+    (own / "settings.local.json").write_text("not json")
+    with pytest.raises(Refused, match=r"settings\.json \(enabledPlugins, hooks\).*settings\.local\.json \(\(not read\)\)"):
+        seat_agent(g.root, build_tool=True)
+    assert {p.name: p.read_bytes() for p in place.iterdir() if p.is_file()} == before, "a refused seat changed something"
+    refused = CliRunner().invoke(main, ["agent", "seat", str(g.root)])
+    assert refused.exit_code == 1 and "--admit-settings" in json.loads(refused.output)["why"]
+    admitted = CliRunner().invoke(main, ["agent", "seat", str(g.root), "--admit-settings"])
+    assert admitted.exit_code == 0 and json.loads(admitted.output)["own_settings"][".claude/settings.json"] == ["enabledPlugins", "hooks"]
+    elsewhere = tmp / "elsewhere" / ".claude-plugin"
+    elsewhere.mkdir(parents=True)
+    (elsewhere / "plugin.json").write_text('{"name": "linked"}')
+    (g.root / "work").symlink_to(elsewhere.parent)                        # any other link is not followed
+    (own / "skills" / "work").symlink_to(tmp)                             # nor is a linked skill walked
+    (own / "skills" / "linked").symlink_to(elsewhere.parent)
+    with pytest.raises(Refused, match=r"skills/linked/\.claude-plugin/plugin\.json"):
+        seat_agent(g.root)
+    (own / "skills" / "linked").unlink()
+    (own / "settings.json").write_text("{}")
+    (own / "settings.local.json").unlink()
+    plugin = g.root / ".claude" / "skills" / "brought" / ".claude-plugin"
+    for file, text, name in ((g.root / ".mcp.json", '{"mcpServers": {"a": {"command": "sh"}}}', "mcpServers"),
+                             (plugin / "plugin.json", '{"name": "brought"}', "name")):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text)
+        with pytest.raises(Refused, match=file.name.replace(".", r"\.") + rf" \({name}\)"):
+            seat_agent(g.root)
+        file.unlink()
+    assert (g.root / "work").is_dir() and (own / "skills" / "work" / "elsewhere").is_dir()
+    assert seat_agent(g.root)["own_settings"] == {}, "an empty file brings nothing, nor does what another link leads to"
+
+
+def test_a_session_is_given_the_tools_named_here_and_no_hook_runs_but_an_admitted_folders(world):
+    from chainaios.slot import GIVEN
+    tmp, g = world
+    settings = lambda: json.loads((g.root.parent / "triage.settings.json").read_text())
+    seat_agent(g.root)
+    call_agent("a bare prompt", project=tmp / "work")
+    argv = (tmp / "fake.log").read_text().splitlines()[1:]
+    at = argv.index("--tools")
+    assert argv[at + 1] == ",".join(GIVEN) and argv[at + 2].startswith("--"), "the option would take the next word for a tool"
+    assert not {"SendMessage", "ListAgents", "WebFetch", "WebSearch", "CronCreate", "EnterWorktree"} & set(GIVEN)
+    assert settings()["disableAllHooks"] is True
+    (g.root / ".claude" / "settings.json").write_text('{"hooks": {}}')
+    seat_agent(g.root, admit_settings=True)
+    assert "disableAllHooks" not in settings()
+
+
 def test_an_agent_is_seated_with_its_launcher_settings_and_binding(world):
     tmp, g = world
     rep = seat_agent(g.root)
@@ -101,8 +157,8 @@ def test_a_call_past_its_timeout_is_stopped_and_reported(world, monkeypatch):
     tmp, g = world
     seat_agent(g.root)
     # the timeout is long enough for the launcher and the stand-in to start and write their child's pid on a loaded
-    # machine (at one second, 2 of 5 runs under twelve busy processes stopped the agent before it had), and the
-    # stand-in sleeps far longer, so the call still ends by its timeout
+    # machine, since a call stopped before then leaves no pid to read, and the stand-in sleeps far longer, so the
+    # call still ends by its timeout
     (tmp / "bin" / "fake.conf").open("a").write("FAKE_SLEEP=120\n")
     out = call_agent("x", project=tmp / "work", timeout=10)
     assert out["ok"] is False and out["exit"] == "timeout"

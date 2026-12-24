@@ -1,10 +1,8 @@
-"""The HoneyC seam (compile a gated chain into lenses) + re-exports of the rulecatcher seam.
+"""The base's two seams to what is beneath it: honeyc's compile, and APE's grammar gate.
 
-The rulecatcher seam — `learn` / `gate` / `grammar_lines` / `foreign_tokens` — MOVED DOWN to
-`prompt_engineering.grammar` (REBUILD-SPEC.md §4 — single source of truth, D1). chaincompiler keeps the
-HoneyC-wrapping `compile_chain` (HoneyC is chaincompiler's concern, §6) and RE-EXPORTS the grammar seam,
-so `from chaincompiler.bridge import learn, gate, grammar_lines` and `from chaincompiler import learn,
-gate` stay byte-stable.
+`compile_chain` wraps honeyc (parse, normalize, render), so a compiler above asks the base for a chain's lenses and
+never reaches for the engine. `learn`, `gate`, `grammar_lines` and `foreign_tokens` are APE's
+(`prompt_engineering.grammar`, their one home), given again here so that every compiler above takes them from the base.
 """
 from __future__ import annotations
 

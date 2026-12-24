@@ -14,7 +14,9 @@ from pathlib import Path
 
 def usage_path() -> Path:
     """Where the usage hook writes: the file `CHAINCOMPILER_SKILL_USAGE` names, else `skill-usage.jsonl` in Claude
-    Code's own configuration folder. The hook computes the same path, and needs nothing installed to do it."""
+    Code's own configuration folder, as `CLAUDE_CONFIG_DIR` or the home gives it. The hook writes to the same named file,
+    and else to the configuration folder its session's transcript is in, which is this one unless the session was
+    started with another."""
     named = os.environ.get("CHAINCOMPILER_SKILL_USAGE")
     if named:
         return Path(named)

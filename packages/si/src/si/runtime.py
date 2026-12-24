@@ -13,11 +13,22 @@ import re
 from skilltree import Skill
 
 _CRUMB = re.compile(r"`([^`]+/SKILL\.md)`")     # the backticked SKILL.md path, verb-agnostic
-_COORD = re.compile(r"^\d+(?:\.\d+)*-")         # a coordinate-addressed folder: `0.1-<name>`
+_COORD = re.compile(r"^0(?:\.\d+)*-")            # a coordinate-addressed folder, `0.1-<name>`: coordinates start at 0
+
+
+def _named(folder: str, name: str) -> bool:
+    """Whether a skill's folder is `name`'s, its coordinate left off."""
+    return _COORD.sub("", folder) == name
 
 
 def _skill_md(node_dir: Path, name: str) -> Path:
-    return Path(node_dir) / ".claude" / "skills" / name / "SKILL.md"
+    """Where the skill `name` of a node's folder is: the folder of that name, else the one of that name at a
+    coordinate, as a coordinate-addressed tree writes it."""
+    skills = Path(node_dir) / ".claude" / "skills"
+    plain = skills / name / "SKILL.md"
+    if plain.is_file() or not skills.is_dir():
+        return plain
+    return next((d / "SKILL.md" for d in sorted(skills.iterdir()) if _named(d.name, name)), plain)
 
 
 def _content(md: Path) -> str:
@@ -40,7 +51,8 @@ def _walk_md(md: Path) -> dict:
 
 
 def walk(root_dir: str | Path, root_name: str) -> dict:
-    """Traverse the tree from its root by following breadcrumbs. Returns a nested dict."""
+    """Traverse the tree from its root by following breadcrumbs. Returns a nested dict. The root is found by its name
+    with or without its coordinate."""
     return _walk_md(_skill_md(Path(root_dir), root_name))
 
 
@@ -57,9 +69,7 @@ def reachable(root_dir: str | Path, root_name: str) -> list[str]:
 
 def read_skill(root_dir: str | Path, name: str) -> str | None:
     """Search the tree for a skill by name; return its body (the search arm). A coordinate-addressed
-    tree names each skill's folder `<coord>-<name>`; the name matches with or without the coordinate."""
-    for md in Path(root_dir).rglob("SKILL.md"):
-        folder = md.parent.name
-        if folder == name or _COORD.sub("", folder) == name:
-            return _content(md)
-    return None
+    tree names each skill's folder `<coord>-<name>`; the name matches with or without the coordinate, a folder of
+    exactly that name first."""
+    found = sorted(Path(root_dir).rglob("SKILL.md"))
+    return next((_content(md) for match in (str.__eq__, _named) for md in found if match(md.parent.name, name)), None)

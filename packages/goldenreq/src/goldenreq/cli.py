@@ -5,6 +5,7 @@ import argparse
 import json
 import sys
 
+from .effects import PACK_GRADES, askable_grade
 from .queue import KINDS, file_request, list_pending
 from .verdict import accept, reject
 
@@ -19,7 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     fp.add_argument("kind", choices=KINDS)
     fp.add_argument("candidate", help="what is to be promoted (a KB note, a rule, a skill folder, an agent's folder)")
     fp.add_argument("--requester", required=True, help="who asks")
-    fp.add_argument("--promotion", default="", help="the promotion asked for")
+    fp.add_argument("--promotion", default="", help="the promotion asked for; for pack-grade-bump, the grade")
     fp.add_argument("--evidence", action="append", default=[], help="a receipt; give it once per receipt")
 
     lp = sub.add_parser("list", help="list pending requests (the handler's inbox)")
@@ -33,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--canonical", default=None,
                     help="template-promote: the canonical set's folder ($GOLDENREQ_CANONICAL)")
 
+    ap.add_argument("--held", default=None, choices=PACK_GRADES,
+                    help="pack-grade-bump: the grade the candidate's pack entry holds now")
+
     rp = sub.add_parser("reject", help="reject a request (reason = hard negative)")
     rp.add_argument("request_id")
     rp.add_argument("--by", required=True, help="ruling actor (human:<who> / model:<id>)")
@@ -44,6 +48,12 @@ def main(argv: list[str] | None = None) -> int:
         if not args.requester.split(":", 1)[-1].strip():
             print("error: a request names who asks (--requester)", file=sys.stderr)
             return 1
+        if args.kind == "pack-grade-bump":
+            try:
+                askable_grade(args.promotion or None)
+            except ValueError as e:
+                print(f"error: {e} (--promotion)", file=sys.stderr)
+                return 1
         candidate = args.candidate
         if args.kind == "mint-grant":             # an agent's folder, wherever the handler later rules from
             from pathlib import Path
@@ -68,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.cmd == "accept":
-            targets = {k: v for k, v in (("db", args.db), ("canonical", args.canonical)) if v}
+            targets = {k: v for k, v in (("db", args.db), ("canonical", args.canonical), ("held", args.held)) if v}
             v = accept(args.request_id, args.by, args.reason, queue_path=args.queue, effect_kwargs=targets)
         else:
             v = reject(args.request_id, args.by, args.reason, queue_path=args.queue)

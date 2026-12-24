@@ -99,16 +99,17 @@ facet = poor only (the audit view):
 
 The grade glyph rides back in each hit's `code` for display; the body text stays clean.
 
-## The dense sidecar (containerized, no torch)
+## The dense regime's model (no torch)
 
-The heavy neural runtime lives in a Docker image (`serve/`): **fastembed → onnxruntime**,
-model weights pre-cached, ~888MB, **no torch**. The host calls it over HTTP and stays
-dependency-light (the remote client is stdlib urllib). Swapping the embedding model is one
+The neural runtime is **fastembed → onnxruntime**, **no torch**: the `dense` extra runs it in the same Python, and
+`serve/` holds it behind a small server for other machines to call over HTTP (`GLYPHSTEER_EMBED_URL`; the remote client
+is stdlib urllib), as a plain program or, where containers run, as an image (~888MB, weights pre-cached); its `README.md`
+says how it answers other machines, and that it asks nobody who they are. Swapping the embedding model is one
 env var — which is exactly what made the emoji-collapse finding below discoverable.
 
 ```bash
-cd serve && docker compose up --build -d           # serves :8088
-export GLYPHSTEER_EMBED_URL=http://localhost:8088   # host now uses the sidecar
+pip install "glyphsteer[dense]"                      # from a clone: pip install -e "packages/glyphsteer[dense]"
+export GLYPHSTEER_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 python experiments/emoji_collapse_check.py          # gate: is the model emoji-blind?
 python experiments/magnitude_probe.py               # Q1–Q3
 ```

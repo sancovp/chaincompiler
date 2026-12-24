@@ -69,6 +69,21 @@ def test_role_texts_are_what_every_rebuild_writes_even_with_the_sources_gone(tmp
     assert role_texts(seated.root) == texts
 
 
+def test_role_texts_read_the_manifest_alone_so_a_pruned_tree_gives_the_same(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHAINCOMPILER_AIOS_RECORD", str(tmp_path / "made-agents.json"))
+    agent = make_gba("audit", tmp_path / "agent", atoms=[CHAIN], seats=[
+        PersonaSpec(name=name, blurb="hold a branch", moves=(Move("Look", ()), Move("Say", ())))
+        for name in ("Reviewer", "Second Reviewer")]).root
+    texts = role_texts(agent)
+    lords = [path for path in texts if path != "CLAUDE.md"]
+    assert len(lords) == 2 and all("--scope 0." in texts[path] for path in lords)
+    for path in lords:                                                     # each lord's scope is its own node's address
+        coord = texts[path].split("--scope ")[1].split("`")[0]
+        assert list((agent / path).parent.glob(f".claude/skills/{coord}-*")), path
+        shutil.rmtree((agent / path).parent / ".claude" / "skills")
+    assert role_texts(agent) == texts
+
+
 def test_a_role_given_as_plain_text_renders_through_the_given_role_syntax(tmp_path):
     given = make_gba("given", tmp_path / "given", atoms=[CHAIN], role_block="# Given\n\nYou are given.")
     back = GivenRoleSyntax.read(given.claude_md.read_text(encoding="utf-8"))

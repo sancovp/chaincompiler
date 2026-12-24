@@ -66,9 +66,12 @@ def lint(bundle: PersonaBundle) -> list[str]:
       - every CoR's derived chain is well-formed;
       - the bundle has ≥1 CoR and every block has a non-empty kind.
 
-    Returns a list of human-readable issue strings (empty = clean notation). This
-    is the "is it well-formed?" gate; the "does the CoR use the ACs?" gate is the
-    separate `uses_them` below.
+    Returns a list of human-readable issue strings (empty = clean notation), save for
+    a CoR of fewer than two moves: it has no chain to lint, so corcc's `cor_chain`
+    refuses it with a `ValueError` naming it, here and at every door that makes a
+    chain from a CoR (`uses_them`, `forge_bundle`, `package`). This is the "is it
+    well-formed?" gate; the "does the CoR use the ACs?" gate is the separate
+    `uses_them` below.
     """
     issues: list[str] = []
     if not bundle.cors:
@@ -224,9 +227,10 @@ def forge_bundle(bundle: PersonaBundle, *, db: str, strict_uses: bool = False) -
     - The bundle is linted (`lint`) for notation validity and gated by `uses_them`
       for the "…that uses them" clause.
 
-    `strict_uses` selects the `uses_them` mode (see its docstring). This never
-    raises on a lint failure — it records the issues on the `ForgedBundle` so the
-    caller decides; that mirrors the other *CC (lint reports, it does not throw).
+    `strict_uses` selects the `uses_them` mode (see its docstring). An issue `lint`
+    or `uses_them` reports never raises here — it is recorded on the `ForgedBundle`
+    so the caller decides. A CoR of fewer than two moves does raise: `cor_chain`
+    refuses it with a `ValueError` naming it, since no chain can be made of it.
     """
     notation_issues = lint(bundle)                 # already includes melted chain-block issues
     _block_issues, block_warnings = lint_blocks(bundle)  # recover the prose-block warnings

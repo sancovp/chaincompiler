@@ -11,17 +11,18 @@ description blocks, attention chains and at least one chain of reasoning that us
 
 `seat(name)` returns the keyword arguments `chainaios.make_gba` takes, so one call seats a persona as an agent. The library holds ten: the three seed personas, five proven in the forge (Aegis, SdnaSynth, HormoziAegis,
 FrameBudgetGuardian and ParamitaReader) and two tested with a live model (Bodhisattva and SamayaReviewer). What stands
-behind each grade is in the repository: the package's own test seats every persona into an agent and checks it
-closed, and its `evidence/` folder holds the build script, the task and what the two tested personas made.
+behind each grade is in the package: `personapack.prove(name)` seats a persona into an agent and checks it closed, and
+`personapack.get(name).evidence` is the folder that holds the build script, the task and what a tested persona made.
 
 ## Install
 
 ```bash
-pip install personapack chainaios
+pip install "personapack[forge]"
 ```
 
 `personapack` brings [`personacc`](https://pypi.org/project/personacc/) and [`corcc`](https://pypi.org/project/corcc/) at
-the same release; [`chainaios`](https://pypi.org/project/chainaios/) is what seats a persona as an agent. To work on it,
+the same release, and its extra `forge` brings [`chainaios`](https://pypi.org/project/chainaios/), which seats a persona as
+an agent. To work on it,
 clone the [repository](https://github.com/sancovp/chaincompiler) and run `./install.sh`, which installs all fifteen
 packages editable.
 

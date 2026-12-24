@@ -9,6 +9,7 @@ it is evidenced (activation_grade), and where that evidence lives (receipt).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from personacc import PersonaBundle
 
@@ -31,7 +32,7 @@ class PackEntry:
     embedded_ac_notes: str               # what chain each term activates (the gazetteer body)
     provenance: str                      # which tradition / source bound the terms
     activation_grade: str                # one of GRADES — honest, never inflated
-    receipt: str                         # path/description of experimental evidence, or ""
+    receipt: str                         # `evidence/<folder>/ — …`, `personapack.prove(…) — …`, or ""
     domain: str                          # the domain the persona is a ChainSelector for
 
     def __post_init__(self) -> None:
@@ -42,3 +43,10 @@ class PackEntry:
     @property
     def name(self) -> str:
         return self.bundle.name
+
+    @property
+    def evidence(self) -> Path | None:
+        """The folder of this package the receipt names, wherever the package is installed, or None when the receipt
+        names none (`prove` checks a `proven-in-forge` entry)."""
+        named = self.receipt.split(" — ")[0].strip()
+        return Path(__file__).parent / named if named.startswith("evidence/") else None

@@ -9,8 +9,8 @@ product gives a positive and a negative probe, each asked with both facets (`mat
 the facet, `crossed` when it is the other one): four queries, or two where the collection's repeated reviews, once
 dropped, leave a product no review of one kind.
 
-It needs a clone of the repository, `pip install pyarrow`, and the embedding sidecar up
-(`serve/docker-compose.yml`) with `GLYPHSTEER_EMBED_URL` naming it.
+It needs a clone of the repository, `pip install pyarrow`, and the embedding server up
+(`serve/README.md`) with `GLYPHSTEER_EMBED_URL` naming it.
 
 Run:  python experiments/dense_retrieval_lift.py <the parquet file> [--per 30] [--min 20] [--out results/…json]
 """

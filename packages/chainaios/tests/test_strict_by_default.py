@@ -41,10 +41,10 @@ def test_a_chain_its_own_gate_refuses_is_not_packaged(tmp_path, monkeypatch):
 
 
 def test_a_name_minted_again_with_another_chain_gets_the_new_chains_language(tmp_path):
-    from chainaios.gba import construct_into, make_gba
+    from chainaios.gba import make_gba
     first, second = "[Scan] ⇒ [Scan] ⇒ [Scan] ⇒ [Scan] ⇒ |Scan|", "[Scan] ⇒ [Plan] ⇒ [Plan] ⇒ [Scan] ⇒ |Plan|"
-    g = make_gba("d", tmp_path / "d", atoms=[first])
-    construct_into(g, "d", [second])                       # the same names, into the store that holds the first
+    for chain in (first, second):                          # the agent made again: the same names, into the store that
+        make_gba("d", tmp_path / "d", atoms=[chain])       # holds the first
     db = str(tmp_path / ".d.src" / ".cc.db")
     assert _violations(db, "ac:d-attention", second) == []
     assert _violations(db, "ac:d-attention", OTHER_WORDS)

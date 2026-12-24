@@ -6,6 +6,7 @@ holds, which projects it has) and a fake upload, so no test touches the network.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import sys
 from datetime import datetime, timedelta, timezone
@@ -13,7 +14,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
-from upload_release import packages, run, upload_order, whole  # noqa: E402
+import pytest  # noqa: E402
+
+from upload_release import fetch, held, packages, run, upload_order, whole  # noqa: E402
 
 PKGS = packages(REPO)
 V = next(iter({p["version"] for p in PKGS.values()}))
@@ -201,3 +204,62 @@ def test_whole_decides_nothing_without_pypis_answer(capsys):
     web = LaggingPyPI(html=set(PKGS), silent={"honeyc"})
     code = whole(REPO, get=web.get, now=LATER)
     assert code == 1 and "no answer for honeyc" in capsys.readouterr().out
+
+
+def test_a_404_names_the_package_not_held_even_when_the_index_is_silent(capsys):
+    web = LaggingPyPI(html=set(PKGS))
+    real = web.get
+    web.get = lambda url, accept=None: ((404 if url.endswith(f"/goldenreq/{V}/json") else 0), "", {}) \
+        if "/goldenreq/" in url else real(url, accept)
+    code = whole(REPO, get=web.get, now=LATER)
+    assert code == 4 and f"PyPI does not hold {V} for goldenreq" in capsys.readouterr().out
+
+
+def test_no_answer_for_a_project_is_never_read_as_a_new_name(capsys):
+    # the quota is spent on personacc; PyPI holds goldenreq's project, and its page answers 429 on the read
+    pypi = FakePyPI(set(), quota=0)
+    pypi.projects = set(PKGS) - {"personacc"}
+    pypi.project = lambda n: 429 if n == "goldenreq" else (200 if n in pypi.projects else 404)
+    code, out = go(pypi, capsys)
+    line = next(l for l in out.splitlines() if l.strip().startswith("goldenreq"))
+    assert code == 1 and "NOT DECIDED" in line and "HTTP 429" in line and "a new name" not in line
+    assert set(pypi.uploads) == set(PKGS) - {"personacc", "personapack", "goldenreq"}      # the others went on
+
+
+def test_a_dry_run_never_counts_an_unanswered_project_against_the_quota(capsys):
+    pypi = FakePyPI(set(), quota=4)
+    code = run(REPO, "publish_package.sh", dry_run=True, status=pypi.status, project=lambda n: 0, upload=pypi.upload)
+    out = capsys.readouterr().out
+    assert code == 1 and "a new name" not in out and "HTTP none" in out
+
+
+def test_a_version_page_that_gives_no_answer_stops_only_its_package_and_those_above_it(capsys):
+    pypi = FakePyPI(set(), quota=99)
+    code = run(REPO, "publish_package.sh", status=lambda n, v: None if n == "personacc" else pypi.status(n, v),
+               project=pypi.project, upload=pypi.upload)
+    out = capsys.readouterr().out
+    line = next(l for l in out.splitlines() if l.strip().startswith("personacc "))
+    assert code == 1 and "NOT DECIDED" in line
+    assert set(pypi.uploads) == set(PKGS) - {"personacc", "personapack"}
+
+
+def test_a_page_with_no_answer_is_neither_held_nor_missing():
+    assert [held("x", "1", lambda url, accept=None: (s, "", {})) for s in (200, 404, 503, 0)] == [True, False, None, None]
+
+
+@pytest.mark.parametrize("error", [ConnectionResetError(), http.client.RemoteDisconnected(), http.client.IncompleteRead(b""),
+                                   TimeoutError(), OSError("unreachable")], ids=lambda e: type(e).__name__)
+def test_a_dropped_connection_is_no_answer(monkeypatch, error):
+    def dropped(*a, **k):
+        raise error
+    monkeypatch.setattr("urllib.request.urlopen", dropped)
+    assert fetch("https://pypi.org/simple/x/") == (0, "", {})
+
+
+def test_whole_names_a_missing_version_beside_a_silent_one(capsys):
+    web = LaggingPyPI(html=set(PKGS), silent={"honeyc"})
+    real = web.get
+    web.get = lambda url, accept=None: (404, "", {}) if url.endswith(f"/goldenreq/{V}/json") else real(url, accept)
+    assert whole(REPO, get=web.get, now=LATER) == 1
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert "no answer for honeyc" in last and f"does not hold {V} for goldenreq" in last

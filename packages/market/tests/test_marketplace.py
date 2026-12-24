@@ -47,3 +47,23 @@ def test_the_registry_takes_the_five_kinds_an_instance_makes_and_refuses_another
     assert validate_registry(load_registry(reg)) == [] and len(search_marketplace(reg)) == 5
     with pytest.raises(ValueError):
         publish(reg, "nope", tmp_path / "n", kind="widget")
+
+
+def test_a_republish_moves_what_the_entry_points_at_whole(tmp_path: Path):
+    reg = tmp_path / "registry.json"
+    publish(reg, "here", "/old/path")
+    e = publish(reg, "here", "/new/path")
+    assert (e["repo"], e["manifest"]) == ("/new/path", "/new/path")          # no repo was ever given but the path
+    publish(reg, "there", "trees/a.json", repo="github:someone/trees")
+    e = publish(reg, "there", "trees/b.json")
+    assert (e["repo"], e["manifest"]) == ("github:someone/trees", "trees/b.json")
+
+
+def test_a_search_at_no_trust_level_is_refused_in_a_line(tmp_path: Path):
+    from click.testing import CliRunner
+    from ccmarket.cli import main
+    reg = tmp_path / "registry.json"
+    publish(reg, "here", "/a/path")
+    r = CliRunner().invoke(main, ["registry", "search", str(reg), "--min-trust", "bogus"])
+    assert r.exit_code == 1 and isinstance(r.exception, SystemExit) and "trust must be one of" in r.output
+    assert CliRunner().invoke(main, ["registry", "search", str(reg), "--min-trust", "verified"]).output.strip() == "[]"

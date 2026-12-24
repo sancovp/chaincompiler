@@ -1,6 +1,7 @@
 """cc — ChainCompiler. Construct a whole cognition-language for a domain."""
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 import tempfile
 
@@ -20,6 +21,41 @@ TRIAGE = PersonaSpec(
         Move("Severity", ("severity", "sev", "decide", "priority")),
     ),
 )
+
+
+def says_why(command):
+    """A command whose library call refuses — a name or a chain that cannot be used, a folder that holds no agent —
+    prints why in one line, and exits 2 for what it was given (`ValueError`) and 1 for what is or is not on disk."""
+    @functools.wraps(command)
+    def run(*args, **kwargs):
+        try:
+            return command(*args, **kwargs)
+        except ValueError as exc:
+            raise click.UsageError(str(exc))
+        except OSError as exc:
+            raise click.ClickException(str(exc))
+    return run
+
+
+class CommandLast(click.Command):
+    """A command whose last argument is another program's command line: its own options are read up to that command's
+    first word and no further, so an option the two share is the program's from there on."""
+
+    def parse_args(self, ctx, args):
+        own = {flag for option in self.params if isinstance(option, click.Option) for flag in option.opts}
+        before = sum(isinstance(p, click.Argument) for p in self.params) - 1      # the arguments ahead of the command
+        i = words = 0
+        while i < len(args) and args[i] != "--":
+            if args[i] in own:                                                     # an option and its value
+                i += 2
+            elif args[i] == "--help" or args[i].split("=", 1)[0] in own:
+                i += 1
+            elif words == before:                                                  # the command's first word
+                args = [*args[:i], "--", *args[i:]]
+                break
+            else:
+                words, i = words + 1, i + 1
+        return super().parse_args(ctx, args)
 
 
 @click.group()
@@ -66,6 +102,7 @@ def demo() -> None:
 @click.argument("prompt_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--out", "out_dir", default="dist", type=click.Path(path_type=Path),
               help="output dir for the compiled <cogid>/ skill")
+@says_why
 def persona(prompt_file: Path, out_dir: Path) -> None:
     """Compile a glyph-persona-program (e.g. BizziBee) → <cogid>/SKILL.md + legend.json.
 
@@ -118,14 +155,12 @@ def gba() -> None:
               help="an attention chain, named: -a 'read-change=[Diff] ⇒ [Risk] ⇒ |Understood|'. Give -a once per "
                    "chain, every chain the agent starts with. A chain written without a name is called "
                    "<domain>-attention.")
+@says_why
 def gba_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
     """Emit a persistent GBA AIOS at ROOT (CLAUDE.md + live tree + index + kb), holding every chain given with -a
     under the name given to it."""
     from .gba import make_gba
-    try:
-        g = make_gba(domain, root, atoms=list(atoms))
-    except ValueError as exc:
-        raise click.UsageError(str(exc))
+    g = make_gba(domain, root, atoms=list(atoms))
     click.echo(f"══ GBA '{domain}' → {g.root} ══")
     click.echo(f"  closed={g.closed}  ·  {g.report['indexed_skills']} skills indexed  ·  persona: CLAUDE.md")
     click.echo(f"  become it: cd {g.root} and run an agent there.")
@@ -154,18 +189,14 @@ def _persona_from(persona_json: Path | None):
 @click.option("--persona-json", type=click.Path(exists=True, path_type=Path), default=None,
               help="JSON {name, blurb, moves:[{name, cues:[...]}]} — the minted agent's own chain of reasoning, "
                    "in place of the default bandit.")
+@says_why
 def gba_mint(root: Path, name: str, atoms: tuple[str, ...], persona_json: Path | None) -> None:
     """Mint NAME as a sibling agent of the GBA at ROOT: an agent of its own in the folder beside ROOT, holding
     ATOMS as its attention chains, and one route to it placed in ROOT's tree. Refused unless minting was granted to
     the agent at ROOT (an accepted `mint-grant` request, goldenreq, which a person files and accepts)."""
     from .gba import load_gba, spawn_sibling
     g = load_gba(root)
-    try:
-        made = spawn_sibling(g, name, list(atoms), persona=_persona_from(persona_json))
-    except (PermissionError, FileExistsError, FileNotFoundError) as exc:
-        raise click.ClickException(str(exc))
-    except ValueError as exc:
-        raise click.UsageError(str(exc))
+    made = spawn_sibling(g, name, list(atoms), persona=_persona_from(persona_json))
     click.echo(f"minted '{name}' → {made.root}  (closed={made.closed}; its route in this agent's tree: "
                f"{made.report['route']})")
     click.echo(f"  become it: Read {made.root.name}/CLAUDE.md beside this agent's folder.")
@@ -179,6 +210,7 @@ def gba_mint(root: Path, name: str, atoms: tuple[str, ...], persona_json: Path |
               help="JSON {name, blurb, moves:[{name, cues:[...]}]} — seat a bespoke CoR "
                    "(the melt-gauge) instead of the default bandit. This is how a walked "
                    "SDNA_Synth places a character with its OWN persona, not the selector.")
+@says_why
 def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
                   persona_json: Path | None) -> None:
     """Mint a new chain system NAME into the GBA at ROOT (persists into the tree + re-indexes). Each of ATOMS is an
@@ -189,10 +221,7 @@ def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
     from .gba import load_gba, construct_into
     persona = _persona_from(persona_json)
     g = load_gba(root)
-    try:
-        sysd = construct_into(g, name, list(atoms), persona=persona)
-    except ValueError as exc:
-        raise click.UsageError(str(exc))
+    sysd = construct_into(g, name, list(atoms), persona=persona)
     seat = persona.name if persona else "bandit (default selector)"
     click.echo(f"constructed '{name}' → {sysd.sc.parent.name}  (CoR seat: {seat}; "
                f"{g.report['indexed_skills']} skills now)")
@@ -205,6 +234,7 @@ def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
               help="restrict to a coordinate subtree, e.g. --scope 0.1 (where you are = what you see)")
 @click.option("--newest", "newest_only", is_flag=True, default=False,
               help="forward only the newest version per logical skill (the self-expansion routing)")
+@says_why
 def gba_search(root: Path, query: str, scope_coord: str | None, newest_only: bool) -> None:
     """Select's search half: BM25 over the GBA's live tree, optionally scoped + newest-version-routed. Under each hit
     it prints the hit's `SKILL.md`, relative to ROOT, which is what the Read tool is given to open it."""
@@ -230,6 +260,7 @@ def gba_search(root: Path, query: str, scope_coord: str | None, newest_only: boo
 
 @gba.command("check")
 @click.argument("root", type=click.Path(exists=True, path_type=Path))
+@says_why
 def gba_check(root: Path) -> None:
     """Re-check the GBA at ROOT is closed: its bodies present, its tree the manifest's and valid, no skill outside the
     tree, its frontmatter parsing, no body edited by hand (exit 1 if not)."""
@@ -247,13 +278,11 @@ def gba_check(root: Path) -> None:
 
 @gba.command("rebuild")
 @click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@says_why
 def gba_rebuild(root: Path) -> None:
     """Write the GBA at ROOT again from its own manifest, its sources beside it (exit 1 when its tree has violations)."""
     from .gba import rebuild_gba
-    try:
-        viol, n, lords = rebuild_gba(root)
-    except FileNotFoundError as exc:
-        raise click.ClickException(str(exc))
+    viol, n, lords = rebuild_gba(root)
     click.echo(f"rebuilt {Path(root).name}: {n} skills indexed · {lords} lords · {viol} violations")
     raise SystemExit(0 if viol == 0 else 1)
 
@@ -263,6 +292,7 @@ def gba_rebuild(root: Path) -> None:
 @click.argument("root", type=click.Path(path_type=Path))
 @click.option("--atom", "-a", "atoms", multiple=True, required=True,
               help="an attention chain for the HBA's tree")
+@says_why
 def gba_hba(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
     """Emit an HBA AIOS at ROOT: a GBA + select/construct seat subagents + the dispatch protocol."""
     from .hba import make_hba
@@ -292,6 +322,7 @@ def _show(a) -> None:
 @click.option("--dev", default=None, help="its development skillchain")
 @click.option("--choice", "choices", multiple=True, help="a choice point of its starting skillchain (a node's name)")
 @click.option("--dev-space", default=None, help="the worktree of its repository where its program changes")
+@says_why
 def aios_new(folder: Path, domain: str, main: str | None, dev: str | None, choices: tuple[str, ...],
              dev_space: str | None) -> None:
     """Make a new AIOS in FOLDER: its CLAUDE.md, its .claude/, its workspace, its kb/ and its aios.json."""
@@ -311,6 +342,7 @@ def aios_new(folder: Path, domain: str, main: str | None, dev: str | None, choic
 @click.option("--dev-space", default=None, help="the worktree of its repository where its program changes")
 @click.option("--dry-run", is_flag=True, default=False, help="write nothing, not even aios.json; show what adopt "
               "would record")
+@says_why
 def aios_adopt(folder: Path, main: str | None, dev: str | None, choices: tuple[str, ...], dev_space: str | None,
                dry_run: bool) -> None:
     """Adopt FOLDER as it stands: write only its aios.json and record it — nothing else in it is written, moved or
@@ -325,6 +357,7 @@ def aios_adopt(folder: Path, main: str | None, dev: str | None, choices: tuple[s
 
 @aios.command("show")
 @click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@says_why
 def aios_show(folder: Path) -> None:
     """Print what the AIOS at FOLDER's manifest names: its two places, its chains and its choice points."""
     from .aios import Aios
@@ -336,6 +369,7 @@ def aios_show(folder: Path) -> None:
 
 @aios.command("check")
 @click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@says_why
 def aios_check(folder: Path) -> None:
     """Run every installed detector's check and the manifest's own on the AIOS at FOLDER; exit 1 on an error."""
     from .aios import Aios
@@ -354,6 +388,7 @@ def aios_check(folder: Path) -> None:
 @aios.command("choose")
 @click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.argument("node")
+@says_why
 def aios_choose(folder: Path, node: str) -> None:
     """Recall the options of the choice point NODE, best-graded first (an option last graded ❌ is left out)."""
     from .aios import Aios
@@ -371,6 +406,7 @@ def aios_choose(folder: Path, node: str) -> None:
 @click.argument("option")
 @click.argument("mark")
 @click.argument("note", required=False, default="")
+@says_why
 def aios_grade(folder: Path, node: str, option: str, mark: str, note: str) -> None:
     """Write a run's graded note (MARK: 🏆 ✅ ⚠️ ❌) against the OPTION of NODE it ran."""
     from .aios import Aios, Refused
@@ -384,6 +420,7 @@ def aios_grade(folder: Path, node: str, option: str, mark: str, note: str) -> No
 @click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.argument("node")
 @click.argument("what")
+@says_why
 def aios_gap(folder: Path, node: str, what: str) -> None:
     """Write down for the dev space what no option of NODE covered; nothing is built in the run."""
     from .aios import Aios
@@ -405,13 +442,18 @@ def agent() -> None:
 @click.option("--build-tool", is_flag=True, default=False,
               help="load the building half of the self-interpreter in the agent's sessions; its tools run outside "
                    "the sandbox the agent's commands run in")
-def agent_seat(folder: Path, scope: str, project: Path | None, make_default: bool, build_tool: bool) -> None:
+@click.option("--admit-settings", is_flag=True, default=False,
+              help="seat a folder that brings Claude Code settings of its own (.claude/settings.json), once you have read "
+                   "them: every session of the agent loads them")
+def agent_seat(folder: Path, scope: str, project: Path | None, make_default: bool, build_tool: bool,
+               admit_settings: bool) -> None:
     """Write the launcher and settings of the agent at FOLDER — any AIOS with a manifest — beside it, and record its
     binding."""
     import json
     from .slot import Refused, seat
     try:
-        report = seat(folder, scope=scope, project=project, make_default=make_default, build_tool=build_tool)
+        report = seat(folder, scope=scope, project=project, make_default=make_default, build_tool=build_tool,
+                      admit_settings=admit_settings)
     except Refused as exc:
         click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
         raise SystemExit(1)
@@ -419,12 +461,20 @@ def agent_seat(folder: Path, scope: str, project: Path | None, make_default: boo
 
 
 @agent.command("record")
-@click.argument("source", type=click.Path(dir_okay=False, path_type=Path))
+@click.argument("source", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 def agent_record(source: Path) -> None:
-    """Carry the agents a seated agent recorded in SOURCE (its kb/made-agents.json) into the user's record."""
+    """Carry the agents a seated agent recorded in SOURCE (its kb/made-agents.json) into the user's record; exits 1,
+    saying why, when that record cannot be written."""
     import json
-    from .record import carry
-    click.echo(json.dumps({"carried": [r["root"] for r in carry(source)]}, indent=2))
+    from .record import carry, record_path, unread
+    why = unread(source)
+    if why:
+        raise click.ClickException(why)
+    try:
+        carried = carry(source)
+    except OSError as exc:
+        raise click.ClickException(f"the record of made agents, {record_path()}, could not be written: {exc}")
+    click.echo(json.dumps({"carried": [r["root"] for r in carried]}, indent=2))
 
 
 @agent.command("call")
@@ -456,12 +506,14 @@ def done() -> None:
     """The done-check of a project: one command whose exit 0 means the task there is finished."""
 
 
-@done.command("set", context_settings={"ignore_unknown_options": True})
+@done.command("set", cls=CommandLast)
 @click.argument("project", type=click.Path(file_okay=False, path_type=Path))
 @click.argument("command", nargs=-1, required=True, type=click.UNPROCESSED)
 @click.option("--task", default="", help="the task the check is the end of, in a line")
+@says_why
 def done_set(project: Path, command: tuple[str, ...], task: str) -> None:
-    """Record COMMAND as the check of the task in PROJECT; it is run in PROJECT's folder."""
+    """Record COMMAND as the check of the task in PROJECT; it is run in PROJECT's folder. An option of this command
+    goes before COMMAND: everything from COMMAND's first word on is COMMAND's own."""
     from .done import set_check
     kept = set_check(project, list(command), task=task)
     click.echo(f"done-check of {project}: {' '.join(kept['check'])}")
@@ -492,7 +544,8 @@ def done_check(project: Path, timeout: int) -> None:
     if not r["set"]:
         click.echo(f"{project} carries no done-check")
         raise SystemExit(2)
-    click.echo(f"done={r['done']}  ·  exit {r['exit']}  ·  {' '.join(r['check'])}")
+    ran = " ".join(r["check"]) if r["check"] else "no check could be run"
+    click.echo(f"done={r['done']}  ·  exit {r['exit']}  ·  {ran}")
     if r["output"].strip():
         click.echo(r["output"].rstrip())
     raise SystemExit(0 if r["done"] else 1)
@@ -508,6 +561,7 @@ def cog() -> None:
 @click.argument("root", type=click.Path(path_type=Path))
 @click.option("--atom", "-a", "atoms", multiple=True, required=True,
               help="an attention chain for the Generator seat")
+@says_why
 def cog_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
     """Emit a COG AIOS at ROOT: the C→G→O flow skill + three role-AIOS seats (C/O/G) + a workspace."""
     from .cog import make_cog
@@ -519,6 +573,7 @@ def cog_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
 
 @cog.command("flow")
 @click.argument("root", type=click.Path(exists=True, path_type=Path))
+@says_why
 def cog_flow(root: Path) -> None:
     """Print the COG's default-workflow flow skill — the C→G→O flow you walk (it's a prompt, not a run)."""
     from .cog import load_cog

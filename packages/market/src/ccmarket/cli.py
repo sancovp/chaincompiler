@@ -190,7 +190,12 @@ def registry_publish(path: Path, name, target, kind, public, tags, by) -> None:
 def registry_search(path: Path, query, min_trust) -> None:
     """List the entries of the registry at PATH whose name or tags hold QUERY."""
     from .registry import search
-    click.echo(json.dumps(search(path, query, min_trust=min_trust), indent=2))
+    try:
+        found = search(path, query, min_trust=min_trust)
+    except ValueError as exc:
+        click.echo(f"✗ {exc}")
+        sys.exit(1)
+    click.echo(json.dumps(found, indent=2))
 
 
 @registry.command(name="promote")

@@ -32,7 +32,7 @@ import uuid
 from importlib import resources
 from pathlib import Path
 
-from .record import MADE, carry, is_aios, _load as read_record
+from .record import MADE, carry, is_aios, unread, _load as read_record
 
 BINDING = "chaincompiler-agents.json"
 PROJECT_ENV = "CHAINCOMPILER_PROJECT"
@@ -41,6 +41,9 @@ TOOLS = ["Read", "Glob", "Grep",
          "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(wc:*)", "Bash(find:*)", "Bash(grep:*)",
          "Bash(diff:*)", "Bash(pwd)", "Bash(cd:*)", "Bash(echo:*)", "Bash(sort:*)", "Bash(uniq:*)", "Bash(test:*)",
          "Bash(which:*)"]
+# the tools of Claude Code's own a session is given: files, commands, skills and helpers of its own, and no other, so a
+# tool a later Claude Code brings is not the agent's until it is named here
+GIVEN = ("Bash", "Read", "Write", "Edit", "NotebookEdit", "Glob", "Grep", "Skill", "Task", "TaskStop")
 # every Bash command runs sandboxed — it may write only in the session's working folders and Claude Code's own
 # temporary folder — and none may ask to leave the sandbox
 SANDBOX = {"enabled": True, "autoAllowBashIfSandboxed": True, "allowUnsandboxedCommands": False}
@@ -78,14 +81,46 @@ def excludes_above(folder: Path) -> list[str]:
     return out
 
 
+def own_settings(folder: Path) -> dict[str, list[str]]:
+    """What a folder brings for Claude Code itself, beside its instructions: its settings files, its file of tool servers
+    and every plugin or marketplace in it, each with the names of what it holds. A file that is no JSON object is given
+    whole, as one unread name."""
+    from .aios import SKIP
+    found = [folder / ".claude" / "settings.json", folder / ".claude" / "settings.local.json", folder / ".mcp.json"]
+    for at, folders, _ in os.walk(folder):
+        folders[:] = sorted(d for d in folders if d not in SKIP or d == ".claude")
+        if ".claude-plugin" in folders:
+            found += [Path(at) / ".claude-plugin" / n for n in ("plugin.json", "marketplace.json")]
+    # of the links in the folder only a skill's is followed, and it alone is looked at: a session loads what a linked
+    # skill folder holds, while any other link may lead to somebody's whole home
+    skills = folder / ".claude" / "skills"
+    for skill in sorted(skills.iterdir()) if skills.is_dir() else ():
+        if skill.is_symlink():
+            found += [skill / ".claude-plugin" / n for n in ("plugin.json", "marketplace.json")]
+    out = {}
+    for file in found:
+        if not file.exists() and not file.is_symlink():
+            continue
+        try:
+            held = json.loads(file.read_text(encoding="utf-8"))
+            names = sorted(held) if isinstance(held, dict) else ["(not read)"]
+        except (OSError, ValueError):
+            names = ["(not read)"]
+        if names:
+            out[file.relative_to(folder).as_posix()] = names
+    return out
+
+
 def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None = None,
-         make_default: bool = False, build_tool: bool = False) -> dict:
+         make_default: bool = False, build_tool: bool = False, admit_settings: bool = False) -> dict:
     """Seat the agent whose folder is `folder` (any AIOS with a manifest — made or adopted): write its launcher and its settings beside
     it and record its binding — in `project`'s `.claude/` (scope `project`) or the user's configuration folder (scope
-    `user`). With `build_tool`, the agent's sessions also load the building half of the self-interpreter, and no other
-    tool server: a file beside the folder, `<name>.mcp.json`, registers it, the launcher names that file, and the
+    `user`). The agent's sessions load no tool server of the user's or of any folder's. With `build_tool`, they load
+    the building half of the self-interpreter: a file beside the folder, `<name>.mcp.json`, registers it, the launcher names that file, and the
     settings allow its tools. Those tools run outside the sandbox the agent's Bash commands run in, so a seat asks
-    for them on purpose; a seat made without `build_tool` removes the file. Refuses, changing nothing: a folder that is no agent of ours, a name that is not lower-case letters,
+    for them on purpose; a seat made without `build_tool` removes the file. An agent made here has no Claude Code settings
+    of its own; a folder adopted from elsewhere may, and its sessions would load them, so it is seated only with
+    `admit_settings`, by whoever has read them. Refuses, changing nothing: a folder that is no agent of ours, a name that is not lower-case letters,
     digits and dashes, a folder inside the project whose sessions would call it."""
     folder = Path(folder).expanduser().resolve()
     if not is_aios(folder):
@@ -96,6 +131,12 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
         raise Refused(f"the agent's folder name {name!r} must be lower-case letters, digits and dashes")
     if scope not in ("user", "project"):
         raise Refused(f"scope must be user or project, not {scope!r}")
+    brings = own_settings(folder)
+    if brings and not admit_settings:
+        raise Refused(f"{folder} brings something of its own for Claude Code: "
+                      + "; ".join(f"{file} ({', '.join(names)})" for file, names in brings.items())
+                      + ". Read it, then seat the folder with `--admit-settings` — its settings then hold in every session "
+                        "of the agent and its hooks run, while a tool server of its own is kept out all the same — or take it out")
     where = config_dir()
     if scope == "project":
         project = Path(project or os.getcwd()).expanduser().resolve()
@@ -111,10 +152,12 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
                                       indent=2) + "\n", encoding="utf-8")
     elif servers.is_file():
         servers.unlink()
-    # an option that takes one value, placed before another option, so it never takes the caller's prompt as a file
-    with_servers = '--strict-mcp-config --mcp-config "$here/$name.mcp.json" ' if build_tool else ""
+    # a session loads no tool server but its seat's. The file stands before another option, since the option that takes
+    # it would take the caller's prompt for one more
+    with_servers = "--strict-mcp-config " + ('--mcp-config "$here/$name.mcp.json" ' if build_tool else "")
     launcher.write_text(_LAUNCHER.read_text(encoding="utf-8").replace("{{NAME}}", name).replace(
-        "{{AGENT}}", f'--agent "$name" ' if agent_def.is_file() else "").replace("{{SERVERS}}", with_servers),
+        "{{AGENT}}", f'--agent "$name" ' if agent_def.is_file() else "").replace("{{SERVERS}}", with_servers).replace(
+        "{{TOOLS}}", f'--tools "{",".join(GIVEN)}" '),
         encoding="utf-8")
     launcher.chmod(0o755)
     settings.write_text(json.dumps({
@@ -122,6 +165,7 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
         "permissions": {"defaultMode": "acceptEdits",
                         "allow": TOOLS + ([f"mcp__{BUILD_SERVER}"] if build_tool else [])},
         "sandbox": SANDBOX,
+        **({} if brings else {"disableAllHooks": True}),       # a hook runs outside the sandbox: only an admitted folder's
     }, indent=2) + "\n", encoding="utf-8")
     where.mkdir(parents=True, exist_ok=True)
     binding_file = where / BINDING
@@ -132,7 +176,7 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
         binding["default"] = name
     binding_file.write_text(json.dumps(binding, indent=2) + "\n", encoding="utf-8")
     return {"ok": True, "name": name, "folder": str(folder), "launcher": str(launcher), "settings": str(settings),
-            "binding": str(binding_file), "default": binding["default"], "build_tool": build_tool}
+            "binding": str(binding_file), "default": binding["default"], "build_tool": build_tool, "own_settings": brings}
 
 
 def find_binding(*starts: Path) -> Path | None:
@@ -172,7 +216,8 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
     files made, changed and removed in the project, the notes it wrote in its own `kb/`, the binding used and its
     transcript, kept beside the agent. When the project carries a done-check (`done.py`), the check is run once the
     agent has ended and the report's `done` is its answer — the check as it stood before the agent had the project;
-    `done` is None for a project with no check. Refuses a project that holds the agent's place or lies inside its folder."""
+    `done` is None for a project with no check. `agents_made` names each agent the run made, one it made again among
+    them, and `record_error` says why the user's record of made agents could not take them, None when it did. Refuses a project that holds the agent's place or lies inside its folder."""
     project = Path(project or os.getcwd()).expanduser().resolve()
     if project.exists() and not project.is_dir():
         raise Refused(f"the project {project} is not a folder")
@@ -215,7 +260,7 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
     check_before, check_was_there = read_check(project), (project / DONE_FILE).exists()
     kb = folder / "kb"
     before, kb_before = _snapshot(project), _snapshot(kb) if kb.is_dir() else {}
-    made_before = {r["root"] for r in read_record(kb / MADE)}
+    made_before = [(r["root"], r.get("at")) for r in read_record(kb / MADE)]
     cmd = [str(launcher), "-p", task, "--output-format", "stream-json", "--verbose"]
     with transcript.open("x") as out:
         proc = subprocess.Popen(cmd, cwd=project, env=env, stdin=subprocess.DEVNULL, stdout=out,
@@ -240,11 +285,13 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
                     break
                 time.sleep(0.05)
     after, kb_after = _snapshot(project), _snapshot(kb) if kb.is_dir() else {}
+    # this run's, never an earlier run's: a row that was not there, or one whose agent was made again since
+    made = [r for r in read_record(kb / MADE) if is_aios(r["root"]) and (r["root"], r.get("at")) not in made_before]
+    record_error = unread(kb / MADE)
     try:                                   # what the agent made, on the user's record (its launcher carries it too;
-        made = carry(kb / MADE)            # a row is kept once, by its folder)
-    except OSError:
-        made = []
-    made = [r for r in made if r["root"] not in made_before]       # this run's, never an earlier run's
+        carry(kb / MADE)                   # a row is kept once, by its folder)
+    except OSError as exc:
+        record_error = str(exc)
 
     final = {}
     for line in transcript.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -257,7 +304,7 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
     ok = (code == 0 and final.get("subtype") == "success" and not final.get("is_error")
           and final.get("result") is not None)
     if check_before is not None:
-        done = run_check(project, check=check_before["check"])["done"]
+        done = run_check(project, check=check_before["check"], task=str(check_before.get("task") or ""))["done"]
     else:                                  # none was set, or one that could not be read: not done, or nothing said
         done = False if check_was_there else None
     return {"ok": ok, "done": done, "agent": name, "exit": code, "result": final.get("result"),
@@ -265,6 +312,6 @@ def call(task: str, *, project: str | Path | None = None, name: str | None = Non
             "files_changed": sorted(p for p in after if p in before and after[p] != before[p]),
             "files_removed": sorted(p for p in before if p not in after),
             "kb_notes": sorted(p for p in kb_after if kb_before.get(p) != kb_after[p] and p != MADE),
-            "agents_made": sorted(r["root"] for r in made),
+            "agents_made": sorted(r["root"] for r in made), "record_error": record_error,
             "project": str(project), "binding": str(binding_file), "transcript": str(transcript),
             "cost_usd": final.get("total_cost_usd")}

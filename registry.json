@@ -7,7 +7,7 @@
       "kind": "skill",
       "repo": "github:sancovp/chaincompiler",
       "manifest": "packages/si/src/si/skill/SKILL.md",
-      "version": "0.1.0",
+      "version": "0.8.5",
       "trust": "verified",
       "provenance": { "by": "sancovp", "at": "2026-06-16" }
     }

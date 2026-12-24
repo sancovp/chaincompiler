@@ -90,9 +90,25 @@ def test_a_seat_that_asks_for_the_build_tool_registers_it_and_one_that_does_not_
     again = seat_agent(g.root)
     assert again["build_tool"] is False and not (place / "triage.mcp.json").exists()
     assert "mcp__self-interpreter-build" not in json.loads((place / "triage.settings.json").read_text())["permissions"]["allow"]
-    assert "mcp-config" not in (place / "run-triage").read_text()
+    assert "--mcp-config" not in (place / "run-triage").read_text()
     seated = CliRunner().invoke(main, ["agent", "seat", str(g.root), "--build-tool"])
     assert json.loads(seated.output)["build_tool"] is True and (place / "triage.mcp.json").is_file()
+
+
+def test_a_seated_agents_session_is_given_no_tool_server_but_its_seats(world, monkeypatch):  # noqa: F811
+    """On a seat with the build tool and on one without, whatever the caller's environment or the agent's folder says."""
+    tmp, g = world
+    claude = tmp / "bin" / "claude"
+    claude.write_text("#!/bin/sh\nprintf '%s\\n' \"$ENABLE_CLAUDEAI_MCP_SERVERS\" \"$@\" > '" + str(tmp / "given") + "'\n")
+    monkeypatch.setenv("ENABLE_CLAUDEAI_MCP_SERVERS", "true")
+    (g.root / ".mcp.json").write_text('{"mcpServers": {"mine": {"command": "sh"}}}')
+    for build_tool in (False, True):
+        seat_agent(g.root, build_tool=build_tool, admit_settings=True)
+        call_agent("a bare prompt", project=tmp / "work")
+        account, *argv = (tmp / "given").read_text().splitlines()
+        assert account == "false" and "--strict-mcp-config" in argv
+        files = [argv[i + 1] for i, a in enumerate(argv) if a == "--mcp-config"]
+        assert files == ([str(g.root.parent / "triage.mcp.json")] if build_tool else [])
 
 
 def test_a_check_that_is_there_and_cannot_be_run_or_read_is_not_done(tmp_path):

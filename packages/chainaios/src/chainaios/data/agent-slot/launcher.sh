@@ -25,20 +25,49 @@ user_record=${CHAINCOMPILER_AIOS_RECORD-}
 made="$here/$name/kb/made-agents.json"
 CHAINCOMPILER_AIOS_RECORD=$made
 export CHAINCOMPILER_AIOS_RECORD
+# a session is given no tool server but its seat's: the options below say so, and this says it once more
+ENABLE_CLAUDEAI_MCP_SERVERS=false
+export ENABLE_CLAUDEAI_MCP_SERVERS
 cd "$here/$name" || exit 1
-# This shell outlives the agent so that it can carry the record: an interrupt, a hang-up or a request to end reaches
-# the agent itself (it shares this shell's process group and terminal), and this shell waits for it to finish.
-trap : INT TERM HUP
+# This shell outlives the agent so that it can carry the record, whichever way the agent is asked to end.
 # the caller's arguments come before --add-dir, which takes every value after it as a folder
-claude {{AGENT}}{{SERVERS}}--setting-sources project,local --settings "$here/$name.settings.json" "$@" \
+set -- {{AGENT}}{{SERVERS}}{{TOOLS}}--setting-sources project,local --settings "$here/$name.settings.json" "$@" \
   --add-dir "$project"
-code=$?
+if [ -t 0 ]; then
+  # at a terminal the agent holds it, and the terminal gives an interrupt or a hang-up to the agent and this shell alike
+  trap : INT TERM HUP
+  claude "$@"
+  code=$?
+else
+  # with none, the agent runs beside this shell, which passes on what it is asked and waits until the agent has ended.
+  # A program run beside a shell starts deaf to an interrupt, so an interrupt is passed on as a request to end.
+  agent= asked=
+  pass() {
+    asked=$1
+    [ -z "$agent" ] || kill -s "$1" "$agent" 2>/dev/null
+  }
+  trap 'pass TERM' INT TERM
+  trap 'pass HUP' HUP
+  ( exec 3<&0 ) 2>/dev/null || exec </dev/null   # a caller may have closed the input there was
+  exec 3<&0                               # and it is given no input but what it is handed: this shell's own
+  claude "$@" <&3 3<&- &
+  agent=$!
+  exec 3<&-
+  [ -z "$asked" ] || pass "$asked"        # asked before there was an agent to pass it to
+  while :; do
+    wait "$agent"
+    code=$?
+    # a signal ends the wait, not the agent: wait again while it is there
+    [ "$code" -gt 128 ] && kill -0 "$agent" 2>/dev/null || break
+  done
+fi
 if [ -n "$user_record" ]; then
   CHAINCOMPILER_AIOS_RECORD=$user_record
 else
   unset CHAINCOMPILER_AIOS_RECORD
 fi
-if [ -f "$made" ] && command -v chaincompiler >/dev/null 2>&1; then
-  chaincompiler agent record "$made" >/dev/null 2>&1
+if [ -f "$made" ] && ! chaincompiler agent record "$made" >/dev/null; then
+  echo "run-$name: the agents $name made are not on your record of made agents; they are listed in $made, and" \
+    "\`chaincompiler agent record $made\` puts them on it" >&2
 fi
 exit $code

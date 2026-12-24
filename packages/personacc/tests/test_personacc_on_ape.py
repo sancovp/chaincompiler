@@ -11,8 +11,8 @@ from prompt_engineering.languages import LANGUAGES, PARSES, gate_body
 
 from chaincompiler.syntax import declared, rune_legend
 from corcc import Move, PersonaSpec
-from personacc import (Block, PersonaBundle, PersonaBundleSyntax, RoleBlockSyntax, lint_blocks, register_lang_gate,
-                       role_block)
+from personacc import (Block, PersonaBundle, PersonaBundleSyntax, RoleBlockSyntax, forge_bundle, lint, lint_blocks,
+                       package, register_lang_gate, role_block, uses_them)
 
 COR = PersonaSpec(name="Guard", blurb="hold the line", moves=(
     Move("Scan", ("I scan", "looking over")), Move("Judge", ("so I judge",)), Move("Hold", ("I hold",))))
@@ -90,6 +90,23 @@ def test_a_block_drifting_out_of_its_language_melts_through_apes_gate():
     assert len(issues) == 1 and "MELTS the gate" in issues[0] and "rune skeleton" in issues[0]
     melts = PersonaBundleSyntax.from_bundle(drifting).check()["melts"]
     assert len(melts) == 1 and "block 'approach' (rune)" in melts[0]
+
+
+def test_a_bundle_whose_cor_has_one_move_is_refused_at_every_door_that_makes_its_chain(tmp_path):
+    lone = PersonaBundle(name="Alone", blurb="one move", blocks=(Block("role", "You hold."),), acs=(),
+                         cors=(PersonaSpec(name="Lone", moves=(Move("Hold", ("I hold",)),)),))
+    doors = {
+        "lint": lambda: lint(lone),
+        "uses_them": lambda: uses_them(lone),
+        "forge_bundle": lambda: forge_bundle(lone, db=str(tmp_path / "f.db")),
+        "package": lambda: package(lone, str(tmp_path / "skills"), db=str(tmp_path / "p.db")),
+        "the bundle syntax": lambda: PersonaBundleSyntax.from_bundle(lone).render(),
+    }
+    for name, make in doors.items():
+        with pytest.raises(ValueError, match="'Lone' has 1 move"):
+            make()
+            pytest.fail(f"{name} made a chain from a CoR of one move")
+    assert not (tmp_path / "skills").exists()
 
 
 def test_every_syntax_personacc_declares_names_its_language_and_carries_its_legend():

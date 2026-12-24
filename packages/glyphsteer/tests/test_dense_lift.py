@@ -21,6 +21,7 @@ def test_the_filter_arm_ranks_only_documents_annotated_with_the_facet():
     rep = retrieval_lift_dense(plain, annotated, anchors, queries, weights=(2,), k=2)
     assert rep["arms"]["filter"]["g"]["mrr"] == 1.0
     assert rep["arms"]["filter"]["g"]["facet_share@2"] == 1.0
+    assert rep["by_construction"] == {"filter": ["facet_share@2"]}       # it ranks no other document, so that is no finding
 
 
 def test_the_glyph_on_both_sides_puts_the_relevant_document_first():

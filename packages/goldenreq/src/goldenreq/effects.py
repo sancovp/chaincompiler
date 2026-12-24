@@ -4,8 +4,8 @@
 thing the gauge was NOT allowed to do itself; here it runs because a handler
 accepted. Each returns an `outcome` dict that verdict.py stores in the record.
 
-Each of the five has a real target: `chain-golden` the agent's own KB note, `pack-grade-bump` the next grade
-(a pure result personapack applies), `rule-adopt` rulecatcher's adopt path on the store the request names,
+Each of the five has a real target: `chain-golden` the agent's own KB note, `pack-grade-bump` the grade
+asked for (a pure result personapack applies), `rule-adopt` rulecatcher's adopt path on the store the request names,
 `template-promote` the canonical set, a folder of skill folders with its index, and `mint-grant` a file beside the
 folder of the agent that asked. An effect that cannot reach its
 target raises, and `accept` then records nothing: the request stays pending.
@@ -26,9 +26,7 @@ def dispatch(request: dict, *, by: str, **kwargs) -> dict:
     if kind == "chain-golden":
         return mark_chain_golden(request, by=by, **kwargs)
     if kind == "pack-grade-bump":
-        new_grade = bump_pack_grade(request.get("requested_promotion") or _current_from(request))
-        return {"effect": "pack-grade-bump", "new_grade": new_grade,
-                "note": "pure result — personapack applies it to the PackEntry"}
+        return raise_pack_grade(request, **kwargs)
     if kind == "rule-adopt":
         return adopt_rule(request, by=by, **kwargs)
     if kind == "template-promote":
@@ -36,11 +34,6 @@ def dispatch(request: dict, *, by: str, **kwargs) -> dict:
     if kind == "mint-grant":
         return grant_mint(request, by=by, **kwargs)
     raise ValueError(f"no effect for kind {request.get('kind')!r}")
-
-
-def _current_from(request: dict) -> str:
-    # if requested_promotion wasn't a grade, fall back to the weakest rung
-    return "seed"
 
 
 # ── chain-golden: append an ACCEPTED-BY marker into the GBA KB note ──────────
@@ -119,6 +112,27 @@ def bump_pack_grade(current_grade: str) -> str:
         raise ValueError(f"grade {current_grade!r} not in {PACK_GRADES}")
     i = PACK_GRADES.index(current_grade)
     return PACK_GRADES[max(0, i - 1)]
+
+
+def askable_grade(asked: str | None) -> str:
+    """The grade a `pack-grade-bump` request asks for, refused unless it is a grade something can be raised to."""
+    if asked not in PACK_GRADES[:-1]:
+        raise ValueError(f"pack-grade-bump: the promotion asked for is a grade to be raised to, one of "
+                         f"{' · '.join(PACK_GRADES[:-1])}, not {asked!r}")
+    return asked
+
+
+def raise_pack_grade(request: dict, *, held: str | None = None, **_) -> dict:
+    """Grant the grade the request asks for: the one step above `held`, the grade the handler read on the candidate's
+    pack entry. Any other is refused, so no accept gives a grade nobody asked for or one that skips a step's evidence."""
+    asked = askable_grade(request.get("requested_promotion"))
+    if held is None:
+        raise ValueError(f"pack-grade-bump: say the grade {request['candidate_id']!r} holds now, as its pack entry "
+                         f"states it (held=, --held)")
+    if held not in PACK_GRADES or held == asked or bump_pack_grade(held) != asked:
+        raise ValueError(f"pack-grade-bump: {asked!r} is not the one step above {held!r}, the grade the candidate holds")
+    return {"effect": "pack-grade-bump", "new_grade": asked, "held": held,
+            "note": "pure result — personapack applies it to the PackEntry"}
 
 
 # ── rule-adopt: rulecatcher's own adopt path, on the rules the request names ──

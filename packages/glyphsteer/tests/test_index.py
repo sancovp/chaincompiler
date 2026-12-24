@@ -42,3 +42,17 @@ def test_baseline_query_without_facet_returns_all():
     con = build_index(_corpus())
     ids = {h["id"] for h in search(con, "pipeline")}
     assert ids == {"ok1", "ok2", "bug1"}              # facet is what narrows it
+
+
+def test_a_facet_is_read_as_text_never_as_search_syntax():
+    con = build_index(_corpus())
+    for facet in ('"', '?"!', "NOT", "AND", "NEAR", "a OR b", "gsx*", "(", "\x00", "🐉", "\ud83d"):
+        assert facet_only(con, facet) == [] and search(con, "pipeline", facet=facet) == [], facet
+    assert facet_only(con, "") == []
+    assert {h["id"] for h in facet_only(con, SENTIMENT.tag_for(NEG))} == {"bug1"}      # a tag is still a facet
+
+
+def test_a_query_holding_a_nul_is_answered():
+    con = build_index(_corpus())
+    assert search(con, "\x00") == [] and search(con, "\ud83d") == []
+    assert {h["id"] for h in search(con, "crashed\x00")} == {"bug1"}

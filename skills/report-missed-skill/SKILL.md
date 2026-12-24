@@ -15,7 +15,7 @@ The Skill OS grows from its own gaps. When a skill that *should* exist doesn't,
 
 ## How
 
-**Run `ccmarket`** from a plugin install as `uvx --from chaincompiler-market==0.8.0 ccmarket …`, and from a clone where `./install.sh` ran, as `ccmarket …` in the environment it installed into.
+**Run `ccmarket`** in the installed plugin as `python3 "${CLAUDE_PLUGIN_ROOT}/run.py" --with chaincompiler-market ccmarket …`, in a clone where `./install.sh` ran, as `ccmarket …` in the environment it installed into, and in a copy of this skill outside both, as `uvx --from chaincompiler-market ccmarket …`.
 
 Run:
 

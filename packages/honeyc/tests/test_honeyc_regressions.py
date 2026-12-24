@@ -116,3 +116,16 @@ def test_a_transform_s_id_does_not_depend_on_a_relation_s_spelling():
         return [s.subject for s in normalize(parse_text(text)) if s.predicate == "transform"]
     assert xf("${[A] ⇒ [B]}") == ["xf_617195b3"]                       # the id it had before the spelling was kept
     assert xf("${[A] -owns-> [B]}") == xf("${[A] <owns- [B]}") == ["xf_35a5eceb"]
+
+
+def test_a_file_that_cannot_be_read_is_said_in_one_line(tmp_path):
+    from click.testing import CliRunner
+
+    from honeyc.cli import main
+
+    (tmp_path / "bad.rune").write_text("[Root Cause] ⇒ |Fix|\n", encoding="utf-8")
+    run = CliRunner().invoke(main, ["norm", str(tmp_path / "bad.rune")])
+    assert run.exit_code == 1 and "character 7, 'C'" in run.output and len(run.output.strip().splitlines()) == 1, run.output
+    (tmp_path / "bytes.rune").write_bytes(b"[A] \xff\xfe")
+    run = CliRunner().invoke(main, ["norm", str(tmp_path / "bytes.rune")])
+    assert run.exit_code == 1 and len(run.output.strip().splitlines()) == 1, run.output

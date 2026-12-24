@@ -28,6 +28,7 @@ gives no answer.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import subprocess
@@ -109,7 +110,7 @@ def fetch(url: str, accept: str | None = None) -> tuple[int, str, dict]:
             return r.status, r.read().decode("utf-8", "replace"), {k.lower(): v for k, v in r.headers.items()}
     except urllib.error.HTTPError as e:
         return e.code, "", {k.lower(): v for k, v in (e.headers or {}).items()}
-    except (urllib.error.URLError, TimeoutError):
+    except (OSError, http.client.HTTPException):       # refused, timed out, or dropped at any point of the answer
         return 0, "", {}
 
 
@@ -134,13 +135,10 @@ def pypi_status(name: str, version: str | None = None, get=fetch) -> int:
     return get(url)[0]
 
 
-def held(name: str, version: str, get=fetch) -> bool:
+def held(name: str, version: str, get=fetch) -> bool | None:
     """Whether PyPI holds a version, read from that version's own JSON — never the project's (scalable-publishing
-    DESIGN.md §4)."""
-    status = pypi_status(name, version, get)
-    if status not in (200, 404):
-        raise SystemExit(f"PyPI gave no answer for {name} {version} (HTTP {status or 'none'}): nothing is decided")
-    return status == 200
+    DESIGN.md §4); None when that page gave no answer."""
+    return {200: True, 404: False}.get(pypi_status(name, version, get))
 
 
 def indexed(name: str, version: str, get=fetch) -> dict[str, tuple[bool | None, int]]:
@@ -182,10 +180,10 @@ def whole(clone: Path, get=fetch, now: datetime | None = None) -> int:
         at = uploaded_at(body) if status == 200 else None
         cache = max(life for _, life in forms.values())
         age = (now - at).total_seconds() if at else None
-        if status not in (200, 404) or any(listed is None for listed, _ in forms.values()) or (status == 200 and not at):
-            silent.append(n)
-        elif status == 404:
+        if status == 404:               # the version's own JSON decides that it is not held, whatever the index says
             missing.append(n)
+        elif status != 200 or not at or any(listed is None for listed, _ in forms.values()):
+            silent.append(n)
         elif not all(listed for listed, _ in forms.values()) or age < cache:
             lagging.append(n)
         upload = f", uploaded {at.isoformat(timespec='seconds')} ({age:.0f} s ago)" if at else ""
@@ -193,7 +191,8 @@ def whole(clone: Path, get=fetch, now: datetime | None = None) -> int:
                              for form, (listed, _) in forms.items())
         print(f"  {n:26} version JSON {status or 'no answer'}{upload} · simple index {listing} (cached up to {cache} s)")
     if silent:
-        print(f"PyPI gave no answer for {', '.join(silent)}: nothing is decided")
+        print(f"PyPI gave no answer for {', '.join(silent)}: nothing is decided"
+              + (f"; it does not hold {version} for {', '.join(missing)} by its version's JSON" if missing else ""))
         return 1
     if missing:
         print(f"PyPI does not hold {version} for {', '.join(missing)} by its version's JSON — in the minutes after an "
@@ -240,11 +239,20 @@ def run(clone: Path, script: str, dry_run: bool = False, status=held, project=py
         if have[n]:
             print(f"  {n:26} held")
             continue
+        if have[n] is None:
+            failed = True
+            print(f"  {n:26} NOT DECIDED: PyPI gave no answer for its {version} — run again")
+            continue
         missing = [r for r in pkgs[n]["requires"] if not have[r]]
         if missing:
-            print(f"  {n:26} waits: PyPI does not hold {', '.join(missing)} at {version}")
+            print(f"  {n:26} waits: PyPI does not hold {', '.join(missing)} at {version}, as far as it answered")
             continue
-        new_name = project(n) != 200
+        answer = project(n)
+        if answer not in (200, 404):    # no answer is not "a new name": the package is left, the others go on
+            failed = True
+            print(f"  {n:26} NOT DECIDED: PyPI gave no answer for the project (HTTP {answer or 'none'}) — run again")
+            continue
+        new_name = answer == 404
         if new_name and quota_spent:
             print(f"  {n:26} waits: a new name, and PyPI's quota of new projects is spent for the day")
             continue

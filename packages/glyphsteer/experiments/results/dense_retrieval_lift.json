@@ -7,6 +7,11 @@
   "selection": "every product with at least 20 five-star and 20 one-or-two-star reviews; up to 30 distinct reviews of each kind per product, seed 0; title and text, first 400 characters",
   "annotation": "the review's own star rating gives its glyph, so the annotator is the gold label",
   "k": 10,
+  "by_construction": {
+    "filter": [
+      "facet_share@10"
+    ]
+  },
   "arms": {
     "baseline": {
       "matched": {

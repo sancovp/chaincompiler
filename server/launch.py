@@ -1,32 +1,32 @@
 """launch.py — the self-interpreter's launcher, what the plugin's `.mcp.json` runs (DESIGN.md §16).
 
 Claude Code gives an MCP server thirty seconds to answer `initialize`, and a plugin cannot lengthen that. The real
-server, `si-server` from the PyPI distribution `chaincompiler-si`, is run through uv; on a machine whose uv cache is empty
-uv first installs its seventy-odd packages, and its first answer comes a minute or more later. So this launcher, which
+server, `si-server`, is the plugin's own `packages/si`, started through `run.py`; on a machine whose uv cache is empty uv
+first installs the libraries it needs, and its first answer can come a minute or more later. So this launcher, which
 needs nothing but the standard library, answers the connection itself and starts the real server behind it:
 
-- `initialize` is answered at once, as the real server would answer it — the protocol version the client asks for, or
-  the newest the real server speaks when the client asks for a newer one, and the capability it serves, its tools —
-  from `initialize.json` beside it; `tools/list` and `ping` are answered at once, the list from `tools.json`. Both files
-  are written from the real server's own answers by `scripts/build_server_tools.py`.
+- `initialize` is answered at once, as the real server would answer it — the protocol version the client asks for when
+  it is one the real server speaks (`protocol_versions.json` beside it), else the newest it speaks, and the capability
+  it serves, its tools, as `initialize.json` states it; `tools/list` and `ping` are answered at once, the list from
+  `tools.json`. The three files are written from the real server by `scripts/build_server_tools.py`. An `initialize`
+  whose params are not whole is the real server's to refuse: it is passed on as it came, and answered once that server is up.
 - `server/discover`, the probe a newer client sends before `initialize`, is refused at once as a method this connection
   does not serve, so the client goes straight to `initialize` instead of waiting out its probe.
-- The real server is started with the arguments the launcher was given, through `uv tool run --compile-bytecode`. Once
-  it has answered its own `initialize`, every message passes through unchanged, both ways, as bytes — the real
-  server's transport is UTF-8, and nothing here decodes or re-encodes what passes. One thread writes to the server, in
-  the order the messages came, so the thread reading its answers never blocks on it.
+- The real server is started with the arguments the launcher was given, through the plugin's `run.py`. Once it
+  has answered its own `initialize`, every message passes through unchanged, both ways, as bytes — the real server's
+  transport is UTF-8, and nothing here decodes or re-encodes what passes. One thread writes to the server, in the order
+  the messages came, so the thread reading its answers never blocks on it.
 - A request that arrives before then waits for it. Every request the launcher cannot deliver is answered with an error
   that says why: one held when the real server ends before it answers, one held when the client closes first, one the
   server's input refuses. A server that ends after it has served ends the launcher with it.
 
-    uv run --no-project --quiet <plugin>/server/launch.py --from chaincompiler-si==<release> si-server
+    uv tool run --quiet --python '>=3.11' python <plugin>/server/launch.py --with chaincompiler-si si-server
 """
 from __future__ import annotations
 
 import json
 import os
 import queue
-import shutil
 import subprocess
 import sys
 import threading
@@ -37,29 +37,38 @@ HERE = Path(__file__).resolve().parent
 OWN_INIT = "server/launch.py:initialize"   # the id of the launcher's own initialize, never a client's
 
 
-def release(args: list[str]) -> str:
-    """The release the arguments pin (`chaincompiler-si==<release>`), for the answer's serverInfo."""
-    for a in args:
-        if a.startswith("chaincompiler-si=="):
-            return a.split("==", 1)[1]
-    return ""
-
-
 def server_command(args: list[str]) -> list[str]:
-    """The real server's command: the arguments run by `uv tool run --compile-bytecode` — the uv that ran this launcher
-    when uv says which (`UV`), else the first `uv` on the PATH, else `uvx`. Bytecode is compiled once, at install, so
-    every later start imports fast."""
-    uv = os.environ.get("UV") or shutil.which("uv")
-    return [uv, "tool", "run", "--compile-bytecode", *args] if uv else ["uvx", "--compile-bytecode", *args]
+    """The real server's command: the arguments run by the plugin's `run.py`, which takes the server from the plugin's own
+    packages and says in one sentence what it could not have."""
+    return [sys.executable, str(HERE.parent / "run.py"), *args]
 
 
-def negotiate(asked: object, newest: str) -> str:
-    """The version the real server answers: the one asked for when it speaks it, else its newest (versions are dates)."""
-    return asked if isinstance(asked, str) and asked and asked <= newest else newest
+def negotiate(asked: object, spoken: list[str], newest: str) -> str:
+    """The version the real server answers: the one asked for when it is among those it speaks, else its newest. The
+    versions are a set, never an order: a date between two of them is none of them."""
+    return asked if asked in spoken else newest
+
+
+def whole(params: object) -> bool:
+    """Whether an `initialize`'s params hold what the protocol asks of them: a version, a client with a name and a
+    version, capabilities. What stands inside the capabilities is not looked at: the real server refuses a wrong one there
+    in its own time, and every call after it gets that refusal."""
+    who = params.get("clientInfo") if isinstance(params, dict) else None
+    if not (isinstance(who, dict) and isinstance(params.get("capabilities"), dict)
+            and all(isinstance(s, str) for s in (params.get("protocolVersion"), who.get("name"), who.get("version")))):
+        return False
+    try:
+        json.dumps(params, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:                         # half a character, which the server's transport cannot read
+        return False
+    return True
 
 
 def encode(msg: dict) -> bytes:
-    return (json.dumps(msg, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
+    try:
+        return (json.dumps(msg, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
+    except UnicodeEncodeError:                         # half a character is written as the escape it came as
+        return (json.dumps(msg, separators=(",", ":")) + "\n").encode("ascii")
 
 
 def request_id(line: bytes):
@@ -72,13 +81,14 @@ def request_id(line: bytes):
 
 
 class Launcher:
-    def __init__(self, args: list[str], tools: dict, init: dict, inp=None, out=None):
-        self.args, self.tools, self.init = args, tools, init
+    def __init__(self, args: list[str], tools: dict, init: dict, spoken: list[str], inp=None, out=None):
+        self.args, self.tools, self.init, self.spoken = args, tools, init, spoken
         self.inp = inp or sys.stdin.buffer
         self.out = out or sys.stdout.buffer
         self.write_lock = threading.Lock()   # one writer to the client at a time
-        self.state = threading.Lock()        # guards ready / failed / closed / held together
-        self.ready, self.failed, self.closed, self.held = False, "", False, []
+        self.state = threading.Lock()        # guards ready / failed / held together
+        self.ready, self.failed, self.held = False, "", []
+        self.owed: list = []                 # the ids of requests passed on before the server was up, until each is answered
         self.outbox: queue.Queue = queue.Queue()   # lines for the server, written in order by pump_in alone
         self.err_tail: deque[str] = deque(maxlen=12)
         self.proc: subprocess.Popen | None = None
@@ -125,6 +135,8 @@ class Launcher:
                 self.proc.stdin.flush()
             except (OSError, ValueError) as e:
                 mid = request_id(line)
+                with self.state:
+                    self.owed = [i for i in self.owed if i != mid]       # answered here, so by nobody after
                 if mid is not None:
                     self.error(mid, f"the self-interpreter's server could not take the request: {e}")
         try:
@@ -150,6 +162,9 @@ class Launcher:
                 else:
                     self.go()
                 continue
+            if isinstance(msg, dict) and "method" not in msg:
+                with self.state:
+                    self.owed = [i for i in self.owed if i != msg.get("id")]
             self.emit(line)
         code = self.proc.wait()
         with self.state:
@@ -177,9 +192,8 @@ class Launcher:
         with self.state:
             if self.failed:
                 return
-            self.failed, held, self.held = why, self.held, []
-        for line in held:
-            mid = request_id(line)
+            self.failed, held, self.held, owed, self.owed = why, self.held, [], self.owed, []
+        for mid in [*owed, *map(request_id, held)]:
             if mid is not None:
                 self.error(mid, why)
 
@@ -200,12 +214,20 @@ class Launcher:
             self.to_server(line)
         elif method == "server/discover" and mid is not None:
             self.error(mid, "server/discover is not served on this connection; use initialize", -32601)
+        elif method == "initialize" and mid is not None and not whole(msg.get("params")):
+            with self.state:
+                failed = self.failed
+                if not failed:
+                    self.owed.append(mid)
+                    self.to_server(line)
+            if failed:
+                self.error(mid, failed)
         elif method == "initialize" and mid is not None:
-            params = msg.get("params") or {}
+            params = msg["params"]
             self.answer({"jsonrpc": "2.0", "id": mid, "result": {
-                "protocolVersion": negotiate(params.get("protocolVersion"), self.init["protocolVersion"]),
-                "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "self-interpreter", "version": release(self.args)}}})
+                "protocolVersion": negotiate(params.get("protocolVersion"), self.spoken, self.init["protocolVersion"]),
+                "capabilities": {"tools": self.init["capabilities"]["tools"]},
+                "serverInfo": self.init["serverInfo"]}})
             self.to_server(encode({"jsonrpc": "2.0", "id": OWN_INIT, "method": "initialize", "params": params}))
         elif method == "notifications/initialized":
             pass                                       # sent to the real server once it has answered its own
@@ -227,7 +249,7 @@ class Launcher:
         """The client closed: what is held can never be delivered, so it is answered; the rest reaches the server, whose
         last answers reach the client before the launcher ends."""
         with self.state:
-            held, self.held, self.closed = self.held, [], True
+            held, self.held = self.held, []
         for line in held:
             mid = request_id(line)
             if mid is not None:
@@ -240,6 +262,10 @@ class Launcher:
                 self.proc.terminate()
             for t in self.threads:
                 t.join(timeout=2)
+        with self.state:
+            owed, self.owed = self.owed, []
+        for mid in owed:
+            self.error(mid, "the client closed the connection before the self-interpreter's server answered")
 
     def run(self) -> int:
         self.start()
@@ -253,7 +279,8 @@ class Launcher:
 def main(argv: list[str]) -> int:
     tools = json.loads((HERE / "tools.json").read_text(encoding="utf-8"))
     init = json.loads((HERE / "initialize.json").read_text(encoding="utf-8"))
-    return Launcher(argv, tools, init).run()
+    spoken = json.loads((HERE / "protocol_versions.json").read_text(encoding="utf-8"))
+    return Launcher(argv, tools, init, spoken).run()
 
 
 if __name__ == "__main__":

@@ -53,9 +53,13 @@ def triples(a: MetaArchetype) -> list[tuple[str, str, str]]:
     return t
 
 
+def q(s: str) -> str:
+    """A text inside a single-quoted Prolog atom or Cypher string: a backslash and a quote each escaped, so a name
+    holding either stays one name in both."""
+    return s.replace("\\", "\\\\").replace("'", "\\'")
+
+
 def prolog(a: MetaArchetype) -> str:
-    def q(s: str) -> str:
-        return s.replace("'", "\\'")
     lines = [
         f"persona('{q(a.name)}', '{q(a.persona)}').",
         f"shadow('{q(a.name)}', '{q(a.shadow)}').",
@@ -70,17 +74,15 @@ def prolog(a: MetaArchetype) -> str:
 
 
 def cypher(a: MetaArchetype) -> str:
-    n = a.name
     lines = [
-        f"MERGE (a:Archetype {{name:'{n}'}})",
-        f"SET a.persona='{a.persona}', a.shadow='{a.shadow}', a.self='{a.self_}'",
-        f"MERGE (b:Archetype {{name:'{a.becoming}'}})",
-        f"MERGE (a)-[:BECOMES]->(b)",
+        f"MERGE (a:Archetype {{name:'{q(a.name)}'}})",
+        f"SET a.persona='{q(a.persona)}', a.shadow='{q(a.shadow)}', a.self='{q(a.self_)}'",
+        f"MERGE (b:Archetype {{name:'{q(a.becoming)}'}})",
+        "MERGE (a)-[:BECOMES]->(b)",
     ]
-    for hj in a.odyssey:
-        if hj.encounter:
-            lines.append(f"MERGE (m:Archetype {{name:'{hj.encounter}'}}) "
-                         f"MERGE (a)-[:AUT_EDGE]->(m)")
+    # one statement, so each archetype met has a variable of its own: a graph store refuses one declared twice
+    for i, met in enumerate(dict.fromkeys(hj.encounter for hj in a.odyssey if hj.encounter), 1):
+        lines.append(f"MERGE (m{i}:Archetype {{name:'{q(met)}'}}) MERGE (a)-[:AUT_EDGE]->(m{i})")
     return "\n".join(lines)
 
 
@@ -105,8 +107,13 @@ def emit_skill(a: MetaArchetype, *, out_dir: str | Path, pantheon: list[str] | N
         body, out_dir=out_dir, extra={"kind": "archetype", "becomes": a.becoming})
 
 
-def emit(a: MetaArchetype, fmt: str, *, pantheon: list[str] | None = None):
-    """Dispatch one lens by name."""
+def emit(a: MetaArchetype, fmt: str, *, pantheon: list[str] | None = None, out_dir: str | Path | None = None):
+    """Dispatch one lens by name. `skill`, the one type, is a folder: it is written under `out_dir` and its path
+    returned; every other lens is returned as it is."""
+    if fmt == "skill":
+        if out_dir is None:
+            raise ValueError("the `skill` lens writes a folder: give `out_dir`")
+        return emit_skill(a, out_dir=out_dir, pantheon=pantheon)
     return {
         "readable": lambda: readable(a, pantheon),
         "triples": lambda: triples(a),

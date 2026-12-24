@@ -2,9 +2,10 @@
 
 A CoR (Chain of Reasoning) is the OUTER half of a persona. Unlike an attention
 chain (inner, silent, a template for a section/thinking), a CoR is something the
-model MUST SAY, as a paragraph. Because it is spoken, it is gauge-able: if the
-emitted prose performs the required moves IN ORDER, the persona is intact; if it
-skips or scrambles them, the persona has melted.
+model MUST SAY, as a paragraph. Because it is spoken, a reader can gauge it: if
+the emitted prose performs the required moves IN ORDER, the persona is intact; if
+it skips or scrambles them, the persona has melted. The program's own gauge,
+`corcc.lint`, reads a CoR written in the chain notation and never the prose.
 
 Each persona is an ordered tuple of Moves. Each Move carries cue-markers — the
 surface phrases that count as evidence the move was performed. The LAST move is
@@ -49,15 +50,21 @@ class PersonaSpec:
         return self.moves[-1]
 
     def as_cor(self) -> ChainOfReasoning:
-        """This chain of reasoning as APE's chain-of-reasoning type."""
-        return ChainOfReasoning.from_moves(self.name, [(m.name, m.cues) for m in self.moves], blurb=self.blurb,
-                                           decision=self.decision)
+        """This chain of reasoning as APE's chain-of-reasoning type, its cues a list aligned to its moves, so two moves
+        of one name each keep their own."""
+        cor = ChainOfReasoning.from_moves(self.name, [(m.name, m.cues) for m in self.moves], blurb=self.blurb,
+                                          decision=self.decision)
+        return cor.model_copy(update={"cues": [list(m.cues) for m in self.moves]}) if cor.cues else cor
 
     @classmethod
     def from_cor(cls, cor: ChainOfReasoning) -> "PersonaSpec":
-        """A chain of reasoning read from APE's chain-of-reasoning type."""
-        return cls(name=cor.name, moves=tuple(Move(n, c) for n, c in cor.moves()), blurb=cor.blurb,
-                   decision=cor.decision)
+        """A chain of reasoning read from APE's chain-of-reasoning type: cues given as a list are read by each move's
+        place, cues given by name through APE's own `moves`."""
+        moves = cor.moves()
+        if isinstance(cor.cues, list):
+            given = list(cor.cues) + [()] * (len(moves) - len(cor.cues))
+            moves = [(name, (cues,) if isinstance(cues, str) else tuple(cues or ())) for (name, _), cues in zip(moves, given)]
+        return cls(name=cor.name, moves=tuple(Move(n, c) for n, c in moves), blurb=cor.blurb, decision=cor.decision)
 
 
 # ── THE DEFAULT persona: the agent IS the bandit ────────────────────────────

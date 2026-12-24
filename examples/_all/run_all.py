@@ -3,9 +3,9 @@
 examples/_all — THE everything example.
 
 One domain ("reviewer": a cognition system that reviews & grades) flowed through
-ten packages, end to end, each stage asserting, ending in a
-verifiable round-trip. This is the dogfood: if `./install.sh` worked, this runs
-green from a clean clone and proves the whole stack composes on a single artifact.
+every package of the repository, end to end, each stage asserting. This is the
+dogfood: if `./install.sh` worked, this runs green from a clean clone, and its test
+watches the run and refuses a package whose code is never executed.
 
     persona  → AIOS dir (legend + gated chain + SKILL.md)         [chainaios.persona]
     honeyc   → parse a dense-rune chain into statements           [honeyc]
@@ -14,8 +14,14 @@ green from a clean clone and proves the whole stack composes on a single artifac
     organize → a breadcrumb SkillTree, materialized+validated [skilltree]
     steer    → glyph-faceted retrieval; markers hidden on return  [glyphsteer]
     interpret→ walk the tree + run a chain-dialect snippet        [si]
+    library  → a ready persona packaged as a skill                [personapack → personacc]
+    archetype→ the reviewer's archetype, well-formed, as a skill  [archetype]
+    roll up  → what was made, composed into one skill chain       [skillchain]
+    promote  → a proven chain asks, a person accepts              [goldenreq]
+    publish  → the chain listed, and what a stranger may add      [ccmarket]
 
-Every operation produces or consumes the ONE type — a skill dir (`<name>/SKILL.md`).
+The stages that make something make the ONE type — a skill dir (`<name>/SKILL.md`) — and stages 7, 10 and 12 take what
+an earlier stage made; honeyc, the gate and the steering show the engine at work on text of their own.
 
 Run:  python examples/_all/run_all.py     (after ./install.sh)
 """
@@ -34,10 +40,20 @@ import glyphsteer as gs
 from glyphsteer import SENTIMENT, Chunk, RuleAnnotator
 from skilltree import SkillTree, TreeNode, materialize, validate, build_index, search
 import si
+import archetype
+import ccmarket
+import goldenreq
+import personacc
+import personapack
+import skillchain
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 BIZZIBEE = REPO / "packages" / "chaincompiler" / "examples" / "bizzibee.txt"
+
+# every package folder of the repository, by its import name; the test holds this list to `packages/`
+PACKAGES = ("rulecatcher", "honeyc", "skillchain", "chaincompiler", "accc", "corcc", "sccc", "chainaios", "si", "archetype",
+            "ccmarket", "glyphsteer", "personacc", "personapack", "goldenreq")
 
 results: list[tuple[str, bool, str]] = []
 
@@ -147,13 +163,59 @@ def main() -> int:
     val = si.interpret("40 + 2")
     check("si interprets", val == 42, f"40 + 2 = {val}")
 
+    # ── 8. personapack → personacc — a ready persona becomes a skill ─────────
+    section(8, "personapack → personacc — the library's reviewer, linted and packaged as a skill")
+    bundle_ = personapack.bundle("samayareviewer")
+    check("persona lints clean", not personacc.lint(bundle_), f"{bundle_.name}: {len(bundle_.acs)} attention chain(s)")
+    persona_md = Path(personacc.package(bundle_, str(dist), db=db))
+    check("persona→SKILL.md", persona_md.is_file() and persona_md.name == "SKILL.md", str(persona_md.relative_to(work)))
+
+    # ── 9. archetype — who the reviewer is, as a state machine and a skill ───
+    section(9, "archetype — the reviewer's archetype compiled, checked and written as a skill")
+    sage = archetype.compile_archetype("Sage", knobs={"substrate": "reviewing claims"})
+    check("archetype is well-formed", archetype.is_valid(sage), f"{sage.name} ⇒ {sage.becoming}, {len(sage.odyssey)} journeys")
+    sage_md = archetype.emit(sage, "skill", out_dir=dist)
+    check("archetype→SKILL.md", sage_md.is_file(), str(sage_md.relative_to(work)))
+
+    # ── 10. skillchain — roll what was made up into one chain ────────────────
+    section(10, "skillchain — the skills made above, composed into one chain, itself a skill")
+    made = skillchain.index_skills(roots=[dist, skills])
+    steps = [{"skill": p.parent.name} for p in (sage_md, persona_md, paths["ac"])]
+    spec = {"name": "review-a-claim", "description": "Review a claim, whole.", "steps": steps}
+    ok, _rows, missing = skillchain.validate(spec, made)
+    pkg, deps = skillchain.compile_package(spec, made, str(dist))
+    chain_md = Path(pkg) / "SKILL.md"
+    check("chain of every step", ok and not missing and chain_md.is_file() and len(deps) == 3, f"{len(deps)} skills → {chain_md.parent.name}")
+
+    # ── 11. goldenreq — the chain asks to be promoted; it never promotes itself
+    section(11, "goldenreq — the proven chain files a request, and only a handler's accept marks it")
+    note = work / "kb" / "review-a-claim.md"
+    note.parent.mkdir()
+    note.write_text("glyphs: 🏆🏆\n\n# review-a-claim\n\nEarned 🏆 twice.\n", encoding="utf-8")
+    queue = work / "requests.jsonl"
+    rid = goldenreq.file_request("chain-golden", str(note), [str(chain_md)], "golden", "agent:reviewer", queue_path=queue)
+    check("filing marks nothing", "ACCEPTED-BY" not in note.read_text(encoding="utf-8"), f"{rid} pending")
+    goldenreq.accept(rid, "human:reader", "proved twice", queue_path=queue, verdicts_path=work / "verdicts.jsonl")
+    check("the accept marks it", "ACCEPTED-BY: human:reader" in note.read_text(encoding="utf-8") and not goldenreq.list_pending(queue), "golden")
+
+    # ── 12. ccmarket — list it, and hold the door ────────────────────────────
+    section(12, "ccmarket — the chain listed in a registry whose gate trusts nothing by itself")
+    registry = work / "registry.json"
+    ccmarket.publish(registry, "review-a-claim", chain_md.parent, kind="skillchain", by="reviewer")
+    listed = ccmarket.load_registry(registry)
+    entry = listed["entries"][0]
+    check("listed, unverified", not ccmarket.validate_registry(listed) and entry["trust"] == "unverified", entry["name"])
+    raised = {**listed, "entries": listed["entries"] + [{**entry, "name": "stranger", "trust": "verified"}]}
+    refused = ccmarket.validate_contribution(listed, raised)
+    check("a self-verified entry is refused", bool(refused), refused[0] if refused else "admitted")
+
     # ── summary ──────────────────────────────────────────────────────────────
     passed = sum(1 for _, ok, _ in results if ok)
     total = len(results)
     print(f"\n{'═'*60}")
-    print(f"  _all: {passed}/{total} checks passed — 7 stages across 10 packages on ONE domain")
-    print(f"  (chaincompiler · honeyc · rulecatcher · accc · corcc · sccc · chainaios · skilltree · glyphsteer · si)")
-    print(f"  the ONE type round-tripped: persona→honeyc→gate→construct→tree→steer→interpret")
+    print(f"  _all: {passed}/{total} checks passed — 12 stages through every package on ONE domain")
+    print(f"  ({' · '.join(PACKAGES)}, over skilltree)")
+    print("  persona→honeyc→gate→construct→tree→steer→interpret→library→archetype→chain→promote→publish")
     print(f"{'═'*60}")
     failed = [s for s, ok, _ in results if not ok]
     if failed:

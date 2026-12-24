@@ -1,6 +1,6 @@
 {
   "name": "chaincompiler",
-  "description": "ChainCompiler's own marketplace — the plugin that carries its skills and its self-interpreter, its Python run from PyPI through uv, and the base skill package it installs with it.",
+  "description": "ChainCompiler's own marketplace — the plugin that carries its skills and its self-interpreter, its Python run from the packages it carries, their libraries brought through uv, and the base skill package it installs with it.",
   "owner": {
     "name": "sancovp",
     "url": "https://github.com/sancovp"
@@ -9,8 +9,8 @@
     {
       "name": "chaincompiler",
       "source": "./",
-      "description": "A compiler-compiler for cognition — eight capability skills (make-prompt/make-persona/big-generator/persona-generator/forge-attention-chain/forge-cor/forge-skillchain/construct-language) + bandit-chain-system, glyphsteer, glyphsteer-dense, report-missed-skill, bigdog, two minted style chain systems (adam-curtis-narration-style, explain-something-fractally, each with its parts and its tree) the navigator half of the Self-Interpreter MCP, and the Skill OS over your own skills (a usage hook, /improve-skills, /skill-dashboard and the skill-improver agent). It installs the base skill package paia-base-kit with it, which every maker opens first. Its Python comes from PyPI through uv, pinned to the plugin's release.",
-      "version": "0.8.0"
+      "description": "A compiler-compiler for cognition — eight capability skills (make-prompt/make-persona/big-generator/persona-generator/forge-attention-chain/forge-cor/forge-skillchain/construct-language) + bandit-chain-system, glyphsteer, glyphsteer-dense, report-missed-skill, bigdog, two minted style chain systems (adam-curtis-narration-style, explain-something-fractally, each with its parts and its tree) the navigator half of the Self-Interpreter MCP, and the Skill OS over your own skills (a usage hook, /improve-skills, /skill-dashboard and the skill-improver agent). It installs the base skill package paia-base-kit with it, which every maker opens first. It runs the Python packages it carries and brings their libraries through uv.",
+      "version": "0.8.5"
     },
     {
       "name": "paia-base-kit",

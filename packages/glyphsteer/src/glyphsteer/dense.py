@@ -1,9 +1,8 @@
 """The dense layer — embeddings + anchor measurement, via a pluggable backend.
 
-The heavy neural runtime is OFF the host by default: GlyphSteer talks to the
-`glyphsteer-serve` container (ONNX/fastembed, no torch) over HTTP. The host import
-stays dependency-light (the remote backend is stdlib-only urllib). Local backends
-exist as fallbacks.
+The neural runtime (ONNX/fastembed, no torch) runs in this Python with the `dense`
+extra, or behind a `glyphsteer-serve` server another machine holds, called over HTTP.
+Importing this module needs neither (the remote backend is stdlib-only urllib).
 
 Backend resolution (override with `backend=`):
   1. "remote"    — POST to $GLYPHSTEER_EMBED_URL/embed  (default if the env var is set)
@@ -36,7 +35,7 @@ def _default_backend() -> str:
         return "st"
 
 
-# ---- remote (the container; stdlib only) ------------------------------------
+# ---- remote (a server; stdlib only) ------------------------------------
 def _remote_embed(texts: list[str], url: str | None = None) -> np.ndarray:
     base = (url or os.environ[_ENV_URL]).rstrip("/")
     payload = json.dumps({"texts": list(texts)}).encode("utf-8")
@@ -67,8 +66,9 @@ def _st(model: str):
     try:
         from sentence_transformers import SentenceTransformer
     except ImportError as e:  # pragma: no cover
-        raise ImportError("backend 'st' needs sentence-transformers (the 'st' extra): "
-                          "pip install sentence-transformers") from e
+        raise ImportError("no embedding model runs here: install the 'dense' extra (ONNX, no torch), pip install fastembed; "
+                          "or the heavy 'st' extra, pip install sentence-transformers; or name a server in "
+                          f"{_ENV_URL}") from e
     return SentenceTransformer(model)
 
 

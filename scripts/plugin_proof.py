@@ -36,9 +36,11 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_versions import LOWER  # noqa: E402  (the lower bounds a skill's uv line names)
 from uvline import server_launch  # noqa: E402  (the one wording of the plugin's server launch)
 
 REPO = Path(__file__).resolve().parent.parent
@@ -196,10 +198,19 @@ def shipped_skills(root: Path) -> list[str]:
     return sorted(p.relative_to(root / "skills").as_posix() for p in (root / "skills").rglob("SKILL.md"))
 
 
+LAUNCH_FILES = ("run.py", "server/launch.py", "server/initialize.json", "server/tools.json", "server/protocol_versions.json")
+
+
+def package_version(plugin: Path, folder: str) -> str | None:
+    """The version of a package a plugin folder carries, from its build file; None where it is not there."""
+    file = plugin / "packages" / folder / "pyproject.toml"
+    return tomllib.loads(file.read_text(encoding="utf-8"))["project"]["version"] if file.is_file() else None
+
+
 def own_install_checks(listed: list[dict], version: str) -> tuple[dict, dict]:
     """This plugin's own checks of its install, beyond the seat's: listed enabled at the release, its dependency
-    beside it, every shipped skill in its installed copy, and a `.mcp.json` launching the launcher pinned to the
-    release with the launcher's files there."""
+    beside it, every shipped skill in its installed copy, and a `.mcp.json` launching the launcher, with the launcher's
+    files, `run.py` and the server's own package at the release there."""
     entry = next((p for p in listed if p.get("id") == f"{PLUGIN}@{MARKETPLACE}"), {})
     base_kit = next((p for p in listed if str(p.get("id", "")).startswith(f"{DEPENDENCY}@")), {})
     cached = Path(entry["installPath"]) if entry.get("installPath") else None
@@ -210,9 +221,9 @@ def own_install_checks(listed: list[dict], version: str) -> tuple[dict, dict]:
         "listed_enabled_at_the_release": entry.get("enabled") is True and entry.get("version") == version,
         "its_dependency_installed_and_enabled": base_kit.get("enabled") is True,
         "cached_copy_holds_every_shipped_skill": bool(cached_skills) and cached_skills == shipped_skills(REPO),
-        "mcp_pins_the_release": {k: server.get(k) for k in server_launch(version)} == server_launch(version)
-                                and bool(cached) and all((cached / "server" / f).is_file()
-                                                         for f in ("launch.py", "initialize.json", "tools.json")),
+        "mcp_starts_the_server_it_carries": {k: server.get(k) for k in server_launch()} == server_launch()
+                                            and bool(cached) and all((cached / f).is_file() for f in LAUNCH_FILES)
+                                            and package_version(cached, "si") == version,
     }
     return checks, {"cached_skills": cached_skills, "cached_mcp": mcp,
                     "listed": {k: entry.get(k) for k in ("id", "version", "enabled", "scope")},
@@ -261,10 +272,24 @@ def python_imports_none(env: dict, cwd: Path) -> dict:
 
 def plugin_dirs(listed: list[dict]) -> list[str]:
     """The folders a session is given so that the plugin loads: its own installed copy, then its dependency's. Claude
-    Code refuses a plugin given by its folder whose dependency is not loaded beside it, and an install brings both."""
-    own = [p["installPath"] for p in listed if p.get("id") == f"{PLUGIN}@{MARKETPLACE}" and p.get("installPath")]
-    deps = [p["installPath"] for p in listed if str(p.get("id", "")).startswith(f"{DEPENDENCY}@") and p.get("installPath")]
-    return own + deps
+    Code refuses a plugin given by its folder whose dependency is not loaded beside it, and an install brings both. A
+    plugin listed switched off is one no session loads, so it is left out."""
+    on = [p for p in listed if p.get("enabled") is True and p.get("installPath")]
+    own = [p["installPath"] for p in on if p.get("id") == f"{PLUGIN}@{MARKETPLACE}"]
+    deps = [p["installPath"] for p in on if str(p.get("id", "")).startswith(f"{DEPENDENCY}@")]
+    return own[:1] + deps[:1]
+
+
+def lacking(listed: list[dict]) -> str | None:
+    """What a session would lack of the plugin and its dependency — not installed, or installed and switched off —
+    or None when it is given both."""
+    said = []
+    for name, matches in ((PLUGIN, lambda i: i == f"{PLUGIN}@{MARKETPLACE}"),
+                          (DEPENDENCY, lambda i: i.startswith(f"{DEPENDENCY}@"))):
+        held = [p for p in listed if matches(str(p.get("id", ""))) and p.get("installPath")]
+        if not any(p.get("enabled") is True for p in held):
+            said.append(f"{name} is " + ("switched off" if held else "not installed"))
+    return " and ".join(said) or None
 
 
 def sidecar_of(out: str) -> Path:
@@ -280,10 +305,9 @@ def cmd_run(seat: str, prompt_file: str, out: str, allowed: list[str], model: st
     if unread:
         print(json.dumps({"ok": False, "why": f"the seat's plugin listing could not be read: {unread}"}))
         return 1
-    dirs = plugin_dirs(listed)
-    if len(dirs) < 2:
-        print(json.dumps({"ok": False, "why": "the plugin and its dependency are not both installed in this seat — "
-                                              "run `install` first"}))
+    lack = lacking(listed)
+    if lack:
+        print(json.dumps({"ok": False, "why": f"this seat cannot load the plugin: {lack} — run `install` first"}))
         return 1
     uv_cache = s / "uv-cache"
     if uv_cache.exists() and any(uv_cache.iterdir()):
@@ -350,8 +374,8 @@ def grade(transcript: Path, work: Path, version: str, allowed: list[str]) -> dic
                   if (c["name"] == "Skill" and name in json.dumps(c["input"]))
                   or (c["name"] == "Read" and c["input"].get("file_path", "").endswith(f"{name}/SKILL.md"))]
     uv_runs = [c for c in calls if c["name"] == "Bash" and not c["error"] and c["answered"]
-               and any(re.search(rf"uv run --no-project\b.*--with\s+\"?{re.escape(d)}(\[[^\]]*\])?"
-                                 rf"{'==' + re.escape(version) if d != 'agent-prompt-engineering' else '>=0.2.1'}",
+               and any(re.search(rf"{'uv run --no-project' if d in LOWER else 'run[.]py'}\b.*--with\s+\"?{re.escape(d)}"
+                                 rf"(\[[^\]]*\])?{'>=' + re.escape(LOWER[d]) if d in LOWER else ''}(?![\w.=<>-])",
                                  c["input"].get("command", ""))
                        for n, d in CAPABILITIES.items() if n in skill_seen)]
     hand_written = sorted({c["input"].get("file_path", "") for c in calls if c["name"] in ("Write", "Edit", "MultiEdit")

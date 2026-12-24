@@ -5,8 +5,8 @@ The **atom** of the cognition-chain stack: `ACCC → CORCC → SCCC`.
 An **attention chain (AC)** is **inner** — not necessarily spoken. The model uses
 it as a *template for a section* of its output, or as a *thinking scaffold*: a
 silent sequence of attention foci converging on a held focus. (Contrast CORCC's
-CoR, which is the **outer** paragraph the model must *say* and is gauged for
-persona-melt.) Written in Dense Rune-Chain so HoneyC compiles it and rulecatcher
+CoR, which is the **outer** paragraph the model must *say*;
+its chain notation is what `corcc.lint` gauges for persona-melt.) Written in Dense Rune-Chain so HoneyC compiles it and rulecatcher
 catches its grammar:
 
 ```txt

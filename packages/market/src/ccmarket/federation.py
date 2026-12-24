@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 from typing import Callable
 
+from .onewriter import one_writer, write_whole
 from .registry import load_registry, validate_registry
 
 Resolver = Callable[[dict], "dict | None"]
@@ -105,11 +106,12 @@ def register_child(parent_path: str | Path, name: str, repo: str, *,
                    now: str | None = None) -> dict:
     """Add a `registry`-kind child to a parent registry (federation link, unverified)."""
     p = Path(parent_path)
-    data = load_registry(p)
-    data.setdefault("entries", []).append({
-        "name": name, "kind": "registry", "repo": repo, "manifest": manifest,
-        "version": "0.1.0", "trust": "unverified",
-        "provenance": {"by": by, "at": now or _dt.datetime.now().isoformat(timespec="seconds")},
-    })
-    p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    with one_writer(p):
+        data = load_registry(p)
+        data.setdefault("entries", []).append({
+            "name": name, "kind": "registry", "repo": repo, "manifest": manifest,
+            "version": "0.1.0", "trust": "unverified",
+            "provenance": {"by": by, "at": now or _dt.datetime.now().isoformat(timespec="seconds")},
+        })
+        write_whole(p, data)
     return data

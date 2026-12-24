@@ -66,3 +66,52 @@ def test_a_choice_step_whose_node_holds_no_option_is_refused(tmp_path: Path):
     import skillchain
     ok, _, why = skillchain.validate({"name": "x", "steps": [{"choice": "approach", "options": []}]}, {})
     assert not ok and why == ["choice approach (no options)"]
+
+
+def test_a_sequence_is_held_to_its_shape_and_a_step_may_be_named_as_its_skill_is(tmp_path):
+    from sccc import forge, lint
+    from sccc.notation import SEED_SEQUENCES
+
+    language = forge("t", list(SEED_SEQUENCES), db=str(tmp_path / "t.db"))
+    for bad in ("[ac:x] ⇒ ⇒ |R|", "[ac:x] ⇒⇒ |R|", "[ac:x] [cor:y] ⇒ |R|", "[ac:x] ⇒ [cor:y] ⇒", "", "[skill:a ⇒ ⇒ [skill:b] ⇒ |R|", "[skill:a[] ⇒ |R|"):
+        assert lint(language, bad)[0], bad
+    assert lint(language, "[skill:3pass-research] ⇒ [skill:plugin:v1.2] ⇒ |R|")[0] == []
+    for laid in ("[ac:x]⇒[cor:y]⇒|R|", "# why\n[ac:x] ⇒ |R|\n\n", "[ac:x] ⇒\n[cor:y] ⇒ |R|"):
+        assert lint(language, laid)[0] == [], laid
+
+
+def test_a_sequence_is_compiled_whole_or_not_at_all(tmp_path):
+    """What the steps are picked out of was never looked at: a word, a missing arrow or a mistyped step fell away."""
+    from sccc import package
+
+    for name in ("x", "y"):
+        (tmp_path / "skills" / name).mkdir(parents=True)
+        (tmp_path / "skills" / name / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {name}\n---\nbody\n", encoding="utf-8")
+    where = {"out_dir": str(tmp_path / "out"), "skills_dir": str(tmp_path / "skills")}
+    for bad in ("[skill:x] ⇒ |R| then stop", "[skill:x] ⇒ and also [skill:y] ⇒ |R|", "[skill:x] [skill:y] ⇒ |R|",
+                "[skill:x] ⇒ [skil:y] ⇒ |R|", "[skill:x] ⇒ ⇒ |R|", "", "[skill:x[] ⇒ |R|", "[skill:x ⇒ [skill:y] ⇒ |R|"):
+        with pytest.raises(ValueError):
+            package("k", bad, **where)
+    assert not (tmp_path / "out").exists()
+    assert package("k", "# why\n[skill:x]⇒[skill:y] ⇒\n|Final Answer|", **where).exists()
+    from sccc import forge, lint
+
+    language = forge("t", ["[skill:x] ⇒ [skill:y] ⇒ |Answer|"], db=str(tmp_path / "t.db"))
+    for result in ("Issue # 4 done", "input → output", "R # 2"):                # a result is named in any words
+        sequence = f"[skill:x] ⇒ [skill:y] ⇒ |{result}|"
+        assert lint(language, sequence)[0] == [] and result in package("k", sequence, **where).read_text(encoding="utf-8")
+
+
+def test_a_language_an_earlier_release_forged_admits_the_sequences_it_was_made_from(tmp_path):
+    from chaincompiler import learn
+    from rulecatcher.db import connect
+    from sccc import lint
+    from sccc.forge import SCLanguage
+
+    for n, result in enumerate(("3 steps", "2 fixes made", "done.", "Final Answer")):
+        sequence, db = f"[skill:a-b] ⇒ [skill:b] ⇒ |{result}|", str(tmp_path / f"{n}.db")
+        with connect(db) as cx:                                   # as 0.8.1 learned one: the names as they stood
+            rules = learn(cx, [sequence], scope="sc:old", rule_types=("next_kind",), label="sc:old")
+        language = SCLanguage("old", "sc:old", db, len(rules))
+        assert lint(language, sequence)[0] == [], sequence
+        assert lint(language, sequence.replace(" ⇒ |", " |"))[0] and lint(language, sequence.replace("⇒", "⇒ ⇒"))[0]

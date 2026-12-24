@@ -71,8 +71,10 @@ One notation all the way down: **every persona block can be made with AC syntax,
 natural language never appears free — only as a component the specific AC syntax
 licenses** (e.g. a condition gloss inside a focus). Blocks therefore carry a **grade**
 (`Block.grade`): `prose` (soup — free NL, tolerated *only* for migration) → `chain`
-(code — real chain syntax). Detection is honest — a block is graded by APE's registry of languages, which for the
-default `rune` language runs the rune chain's **real parser**, not a regex; a body is a chain iff it parses.
+(code — real chain syntax). A block is graded by APE's registry of languages. For the default `rune` language that
+test is APE's `parse_chain`, a pattern match, not honeyc's parser: a body grades `chain` when it holds at least one
+`[focus]` and a `|held focus|`, wherever they stand in it. So prose that mentions a bracketed tag and a held focus
+grades `chain` too, and then melts, since a chain block must be its chain and nothing else.
 The **melt-gauge** that CORCC runs on a CoR (forge the language, gate the text, drift =
 melting) now runs on the whole persona: `forge.lint_blocks(bundle)` gates every
 chain-graded block (a hard issue if it melts) and warns on every prose block

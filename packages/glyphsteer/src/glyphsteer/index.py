@@ -37,17 +37,25 @@ def build_index(chunks: list[Chunk], vocab: Vocabulary = SENTIMENT,
     return con
 
 
+def _fts_string(text: str) -> str:
+    """The text as one FTS5 string, never syntax: its quotes doubled (FTS5's escape), and neither a NUL, which ends a
+    string, nor half a character, which SQLite takes in no text."""
+    text = text.encode("utf-8", "ignore").decode("utf-8")
+    return '"' + text.replace("\x00", "").replace('"', '""') + '"'
+
+
 def _fts_query(q: str) -> str:
     # quote each term as a literal so FTS5 operators in user text (OR/AND/NOT/NEAR)
     # are treated as words, not syntax
     terms = _FTS_TERMS.findall(q)
-    # a query with no word is one FTS5 string, its quotes doubled (FTS5's escape), so it matches nothing, never crashes
-    return " OR ".join(f'"{t}"' for t in terms) if terms else '"' + q.replace('"', '""') + '"'
+    # a query with no word is one FTS5 string, so it matches nothing, never crashes
+    return " OR ".join(f'"{t}"' for t in terms) if terms else _fts_string(q)
 
 
 def _facet_tag(facet: str, vocab: Vocabulary) -> str:
-    """Accept either a glyph or a tag; resolve to the indexed ASCII tag."""
-    return vocab.tag_for(facet) or facet
+    """Accept either a glyph or a tag; resolve to the indexed ASCII tag, quoted for FTS5. A facet that is neither
+    matches nothing."""
+    return _fts_string(vocab.tag_for(facet) or facet)
 
 
 def search(con: sqlite3.Connection, query: str, *, facet: str | None = None,

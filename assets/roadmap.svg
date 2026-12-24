@@ -1,7 +1,7 @@
-<svg viewBox="0 0 5062 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
-<rect x="0" y="0" width="5062" height="436" rx="14" fill="#ffffff"/>
+<svg viewBox="0 0 6812 436" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<rect x="0" y="0" width="6812" height="436" rx="14" fill="#ffffff"/>
 <text x="40" y="44" font-size="22" font-weight="800" fill="#15151a">ChainCompiler — roadmap</text>
-<text x="40" y="68" font-size="13" fill="#5e5e66">A compiler-compiler for cognition.  ·  updated 2026-12-08</text>
+<text x="40" y="68" font-size="13" fill="#5e5e66">A compiler-compiler for cognition.  ·  updated 2026-12-24</text>
 <rect x="40" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="56" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P0</text>
 <rect x="168" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
@@ -13,7 +13,7 @@
 <text x="56" y="238" font-size="11" fill="#15151a">•  honeyc — the compiler (+ dietc do…</text>
 <text x="56" y="258" font-size="11" fill="#15151a">•  ChainCompiler — substrate + const…</text>
 <text x="56" y="278" font-size="11" fill="#15151a">•  ACCC / CORCC / SCCC — the three l…</text>
-<text x="56" y="298" font-size="11" fill="#15151a">•  SkillTree — cat-breadcrumb organi…</text>
+<text x="56" y="298" font-size="11" fill="#15151a">•  SkillTree — Read-breadcrumb organ…</text>
 <text x="56" y="318" font-size="11" fill="#15151a">•  107 tests green</text>
 <path d="M270 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
 <rect x="290" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
@@ -78,13 +78,12 @@
 <text x="1306" y="176" font-size="11.5" fill="#5e5e66">A stamped instance's registry</text>
 <text x="1306" y="192" font-size="11.5" fill="#5e5e66">joins under its parent's, so</text>
 <text x="1306" y="208" font-size="11.5" fill="#5e5e66">the registries of replicated</text>
-<text x="1306" y="224" font-size="11.5" fill="#5e5e66">instances form a tree. Plan:</text>
-<text x="1306" y="240" font-size="11.5" fill="#5e5e66">FEDERATION.md.</text>
-<text x="1306" y="266" font-size="11" fill="#15151a">•  Repo scaffolder (MCP → node repo)…</text>
-<text x="1306" y="286" font-size="11" fill="#15151a">•  Marketplace IS a git repo (regist…</text>
-<text x="1306" y="306" font-size="11" fill="#15151a">•  Contribution gate: validate + que…</text>
-<text x="1306" y="326" font-size="11" fill="#15151a">•  Untrusted-by-default; sandboxed C…</text>
-<text x="1306" y="346" font-size="11" fill="#15151a">•  Child marketplaces federate under…</text>
+<text x="1306" y="224" font-size="11.5" fill="#5e5e66">instances form a tree.</text>
+<text x="1306" y="250" font-size="11" fill="#15151a">•  Repo scaffolder (MCP → node repo)…</text>
+<text x="1306" y="270" font-size="11" fill="#15151a">•  Marketplace IS a git repo (regist…</text>
+<text x="1306" y="290" font-size="11" fill="#15151a">•  Contribution gate: validate + que…</text>
+<text x="1306" y="310" font-size="11" fill="#15151a">•  Untrusted-by-default; sandboxed C…</text>
+<text x="1306" y="330" font-size="11" fill="#15151a">•  Child marketplaces federate under…</text>
 <path d="M1520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
 <rect x="1540" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="1556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P6</text>
@@ -216,19 +215,19 @@
 <text x="3056" y="418" font-size="11" fill="#15151a">•  The dev skills' tree built throug…</text>
 <text x="3056" y="438" font-size="11" fill="#15151a">•  The plugin proof on the base skil…</text>
 <path d="M3270 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
-<rect x="3290" y="96" width="232" height="300" rx="11" fill="#f6f6f5" stroke="#c4c4bf" stroke-width="1.6"/>
-<text x="3306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#9a9a96">P13</text>
-<rect x="3418" y="112" width="88" height="20" rx="10" fill="#9a9a96"/>
-<text x="3462" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">○ planned</text>
+<rect x="3290" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="3306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P13</text>
+<rect x="3418" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="3462" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
 <text x="3306" y="154" font-size="16" font-weight="800" fill="#15151a">The design covers the code</text>
-<text x="3306" y="176" font-size="11.5" fill="#5e5e66">DESIGN.md is what anyone reads</text>
-<text x="3306" y="192" font-size="11.5" fill="#5e5e66">instead of the code: every file</text>
-<text x="3306" y="208" font-size="11.5" fill="#5e5e66">of it named, with why it exists</text>
-<text x="3306" y="224" font-size="11.5" fill="#5e5e66">and what it connects to,</text>
-<text x="3306" y="240" font-size="11.5" fill="#5e5e66">through the ground-truth</text>
-<text x="3306" y="256" font-size="11.5" fill="#5e5e66">process.</text>
-<text x="3306" y="282" font-size="11" fill="#15151a">•  Every code file named in DESIGN.m…</text>
-<text x="3306" y="302" font-size="11" fill="#15151a">•  The written files beside the desi…</text>
+<text x="3306" y="176" font-size="11.5" fill="#5e5e66">DESIGN.md and its pages are</text>
+<text x="3306" y="192" font-size="11.5" fill="#5e5e66">what anyone reads instead of</text>
+<text x="3306" y="208" font-size="11.5" fill="#5e5e66">the code: every file of it</text>
+<text x="3306" y="224" font-size="11.5" fill="#5e5e66">named, with why it exists and</text>
+<text x="3306" y="240" font-size="11.5" fill="#5e5e66">what it connects to.</text>
+<text x="3306" y="266" font-size="11" fill="#15151a">•  Every code file named in a page o…</text>
+<text x="3306" y="286" font-size="11" fill="#15151a">•  Every fenced passage of DESIGN.md…</text>
+<text x="3306" y="306" font-size="11" fill="#15151a">•  The written files beside the desi…</text>
 <path d="M3520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
 <rect x="3540" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
 <text x="3556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P14</text>
@@ -323,10 +322,10 @@
 <text x="4556" y="446" font-size="11" fill="#15151a">•  corcc's skill and prime, personac…</text>
 <text x="4556" y="466" font-size="11" fill="#15151a">•  Every agent made from those texts…</text>
 <path d="M4770 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
-<rect x="4790" y="96" width="232" height="300" rx="11" fill="#f6f6f5" stroke="#c4c4bf" stroke-width="1.6"/>
-<text x="4806" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#9a9a96">P19</text>
-<rect x="4918" y="112" width="88" height="20" rx="10" fill="#9a9a96"/>
-<text x="4962" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">○ planned</text>
+<rect x="4790" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="4806" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P19</text>
+<rect x="4918" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="4962" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
 <text x="4806" y="154" font-size="16" font-weight="800" fill="#15151a">What the review of 0.8.0 found</text>
 <text x="4806" y="176" font-size="11.5" fill="#5e5e66">Every move's own cues kept when</text>
 <text x="4806" y="192" font-size="11.5" fill="#5e5e66">two moves share a name, a</text>
@@ -347,5 +346,107 @@
 <text x="4806" y="466" font-size="11" fill="#15151a">•  test_gba_role_texts's planted rol…</text>
 <text x="4806" y="486" font-size="11" fill="#15151a">•  The release flow's stage 7 says w…</text>
 <text x="4806" y="506" font-size="11" fill="#15151a">•  A pre-merge proof refused when th…</text>
+<text x="4806" y="526" font-size="11" fill="#15151a">•  The board written by id, each cel…</text>
+<path d="M5020 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="5040" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="5056" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P20</text>
+<rect x="5168" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="5212" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
+<text x="5056" y="154" font-size="16" font-weight="800" fill="#15151a">What covering the design found</text>
+<text x="5056" y="176" font-size="11.5" fill="#5e5e66">What reading every file of the</text>
+<text x="5056" y="192" font-size="11.5" fill="#5e5e66">code for its line in the design</text>
+<text x="5056" y="208" font-size="11.5" fill="#5e5e66">showed the code owes.</text>
+<text x="5056" y="234" font-size="11" fill="#15151a">•  One domain through every package …</text>
+<text x="5056" y="254" font-size="11" fill="#15151a">•  The registry's gate made stricter…</text>
+<text x="5056" y="274" font-size="11" fill="#15151a">•  archetype's SKILL.md form, names …</text>
+<text x="5056" y="294" font-size="11" fill="#15151a">•  A skill step resolved without rea…</text>
+<text x="5056" y="314" font-size="11" fill="#15151a">•  One list for GlyphSteer's server,…</text>
+<path d="M5270 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="5290" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="5306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P21</text>
+<rect x="5418" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="5462" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
+<text x="5306" y="154" font-size="16" font-weight="800" fill="#15151a">What the late reviews found</text>
+<text x="5306" y="176" font-size="11.5" fill="#5e5e66">What the reviews run after the</text>
+<text x="5306" y="192" font-size="11.5" fill="#5e5e66">merges of 0.4.0 to 0.6.1 found,</text>
+<text x="5306" y="208" font-size="11.5" fill="#5e5e66">each mended with a test that</text>
+<text x="5306" y="224" font-size="11.5" fill="#5e5e66">fails before its mend.</text>
+<text x="5306" y="250" font-size="11" fill="#15151a">•  A refusal said in one line and le…</text>
+<text x="5306" y="270" font-size="11" fill="#15151a">•  One name one node, a looping step…</text>
+<text x="5306" y="290" font-size="11" fill="#15151a">•  The record of made agents written…</text>
+<text x="5306" y="310" font-size="11" fill="#15151a">•  The launcher passing on a request…</text>
+<text x="5306" y="330" font-size="11" fill="#15151a">•  A persona's receipt followed from…</text>
+<text x="5306" y="350" font-size="11" fill="#15151a">•  The plugin proof, the navigator, …</text>
+<path d="M5520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="5540" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="5556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P22</text>
+<rect x="5668" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="5712" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
+<text x="5556" y="154" font-size="16" font-weight="800" fill="#15151a">What the late reviews of the first releases found</text>
+<text x="5556" y="176" font-size="11.5" fill="#5e5e66">What the reviews run after the</text>
+<text x="5556" y="192" font-size="11.5" fill="#5e5e66">merges of 0.1.57 to 0.3.4 found</text>
+<text x="5556" y="208" font-size="11.5" fill="#5e5e66">and the code still held, each</text>
+<text x="5556" y="224" font-size="11.5" fill="#5e5e66">mended with a test that fails</text>
+<text x="5556" y="240" font-size="11.5" fill="#5e5e66">before its mend.</text>
+<text x="5556" y="266" font-size="11" fill="#15151a">•  The launcher answering only a pro…</text>
+<text x="5556" y="286" font-size="11" fill="#15151a">•  The upload driver never reading n…</text>
+<text x="5556" y="306" font-size="11" fill="#15151a">•  A facet and a NUL read as text by…</text>
+<text x="5556" y="326" font-size="11" fill="#15151a">•  Every package an install lacks na…</text>
+<text x="5556" y="346" font-size="11" fill="#15151a">•  A seated agent's session loading …</text>
+<path d="M5770 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="5790" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="5806" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P23</text>
+<rect x="5918" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="5962" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
+<text x="5806" y="154" font-size="16" font-weight="800" fill="#15151a">What reading the code against the design found</text>
+<text x="5806" y="176" font-size="11.5" fill="#5e5e66">What an investigation of every</text>
+<text x="5806" y="192" font-size="11.5" fill="#5e5e66">file, held against the design,</text>
+<text x="5806" y="208" font-size="11.5" fill="#5e5e66">showed the code owes.</text>
+<text x="5806" y="234" font-size="11" fill="#15151a">•  A grade bump grants the grade ask…</text>
+<text x="5806" y="254" font-size="11" fill="#15151a">•  archetype's Cypher taken by a gra…</text>
+<text x="5806" y="274" font-size="11" fill="#15151a">•  The reports queue and the registr…</text>
+<text x="5806" y="294" font-size="11" fill="#15151a">•  The receipt script of the Bodhisa…</text>
+<text x="5806" y="314" font-size="11" fill="#15151a">•  The plugin proof reads a capabili…</text>
+<text x="5806" y="334" font-size="11" fill="#15151a">•  The home page: this project's own…</text>
+<path d="M6020 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="6040" y="96" width="232" height="300" rx="11" fill="#f6f6f5" stroke="#c4c4bf" stroke-width="1.6"/>
+<text x="6056" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#9a9a96">P24</text>
+<rect x="6168" y="112" width="88" height="20" rx="10" fill="#9a9a96"/>
+<text x="6212" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">○ planned</text>
+<text x="6056" y="154" font-size="16" font-weight="800" fill="#15151a">The persona checked against its spec</text>
+<text x="6056" y="176" font-size="11.5" fill="#5e5e66">Every persona ChainCompiler</text>
+<text x="6056" y="192" font-size="11.5" fill="#5e5e66">makes validated against the</text>
+<text x="6056" y="208" font-size="11.5" fill="#5e5e66">PAIA builder's persona spec,</text>
+<text x="6056" y="224" font-size="11.5" fill="#5e5e66">and naming the agent's other</text>
+<text x="6056" y="240" font-size="11.5" fill="#5e5e66">personas.</text>
+<text x="6056" y="266" font-size="11" fill="#15151a">•  Every persona validated against t…</text>
+<text x="6056" y="286" font-size="11" fill="#15151a">•  The mode section names the agent'…</text>
+<path d="M6270 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="6290" y="96" width="232" height="300" rx="11" fill="#f6f6f5" stroke="#c4c4bf" stroke-width="1.6"/>
+<text x="6306" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#9a9a96">P25</text>
+<rect x="6418" y="112" width="88" height="20" rx="10" fill="#9a9a96"/>
+<text x="6462" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">○ planned</text>
+<text x="6306" y="154" font-size="16" font-weight="800" fill="#15151a">Every agent shape an AIOS of one class</text>
+<text x="6306" y="176" font-size="11.5" fill="#5e5e66">An AIOS is a reflective folder</text>
+<text x="6306" y="192" font-size="11.5" fill="#5e5e66">held as one class: Aios on the</text>
+<text x="6306" y="208" font-size="11.5" fill="#5e5e66">PAIA builder's base class,</text>
+<text x="6306" y="224" font-size="11.5" fill="#5e5e66">every agent shape a case of it.</text>
+<text x="6306" y="250" font-size="11" fill="#15151a">•  Aios a specialization of the PAIA…</text>
+<text x="6306" y="270" font-size="11" fill="#15151a">•  GBA, HBA and COG specializations …</text>
+<text x="6306" y="290" font-size="11" fill="#15151a">•  Every read, write and check of an…</text>
+<text x="6306" y="310" font-size="11" fill="#15151a">•  An agent's kb/ in one format, joi…</text>
+<path d="M6520 126 h20" stroke="#c4c4bf" stroke-width="2" marker-end="url(#a)" fill="none"/>
+<rect x="6540" y="96" width="232" height="300" rx="11" fill="#e9f7ef" stroke="#16a34a" stroke-width="1.6"/>
+<text x="6556" y="126" font-size="12" font-weight="800" letter-spacing=".08em" fill="#16a34a">P26</text>
+<rect x="6668" y="112" width="88" height="20" rx="10" fill="#16a34a"/>
+<text x="6712" y="126" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">✓ done</text>
+<text x="6556" y="154" font-size="16" font-weight="800" fill="#15151a">The plugin runs the packages it carries</text>
+<text x="6556" y="176" font-size="11.5" fill="#5e5e66">Every skill's line and the</text>
+<text x="6556" y="192" font-size="11.5" fill="#5e5e66">server start the packages in</text>
+<text x="6556" y="208" font-size="11.5" fill="#5e5e66">the plugin's own folder, and</text>
+<text x="6556" y="224" font-size="11.5" fill="#5e5e66">ask PyPI only where they are</text>
+<text x="6556" y="240" font-size="11.5" fill="#5e5e66">not there.</text>
+<text x="6556" y="266" font-size="11" fill="#15151a">•  The plugin's own packages first, …</text>
+<text x="6556" y="286" font-size="11" fill="#15151a">•  Every shipped skill's example run…</text>
 <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c4c4bf"/></marker></defs>
 </svg>

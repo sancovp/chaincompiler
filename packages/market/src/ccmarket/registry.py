@@ -5,8 +5,11 @@ ADDS entries — and the gate enforces the locked policy:
 
   - new entries must land `unverified` (promotion is maintainer-only)
   - contributions may not change another entry's trust, remove others' entries,
-    or rename/re-parent the registry
+    rename/re-parent the registry, or change anything of it but its entries
+  - an entry a maintainer promoted keeps every field it was promoted with: its trust
+    was given to what it pointed at, so what it points at is the maintainer's to change
   - every entry carries provenance
+  - nothing a contribution adds or changes holds a secret
 
 `promote()` is the separate, maintainer-only step that flips trust upward. This
 is "validate → queue → gated promote" — no auto-merge of agent-loadable content.
@@ -16,6 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import datetime as _dt
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +29,18 @@ KINDS = ("skill", "tree", "exchange", "mcp", "registry", "aios", "skillchain", "
 MADE_KINDS = ("aios", "skillchain", "cor", "ac", "syntax")
 TRUST = ("unverified", "verified", "featured")
 _REQUIRED = ("name", "kind", "repo")
+# a credential by the shape its issuer gives it: what it is called → how it is written
+SECRETS = {
+    "a GitHub token": r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})",
+    "an API key": r"\bsk-[A-Za-z0-9_-]{20,}|\b[rs]k_[A-Za-z0-9_]{16,}|\bAIza[A-Za-z0-9_-]{30,}",
+    "an AWS access key": r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b",
+    "a Slack token": r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
+    "a PyPI token": r"\bpypi-[A-Za-z0-9_-]{40,}",
+    "an npm token": r"\bnpm_[A-Za-z0-9]{30,}",
+    "a Hugging Face token": r"\bhf_[A-Za-z0-9]{30,}",
+    "a private key": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    "a login inside an address": r"\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@",
+}
 
 
 @dataclass
@@ -72,6 +88,22 @@ def validate_registry(data: dict) -> list[str]:
     return errs
 
 
+# a field that names a credential, whatever the shape of what it holds
+SECRET_FIELD = re.compile(r"(?:^|[_-])(?:password|passwd|secret|token|api_?key|access_?key|private_?key)(?:$|[_-])", re.I)
+
+
+def secrets_in(value: Any) -> list[str]:
+    """What each secret found anywhere in `value` is — a string, or a list or mapping of them, keys included — by its
+    name in `SECRETS`, never the secret itself; and each field that names a credential and holds something. A secret of
+    a shape neither knows passes, so whoever accepts an entry still reads it."""
+    if isinstance(value, dict):
+        named = [f"a field that names a credential, `{k}`" for k, v in value.items() if v and SECRET_FIELD.search(str(k))]
+        return sorted({*named, *(what for pair in value.items() for x in pair for what in secrets_in(x))})
+    if isinstance(value, (list, tuple)):
+        return sorted({what for part in value for what in secrets_in(part)})
+    return [what for what, shape in SECRETS.items() if re.search(shape, str(value))]
+
+
 def validate_contribution(base: dict, head: dict, *, actor: str | None = None) -> list[str]:
     """Gate a PR's registry change. Empty list = a valid (queued, unverified) contribution."""
     errs = validate_registry(head)
@@ -81,6 +113,10 @@ def validate_contribution(base: dict, head: dict, *, actor: str | None = None) -
         errs.append("contribution may not rename the registry")
     if head.get("parent") != base.get("parent"):
         errs.append("contribution may not change the registry parent")
+    for key in sorted((head.keys() | base.keys()) - {"name", "parent", "entries"}):
+        if head.get(key) != base.get(key):
+            errs.append(f"contribution changes `{key}`: it may add entries and nothing else of the registry")
+            errs += [f"`{key}` holds {what}: take it out and revoke it" for what in secrets_in(head.get(key))]
     b, h = _by_name(base), _by_name(head)
     for name in h.keys() - b.keys():                      # ADDED
         e = h[name]
@@ -93,6 +129,12 @@ def validate_contribution(base: dict, head: dict, *, actor: str | None = None) -
     for name in b.keys() & h.keys():                      # MODIFIED
         if h[name].get("trust") != b[name].get("trust"):
             errs.append(f"contribution changes trust of {name!r} (maintainer-only — use promote)")
+        elif h[name] != b[name] and b[name].get("trust", "unverified") != "unverified":
+            errs.append(f"contribution changes {name!r}, which is `{b[name]['trust']}`: its trust was given to what it "
+                        f"held then (maintainer-only)")
+    for name, e in h.items():
+        if e != b.get(name):
+            errs += [f"entry {name!r} holds {what}: take it out and revoke it" for what in secrets_in(e)]
     return errs
 
 
@@ -101,20 +143,24 @@ def promote(path: str | Path, name: str, *, to: str = "verified", by: str | None
     """Maintainer-only: flip an entry's trust. Direct (not via PR)."""
     if to not in TRUST:
         raise ValueError(f"trust must be one of {TRUST}")
+    from .onewriter import one_writer, write_whole      # here, since the gate runs from this file alone
     p = Path(path)
-    data = load_registry(p)
-    for e in data.get("entries", []):
-        if e["name"] == name:
-            e["trust"] = to
-            e.setdefault("provenance", {})["promoted_by"] = by or "maintainer"
-            e["provenance"]["promoted_at"] = now or _dt.datetime.now().isoformat(timespec="seconds")
-            p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-            return Entry(**{k: e.get(k) for k in ("name", "kind", "repo", "manifest", "version", "trust", "provenance")})
+    with one_writer(p):
+        data = load_registry(p)
+        for e in data.get("entries", []):
+            if e["name"] == name:
+                e["trust"] = to
+                e.setdefault("provenance", {})["promoted_by"] = by or "maintainer"
+                e["provenance"]["promoted_at"] = now or _dt.datetime.now().isoformat(timespec="seconds")
+                write_whole(p, data)
+                return Entry(**{k: e.get(k) for k in ("name", "kind", "repo", "manifest", "version", "trust", "provenance")})
     raise KeyError(f"no entry named {name!r}")
 
 
 def search(path: str | Path, query: str | None = None, *, min_trust: str = "unverified") -> list[dict]:
-    """Consumer view with a trust floor."""
+    """Consumer view with a trust floor. Raises `ValueError` for a floor that is no trust level."""
+    if min_trust not in TRUST:
+        raise ValueError(f"trust must be one of {TRUST}")
     floor = TRUST.index(min_trust)
     rows = [e for e in load_registry(path).get("entries", []) if TRUST.index(e.get("trust", "unverified")) >= floor]
     if query:

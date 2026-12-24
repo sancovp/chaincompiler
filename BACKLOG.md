@@ -1,29 +1,126 @@
 # Backlog
 
-The living task list. High-level phases live in [ROADMAP.md](ROADMAP.md) (generated
-from [`roadmap.json`](roadmap.json)); this is the concrete, checkable to-do under them.
+The living task list. The phases live in [`roadmap.json`](roadmap.json), drawn on the site and
+the board; this is the concrete, checkable to-do under them.
 
 > Convention: `[ ]` todo · `[~]` in progress · `[x]` done. Keep it current — every
 > PR that finishes an item checks it here and adds a changelog entry in the README.
 
 ---
 
-## P19 — What the review of 0.8.0 found (the next version, `DESIGN.md` §5 · §6 · §8)
+## P25 — Every agent shape an AIOS of one class (v0.10.0, `DESIGN.md` §8 · §21)
+
+An AIOS is a reflective folder, and that is part of how it works in this layer, carried up the stack from here:
+
+- [ ] `Aios` a specialization of the PAIA builder's base class `AIOS`: waits on that project's base classes (its board's PA11) and on their package
+- [ ] `GBA`, `HBA` and `COG` specializations of `Aios`: each is a dataclass of its own with free functions over it (`chainaios/gba.py` `GBA` · `make_gba` · `check_gba`; `hba.py` `HBA`; `cog.py` `COG`), and none is an `Aios`
+- [ ] every read, write and check of an AIOS's folder in this layer through the class, the two walks of one law among them (`chainaios/aios.py` `_folders` · `_walk`), and no one-off function that finds an AIOS's files beside it
+- [ ] an agent's `kb/` in one format, where three are written today (the rule block `03-kb-reward.md`'s graded notes, `aios.py`'s `kb/<node>/<option>.md` marks, `bandit.py`'s `glyphs:` header), joined with how OnionMorph makes an agent — the author's call, talked through before its design is written
+
+## P26 — The plugin runs the packages it carries (v0.8.5, `DESIGN.md` §16 · §21)
+
+- [x] `run.py` at the plugin's root: the packages in the plugin's own folder first, PyPI only where that folder is not there, one plain sentence when neither can be had; the server and every shipped skill's line started through it, none naming a version of ours
+- [x] every Python block of every shipped skill run alone by a test, the dense half's left out; `glyphsteer`'s search over SkillTree and `bigdog`'s grade ladder mended
+
+## P24 — The persona checked against its spec (v0.9.0, `DESIGN.md` §6 · §21)
+
+- [ ] **The persona checked against the PAIA builder's spec** — version 0.9.0 (`DESIGN.md` §21, its line): every
+  persona ChainCompiler makes validates against the PAIA builder's persona spec before it is seated, once the PAIA
+  builder publishes the package that holds it
+- [ ] **The mode section names the agent's other personas** — version 0.9.0 (`DESIGN.md` §21, its line; §6): each
+  persona text's `modes` section names, after APE's mode instruction, the other personas the agent carries (APE's
+  `Modes.others`) — a GBA's root its branch lords; every agent made again
+
+## P23 — What reading the code against the design found (v0.8.4, `DESIGN.md` §6 · §7 · §9 · §12 · §15 · §16 · §17 · §21)
+
+What an investigation of every file, held against the design, showed the code owes, each a change of code:
+
+- [x] every shipped skill tells an agent to run its Python from a file: Claude Code refuses some of the scripts piped in as they said, before they run (`scripts/uvline.py`, `DESIGN.md` §16; CompiloApe's FL8)
+- [x] goldenreq's `dispatch` hands `bump_pack_grade` the grade asked for as the grade held, so an accepted request for `proven-in-forge` returns `tested-with-receipt`, a grade that needs a receipt nobody gave; and with no promotion named the command files the kind as the grade, so its accept always raises (`goldenreq/effects.py` `dispatch` · `cli.py`). `tests/test_goldenreq.py` `test_pack_grade_bump_via_accept` holds the wrong answer, and its comment on stubs that raise names stubs that are gone
+- [x] archetype's Cypher writes `MERGE (m:Archetype …)` once per archetype met, all in one statement, and a graph store refuses the second, `m` being declared (`archetype/emit.py` `cypher`), with a test of an odyssey that meets two
+- [x] the reports queue is read, added to and written back with no lock and in place: two programs filing 40 reports each left 40 of 80, one of them ended by a traceback on a half-written file; and an id is the count of rows, so two can share one (`ccmarket/reports.py` `file_report`). `marketplace.py`'s `publish` writes a registry the same way. Both through the writer the record of made agents has from 0.8.2
+- [x] `packages/personapack/evidence/siddhi-test/build_siddhi.py`, the receipt of the Bodhisattva persona, ends in a `TypeError` before it builds anything: its `Execute` move gives its cue as a bare string, which `corcc.Move` refuses
+- [x] `scripts/plugin_proof.py`'s grade takes an APE capability's uv line only at `>=0.2.1`, where every such line reads `>=0.3.0`: a session that ran one fails the check; the bound read from `check_versions.py`'s `LOWER`, with a test of an APE capability
+- [x] `site/index.html` sells Steward, a project of its own, as a part of this one; tells a visitor to `cat` down a tree, which loads nothing; states 185 tests; and promises the right result on the first try from the toy corpus's 0.42 → 1.00, where real text gave 0.410 → 0.413 (§11)
+
+## P22 — What the late reviews of the first releases found (v0.8.3, `DESIGN.md` §11 · §16 · §18 · §19 · §21)
+
+What the reviews run after the merges of 0.1.57 to 0.3.4 found, each read again on the code as it stood. Six were answered
+already and are closed with what answers them (#2112 · #2115 · #2217 · #2227 · #2547 · #2774); four still held (#2072 ·
+#2326 · #2398 · #2466):
+
+- [x] a seated agent's session loads no tool server but its seat's, on every seat (`DESIGN.md` §20; CompiloApe's FL9)
+- [x] a seated agent's session is given the tools the slot names and runs no hook, and a folder that brings settings, tool
+  servers or a plugin of its own is seated only when they are admitted (`DESIGN.md` §20)
+- [x] the launcher answers a protocol version only when the real server speaks it, from a stored list of those: it compared dates as text, so `0.1` or a date between two versions was handed back, which a client must disconnect on; its tools stated as the real server states them (`listChanged`), where it wrote its own
+- [x] the upload driver reads only a 404 as a new name: a timeout or a 429 on a project's page made a package PyPI holds wait for the next day's quota; and `--whole` names a version PyPI does not hold while the index is silent
+- [x] GlyphSteer's facet and a query holding a NUL are text to the index: `--facet '"'` and `NOT` ended in a traceback
+- [x] what the reader of 0.8.3 found, mended in it: an `initialize` that is not whole passed on to the real server, whose refusal it gets; a version's page with no answer, and a dropped connection, stopping one package and not the upload; half a character in a facet or a query; a module that exits as it is imported named; an index naming an archive among its children exempting none of them
+- [x] `whereimport` names every package it is asked about, `NOT IMPORTABLE` and why for one an install lacks, and fails the session: it stopped at the first and lost the session's summary
+- [x] the capability skills' uv lines are written at the tree's own release, never at that of whichever `chaincompiler` is installed
+
+## P21 — What the late reviews found (v0.8.2, `DESIGN.md` §3 · §4 · §5 · §6 · §7 · §8 · §11 · §14 · §15 · §16 · §20 · §21)
+
+What the reviews run after the merges of 0.4.0 to 0.6.1 found, each read again on the code as it stood, and each mend held
+by a test that fails without it, beside tests that hold what was right already (issues #2996 · #2977 · #2972 · #2926 ·
+#2925 · #2887 · #2782 · #2889). Two findings asked for no change: the proof's session is started without
+`--strict-mcp-config` because that switch would shut the plugin's own server out, and the base package's seat keeps other
+servers out by its environment and its setting sources (`../paia-base-kit/plugin/tools/clean_seat.py`); and 0.4.2's
+changelog states the seven tests that release added, where its pull request's text said five:
+
+- [x] `gba hba` and `cog new` refuse a name in one line, and so does every command given a folder that holds no agent; a make refused or failed leaves nothing where nothing stood, a COG's half a folder among them
+- [x] one name is one node: a construct under a name constructed before is refused, its chains named or not, and what an agent holds is read from its tree, so an agent made again in its folder takes the names it had; `x = 1 ⇒ |B|` is refused, not read as a chain that lost its first term; a seat of a name another node has is refused before anything is written
+- [x] a step marked `🔁` is a loop whatever its range names, so the terminal step is never reached before a whole round
+- [x] `done check` answers a check it cannot read and leaves the file as it stands; a file the agent deleted is written again with its task; `done set` ends its own options at the check's first word
+- [x] the record of made agents is written whole and by one writer at a time (forty at once left two rows on it), loses nothing it held, and says when each agent was made, so one made again in a run is in the call's report
+- [x] the launcher passes on a request to end sent to it alone, with no terminal, and it and the call say when a record could not take what the agent made; `agent record` refuses a file that is not there or cannot be read
+- [x] every receipt of the persona pack followed from an install: the evidence in the wheel, `prove` behind `proven-in-forge`
+- [x] the plugin proof refuses a session whose plugin or dependency is not installed or is switched off, naming which
+- [x] the navigator leaves off only a tree's coordinate, and walks a tree with coordinates from its root's name
+- [x] the marketplace: an exchange of trees that carry coordinates valid, a republished entry's `repo` moved with its path, a trust floor that is none refused in a line; a stamped instance refused a parent no marketplace would admit it under
+- [x] the gate refuses every malformed chain of the README's own kind: a doubled arrow passed both gates and a dropped one the strict gate, since a rule names one expected thing and a longer or a literal rule put the others aside; a chain is held to its examples' shape, terms and the arrows between them, a skill chain through the same gate, and adopting a second rule never switches a first one off (found by a fresh reader of the README)
+- [x] a focus that is not one word refused in one line by the gate and by every door that compiles a chain, where it ended in the parser's traceback; what the gate calls clean, the door compiles
+- [x] GlyphSteer's dense regime led with a container and its skill told an agent to start one: the `dense` extra runs the model in the same Python, the server runs as a plain program, and the image stays for a machine that runs containers
+- [x] a glyph persona's step kept whole: its first line alone reached the skill and the walk, and a step written `⚙️4.1[…` was no step; the first marker on a line starts a step, a step is everything up to the next, and the last ends where its block closes
+- [x] a skill chain compiled whole or refused: its steps were picked out of the sequence by a search, and a word, a missing arrow or a mistyped step fell away
+- [x] the dense measurement names the share its filter arm fixes by its own making; the un-ignored persona sources named by file; the 0.1.56 entry's test by its right number
+
+## P20 — What covering the design found (v0.8.2, `DESIGN.md` §2 · §5 · §12 · §15 · §19 · §21)
+
+What reading every file for its line in the design showed the code owes, each a change of code, so of the next version.
+
+- [x] `examples/_all/run_all.py` runs one domain through every package of the fifteen; it runs ten (its own last line), so the README and §19 say ten
+- [x] the registry's gate stricter on what a contribution may change and may hold (`design/federation.md`). The signature is a held idea (`DESIGN.md` §22): it waits on the trust layer being on PyPI
+- [x] `packages/chaincompiler/src/chaincompiler/bridge.py`'s docstring says what the module does and why, naming no spec that is gone and no move that happened; so does the head comment of `.github/workflows/contribute.yml`, which says the gate is installed from the base branch where it is run from its one file
+- [x] archetype: `emit` offers the `SKILL.md` form beside its others, `emit.py`'s Cypher escapes a name as its Prolog does, `packages/archetype/tests/test_archetype.py`'s assertion ending `or True` asserts what it means, and its statement language (`parser.py`) is either reached by a command and designed in §12 or taken out
+- [x] `examples/wisdom_world.py` run by a check, or taken out; `site/workbench.js` holding no second pantheon beside archetype's; `scripts/build_blog.py` giving each post its own date
+- [x] GlyphSteer's `serve` extra and `packages/glyphsteer/serve/requirements.txt` one list
+- [x] `registry.json`'s entry for the self-interpreter at the release's version, moved with the version line
+- [x] a skill step the given skills folder holds resolved without reading the user's own folders: SCCC's `_index` parses every `SKILL.md` under `~/.claude/skills` and `~/.claude/plugins` at each roll-up (2,198 of them on the machine this was measured on, over 20 seconds a roll-up while it was busy), though the given folder is read first and wins; the user's folders read only for a step it does not hold, by `22-seq-aios-reads-its-own-folder.md` (`sccc/forge.py` `_index`; `DESIGN.md` §5)
+- [x] archetype's built-in archetypes well-formed by its own check: C2 refused five of its eleven and all three of its example world, reading a Self's phrase for a few words
+
+## P19 — What the review of 0.8.0 found (v0.8.1, `DESIGN.md` §5 · §6 · §8 · §17 · §21)
 
 The three findings the review of pull request 3015 named OWED on its last tip (`1814c4f053`), none of which blocked 0.8.0:
 
-- [ ] a persona whose moves share a name carried to APE's chain of reasoning and back with every move's own cue phrases: `as_cor` hands APE the cues keyed by move name (`ChainOfReasoning.from_moves`), so two moves of one name keep only the last one's and `from_cor` reads it back twice (`corcc/notation.py` `as_cor` · `from_cor`; `DESIGN.md` §5 says every cue phrase kept), with a test of two moves of one name failing on 0.8.0
-- [ ] `role_texts` gives a lord's text from the agent's manifest alone, so a tree whose `.claude/skills/` was pruned gives the same text as a whole one: it reads the lord's coordinate from the materialized tree on disk (`chainaios/gba.py` `_lord_texts`; `DESIGN.md` §8), with a test pruning a lord's skills folder failing on 0.8.0
-- [ ] personacc's README says what grades a rune block: APE's registry of languages, whose rune test is `parse_chain`'s pattern match over `[...]` and `|...|`, not honeyc's parser, so prose that mentions a bracketed tag and a held focus grades `chain` and melts (`packages/personacc/README.md`; `notation.py` `Block.is_chain`)
+- [x] a persona whose moves share a name carried to APE's chain of reasoning and back with every move's own cue phrases: `as_cor` hands APE the cues keyed by move name (`ChainOfReasoning.from_moves`), so two moves of one name keep only the last one's and `from_cor` reads it back twice (`corcc/notation.py` `as_cor` · `from_cor`; `DESIGN.md` §5 says every cue phrase kept), with a test of two moves of one name failing on 0.8.0
+- [x] `role_texts` gives a lord's text from the agent's manifest alone, so a tree whose `.claude/skills/` was pruned gives the same text as a whole one: it reads the lord's coordinate from the materialized tree on disk (`chainaios/gba.py` `_lord_texts`; `DESIGN.md` §8), with a test pruning a lord's skills folder failing on 0.8.0
+- [x] personacc's README says what grades a rune block: APE's registry of languages, whose rune test is `parse_chain`'s pattern match over `[...]` and `|...|`, not honeyc's parser, so prose that mentions a bracketed tag and a held focus grades `chain` and melts (`packages/personacc/README.md`; `notation.py` `Block.is_chain`)
 
 What a fresh reader of the code 0.8.0 changed found after its release, read against its design:
 
-- [ ] personacc's `lint` and `forge_bundle` say what a persona of one move does: `cor_chain` refuses it (`DESIGN.md` §5) and runs outside `lint`'s `try`, so `lint`, `uses_them`, `forge_bundle` and `package` raise `ValueError` where `lint`'s docstring promises a list of issues and `forge_bundle`'s says it never raises on a lint failure (`personacc/forge.py` `lint` · `forge_bundle`), the docstrings rewritten to the refusal, with a test of each door
-- [ ] the refusal of a persona of one move tested at every door `DESIGN.md` §5 names — `package`, `prime`, `prime_text` and personacc's skill — not at `cor_chain` and `prime_text` alone (`corcc/tests/test_corcc_on_ape.py`)
-- [ ] `chainaios/tests/test_slot.py`'s comment on the call timeout says why the timeout is that long, without the count of runs it carries (a measurement is a board's)
-- [ ] `scripts/tests/test_gba_role_texts.py`'s planted role named by what it is, a role written as plain text before the syntax, not by a version
-- [ ] the release flow's stage 7 says what `pip check` must show in an environment whose other projects carry broken requirements of their own (OM's venv: six lines, none of the fifteen or APE), and how each one is shown to be another project's: its measure before the install, beside the one after (`22-seq-chaincompiler-release.md`, after-merge stage 7)
-- [ ] a check a release's proof rests on runs again on the committed tip before the merge whenever the code it reads changed after it ran — CompiloApe's forge flow ran at `a95a891d1d`, and the reviews' fixes then changed eleven of the packages' files before the tip (0.8.0's `R12-PROVEN.md`): the release check names each pre-merge proof with the commit it ran on and refuses one older than a change to the code it reads (`22-seq-chaincompiler-release.md` THE PROOF · `scripts/release_check.py`)
+- [x] personacc's `lint` and `forge_bundle` say what a persona of one move does: `cor_chain` refuses it (`DESIGN.md` §5) and runs outside `lint`'s `try`, so `lint`, `uses_them`, `forge_bundle` and `package` raise `ValueError` where `lint`'s docstring promises a list of issues and `forge_bundle`'s says it never raises on a lint failure (`personacc/forge.py` `lint` · `forge_bundle`), the docstrings rewritten to the refusal, with a test of each door
+- [x] the refusal of a persona of one move tested at every door `DESIGN.md` §5 names — `package`, `prime`, `prime_text` and personacc's skill — not at `cor_chain` and `prime_text` alone (`corcc/tests/test_corcc_on_ape.py`)
+- [x] `chainaios/tests/test_slot.py`'s comment on the call timeout says why the timeout is that long, without the count of runs it carries (a measurement is a board's)
+- [x] `scripts/tests/test_gba_role_texts.py`'s planted role named by what it is, a role written as plain text before the syntax, not by a version
+- [x] the release flow's stage 7 says what `pip check` must show in an environment whose other projects carry broken requirements of their own (OM's venv: six lines, none of the fifteen or APE), and how each one is shown to be another project's: its measure before the install, beside the one after (`22-seq-chaincompiler-release.md`, after-merge stage 7)
+- [x] a check a release's proof rests on runs again on the committed tip before the merge whenever the code it reads changed after it ran — CompiloApe's forge flow ran at `a95a891d1d`, and the reviews' fixes then changed eleven of the packages' files before the tip (0.8.0's `R12-PROVEN.md`): the release check names each pre-merge proof with the commit it ran on and refuses one older than a change to the code it reads (`22-seq-chaincompiler-release.md` THE PROOF · `scripts/release_check.py`)
+
+What the board's move to ids and this release's own scoping brought:
+
+- [x] the board written by id: `update_site.py` writes a row per phase and per version, each cell what shows its step, from `roadmap.json`'s `shown`, `version` and `versions`, refusing a phase whose status and evidence disagree
+- [x] the release check's searches for a replaced reading leave a dated record under `workspace/records/` as it was recorded
+- [x] the release check's tests that run the generators skipped, naming what is missing, under a `python3` that lacks this repository's packages
 
 ## P18 — The persona on APE (v0.8.0, `DESIGN.md` §6 · §7 · §8 · §21)
 
@@ -48,12 +145,11 @@ What a fresh reader of the code 0.8.0 changed found after its release, read agai
 
 ## The design's fenced state — each fenced passage of `DESIGN.md`, as rows
 
-Each passage of `DESIGN.md` that holds state stays fenced where it stands, its words unchanged, until everything it
-describes is built as it describes; its state is these rows, read against this tip. `[x]` holds at this tip; `[ ]` is
-owed, and the fence it names is removed only once it is ticked and the passage rewritten to state the design alone.
+What each passage of `DESIGN.md` that held state said, as rows, each read against the code when it was written. Every
+passage is now rewritten to state the design alone, and its fence is gone.
 
 - [x] §0, what it ends as — a plugin: `.claude-plugin/`, the skills under `skills/`, the navigator in `.mcp.json`; its program the fifteen packages under `packages/` at one version, run from PyPI through uv by a plugin install and installed editable by `./install.sh` in a clone; the repository and the packages published on every release
-- [ ] §0, how to read the design — the passage names `ASPIRATIONAL:` and `⚠ OWED:` marks as the design's way of saying what is built; the design carries no such mark outside this passage, and what is built or owed is this backlog's and the board's: the passage is rewritten without the marks
+- [x] §0, how to read the design — the passage names `ASPIRATIONAL:` and `⚠ OWED:` marks as the design's way of saying what is built; the design carries no such mark outside this passage, and what is built or owed is this backlog's and the board's: the passage is rewritten without the marks
 - [x] §2, the import contract — `.importlinter` holds the sixteen root packages under one layered contract, `si > personapack > personacc · chainaios > sccc > corcc > accc > glyphsteer · archetype > chaincompiler > dietc > honeyc · ccmarket · goldenreq > prompt_engineering > rulecatcher`, and `lint-imports` keeps it; the edges are as the passage gives them, read from each `src/`: `sccc` imports `accc` and `corcc` inside functions only, `personapack` imports `personacc` and `corcc`, `archetype` imports the base inside functions only, `ccmarket` imports SkillTree, `si` imports SkillTree, `ccmarket` and its server library at its top and the agent tier, the chain tier and the base inside functions, `goldenreq` imports `rulecatcher` inside one function alone, and `skillchain` imports nothing of the repository's; the stack's §4 draws the edges from `check_versions.py`'s walk of each `src/`
 - [x] §3, rulecatcher and the strict gate — no token rule pinning a focus is adopted from any corpus under `packages/accc/examples`, from a language of one chain or from the two style corpora; no chain is refused by the language forged from it, and a held-out line of two of the five corpora is refused by a strict language of several chains; a merged snapshot leaves each rule at its latest decision, an undated decision read as the oldest and an undated snapshot imported twice recorded once; rulecatcher has no dependencies, its own command line and README
 - [x] §5, a step resolves to its package — SCCC reads a skills folder as its packages alone, leaving out every `SKILL.md` under a folder holding a `skilltree.json`, and a folder that is itself a tree's root gives its nodes
@@ -69,13 +165,13 @@ owed, and the fence it names is removed only once it is ticked and the passage r
 - [x] §12, the archetype compiler — `packages/archetype/ARCHETYPE-COMPILER.md` and `ARCHETYPE-MUSIC-CORRESPONDENCE-MAP.md` are in the package's folder
 - [x] §16, the plugin's payload — `skills/` holds the eight capability skills, `bandit-chain-system`, `glyphsteer`, `glyphsteer-dense`, `report-missed-skill`, the two style chain systems with their parts and trees and `bigdog`; `plugin.json` names `paia-base-kit` as a dependency and the icon `assets/icon.png`, rendered from `assets/icon.svg`; `marketplace.json` lists `paia-base-kit` beside the plugin; the plugin's version is the release version in both manifests; `bigdog`'s export carries no time
 - [x] §18, what publishes and what stays home — the steward package is `not-unified/steward`; the internal design, the public repository's history from before its rewrite and the sweep branches' history, as git bundles, are in `not-unified/chaincompiler-internal`; the two bug sweeps' fixes landed in honeyc, dietc, glyphsteer and corcc, each with a regression test, as v0.1.64; the public repository's pull requests #1 and #2 are closed, each with a comment naming the merge (`6aaa4e81b1`) and the publish (`ae9bf20697`) that carry its work, its other branches deleted, and it holds `main` alone
-- [ ] §18, the distribution names — the passage names four packages published under another name, `skillchain` among them and `market` not; the build files publish four under a name other than their folder's, `accc` as `chaincompiler-accc`, `archetype` as `chaincompiler-archetype`, `si` as `chaincompiler-si` and `market` as `chaincompiler-market`, and the folder `skillchain-compiler` under its own name, its import `skillchain`: the passage is rewritten to them
+- [x] §18, the distribution names — the passage names four packages published under another name, `skillchain` among them and `market` not; the build files publish four under a name other than their folder's, `accc` as `chaincompiler-accc`, `archetype` as `chaincompiler-archetype`, `si` as `chaincompiler-si` and `market` as `chaincompiler-market`, and the folder `skillchain-compiler` under its own name, its import `skillchain`: the passage is rewritten to them
 - [x] §18, how the fifteen install and what PyPI holds — `install.sh` installs the fifteen editable with `--no-deps` and their outside dependencies from PyPI, after removing what `scripts/superseded_installs.py` names (its test `scripts/tests/test_superseded_installs.py`); `rulecatcher` is this project's on PyPI; PyPI holds fourteen at v0.3.0, short of `framework`, all fifteen at v0.3.1 with `skill2framework`, and all fifteen at each release since, `chaincompiler-market` in place of `skill2framework` from v0.4.0; all fifteen at 0.7.3
-- [ ] §18, the version line's bounds — the passage gives `agent-skilltree`'s lower bound as `>=1.0.0`; `install.sh` and every build file that declares it give `>=1.1.0`: the passage is rewritten to the bound the build files hold
-- [ ] §18, APE's bound — two passages give `agent-prompt-engineering`'s lower bound as `0.2.1`, the one on how the fifteen install (`install.sh` installing it at ≥ 0.2.1) and the version line's (the lower bound `install.sh` states); `install.sh`, the base's build file and the version gate give `>=0.3.0`, the first APE holding the persona template (§4 states it): both passages are rewritten to that bound
+- [x] §18, the version line's bounds — the passage gives `agent-skilltree`'s lower bound as `>=1.0.0`; `install.sh` and every build file that declares it give `>=1.1.0`: the passage is rewritten to the bound the build files hold
+- [x] §18, APE's bound — two passages give `agent-prompt-engineering`'s lower bound as `0.2.1`, the one on how the fifteen install (`install.sh` installing it at ≥ 0.2.1) and the version line's (the lower bound `install.sh` states); `install.sh`, the base's build file and the version gate give `>=0.3.0`, the first APE holding the persona template (§4 states it): both passages are rewritten to that bound
 - [x] §18, the rest of the version line — every build file gives `readme = "README.md"` and `license = "MIT"` under a `setuptools>=77` build requirement, and every package folder holds the repository's `LICENSE`; `set_version.py` writes the line and `check_versions.py` refuses each break of it, each refusal planted in `scripts/tests/test_check_versions.py`; the line started at v0.3.0, above the plugin's 0.2.4
 - [x] §18, publishing to PyPI — the fifteen are `chaincompiler-pkg-*` units of the manifest, each `pypi` set, no public repository and `auto_publish` off; uploaded after each merge by `upload_release.py` through `publish_package.sh` in dependency order within PyPI's quota of four new projects in 86,400 s (`q=4;w=86400` in its `RateLimit-Policy` header, `429 Too many new projects created` past it, a refused try counting for nothing), `--whole` read before the install from PyPI, and the wheel proof before the merge; PyPI refused the name `framework` with a `400 Bad Request` though its build passed `twine check` (v0.3.0 short of it, v0.3.1 carrying `skill2framework`); a failed upload reported by twine's and the script's error lines; the simple index's cache life its `cache-control` max-age, 600 s, its two forms cached apart (`Vary: Accept`); v0.3.3's measured lag — each version's JSON and the HTML pages naming the upload within 72 s, pip finding no 0.3.3 about five minutes after `chaincompiler-si`'s upload — is the goal `chaincompiler-distribution-whole`'s C26 proof
-- [x] §19, the checks — the wheel proof, the install from PyPI and the plugin proof run on every release; `.github/workflows/checks.yml` runs on every push to `main` and every pull request, installing a clean clone with `./install.sh` on Python 3.11 and the newest and running `pytest packages`, both `examples/_all` scripts, `pytest examples/nutrition` and `lint-imports`; the nutrition example finds its fixtures from its own file; a test reaches the package under test through the install, never a path into a clone's `src/`; every action the three workflows use is at a release that runs on Node 24 (`checkout@v7`, `setup-python@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`); every check passes with no failure, SWI-Prolog on the path, at the counts the README's `## Status` states (538 at 0.8.0)
+- [x] §19, the checks — the wheel proof, the install from PyPI and the plugin proof run on every release; `.github/workflows/checks.yml` runs on every push to `main` and every pull request, installing a clean clone with `./install.sh` on Python 3.11 and the newest and running `pytest packages`, both `examples/_all` scripts, `pytest examples/nutrition` and `lint-imports`; the nutrition example finds its fixtures from its own file; a test reaches the package under test through the install, never a path into a clone's `src/`; every action the three workflows use is at a release that runs on Node 24 (`checkout@v7`, `setup-python@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`); every check passes with no failure, SWI-Prolog on the path, at the counts the README's `## Status` states (542 at 0.8.1)
 
 ## P16 — A manifest changed in place is seen (v0.7.3, `DESIGN.md` §8 · §17 · §21)
 
@@ -104,10 +200,9 @@ owed, and the fence it names is removed only once it is ticked and the passage r
 
 ## P13 — The design covers the code (`DESIGN.md` READ ORDER, the host AIOS's design law)
 
-- [ ] every code file named in `DESIGN.md` or a page of `design/` it reaches, with why it exists and what it connects to: the host AIOS's design coverage gate names 158 of 233 unnamed at v0.7.0 (the seven files 0.7.0 added are named)
-- [ ] `DESIGN.md` §18's fenced list of the packages published under another name names `skillchain` (its folder is already `skillchain-compiler`) and leaves out `market` (`chaincompiler-market`); written as the build files have it when that fence's state moves to the board
-- [ ] `examples/_all/run_all.py` runs one domain through every package, as `DESIGN.md` §19 states; it runs ten (its own last line), so the README says ten
-- [ ] the written files beside the design (`ROADMAP.md`, `FEDERATION.md`, `REBUILD-SPEC.md`, `DIETC-AIOS-REBUILD.md`, the README above its changelog) placed as pages of the design, a program's source, or absorbed and deleted — the ground-truth process
+- [x] every code file named in `DESIGN.md` or a page of `design/` it reaches, with why it exists and what it connects to: ten files pages, `design/files-*.md`, each linked from the section that owns its topic
+- [x] every fenced passage of `DESIGN.md` rewritten to state the design, §18's list of the packages published under another name and its two lower bounds as the build files have them
+- [x] the written files beside the design absorbed and deleted: `FEDERATION.md` into `design/federation.md`, `REBUILD-SPEC.md` into §2 (why the layers are these), `DIETC-AIOS-REBUILD.md` into §8 (the worked example), `ROADMAP.md` into `roadmap.json`, `design/ids.md` and §21, which already held it; `README.md` is the public face (§17)
 
 ## P12 — The SDK (v0.7.0, `DESIGN.md` §21)
 
@@ -334,12 +429,6 @@ owed, and the fence it names is removed only once it is ticked and the passage r
   text ChainCompiler writes rendered through APE 0.3.0's persona template, each a syntax ChainCompiler declares, naming
   its language and carrying its legend; `PersonaBundle` a persona syntax; corcc's `PersonaSpec` APE's chain-of-reasoning
   type; personacc's language registry moved down onto APE's; every agent made from those texts made again
-- [ ] **The persona checked against the PAIA builder's spec** — version 0.9.0 (`DESIGN.md` §21, its line): every
-  persona ChainCompiler makes validates against the PAIA builder's persona spec before it is seated, once the PAIA
-  builder publishes the package that holds it
-- [ ] **The mode section names the agent's other personas** — version 0.9.0 (`DESIGN.md` §21, its line; §6): each
-  persona text's `modes` section names, after APE's mode instruction, the other personas the agent carries (APE's
-  `Modes.others`) — a GBA's root its branch lords; every agent made again
 
 ## Gate — set-valued / closed-class vocabulary check  `✓` (found by a metaformal self-test, fixed 2026-06-17)
 

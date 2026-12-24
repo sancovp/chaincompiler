@@ -1,7 +1,8 @@
 """Graph constraints C1–C6 (ARCHETYPE-COMPILER.md §5, §2.4).
 
 C1  Persona-opposes-Shadow      (shadow ≠ persona; it is the denied inverse)
-C2  Self-contains-both          (NOT a purified Persona that bypasses the Shadow)
+C2  Self-contains-both          (NOT a purified Persona that bypasses the Shadow; a seed's own Self is written to
+                                 hold both, any other says so by a word of `HOLDS_BOTH`)
 C3  Odyssey-traverses-Shadow    (every HJ confronts a shadow)
 C4  Becoming-type-lifts         (becoming ≠ the archetype itself; it explains A⇒B)
 C5  recursion terminates/cycles (becoming resolves to a known/own name)
@@ -12,8 +13,14 @@ C6b post-return present         (a complete Odyssey returns AND fights again)
 """
 from __future__ import annotations
 
+import re
+
 from .model import MetaArchetype
 from .odyssey import aut_web
+
+
+# how a Self that is no seed's own phrase says it holds both: one of these words, whole, or a name joined by `-as-`
+HOLDS_BOTH = re.compile(r"\b(?:hold(?:s|ing)?|integrat(?:e|es|ed|ing|ion)|both)\b|\w-as-\w", re.I)
 
 
 def validate(arch: MetaArchetype) -> list[str]:
@@ -24,11 +31,9 @@ def validate(arch: MetaArchetype) -> list[str]:
         v.append("C1: Shadow must be the denied inverse of Persona (got identical/empty).")
 
     # C2 — Self contains both (the cardinal error: a purified Persona)
-    sl = arch.self_.strip().lower()
     if arch.self_.strip() == arch.persona.strip():
         v.append("C2: Self is a purified Persona (identical) — it must integrate the Shadow.")
-    elif not ("hold" in sl or "integrat" in sl or "both" in sl or "-as-" in sl
-              or arch.name.lower() in sl):
+    elif not (arch.seeded_self or HOLDS_BOTH.search(arch.self_)):
         v.append("C2: Self does not evidence integration of Persona AND Shadow.")
 
     # C4 — Becoming type-lifts to a different archetype

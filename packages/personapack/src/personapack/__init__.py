@@ -14,9 +14,9 @@ Usage:
 """
 from __future__ import annotations
 
-__version__ = "0.8.0"
+__version__ = "0.8.5"
 
 from .entry import PackEntry, GRADES
-from .pack import PACK, get, bundle, by_domain, by_grade, seat
+from .pack import PACK, get, bundle, by_domain, by_grade, prove, seat
 
-__all__ = ["PackEntry", "GRADES", "PACK", "get", "bundle", "by_domain", "by_grade", "seat"]
+__all__ = ["PackEntry", "GRADES", "PACK", "get", "bundle", "by_domain", "by_grade", "prove", "seat"]

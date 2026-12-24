@@ -16,6 +16,8 @@ from chaincompiler import (
     package_skill as _package,
 )
 
+from chaincompiler.forge import Misplaced, chains
+
 from .render import attention_block, parse_ac
 
 
@@ -26,13 +28,24 @@ def forge(name: str, examples: list[str], *, db: str, strict: bool = False, repl
     strict=True   → also pin the focus vocabulary (next_token): the gate enforces
                     domain-specific foci (e.g. a debug AC must open on a Symptom).
     replace=True  → the language is made of these examples alone; what the name learned before is cleared first.
+    Any example is learned from, one that is no attention chain too, so a caller can gate each line of a corpus against
+    the others and name the one that fails: the refusal is `gate`'s and `package`'s.
     """
     return _forge("ac", name, examples, db=db, strict=strict, replace=replace)
 
 
 def gate(language: Language, ac: str) -> tuple[list, list]:
-    """Lint a candidate attention chain against a forged language."""
-    return _gate(language, ac)
+    """Lint a candidate attention chain against a forged language. A chain of the language's shape that is no attention
+    chain — a focus of two words, one with a hyphen or an accent — is a violation too, so what the gate calls clean is
+    what `package` compiles."""
+    violations, fixes = _gate(language, ac, of_chains=True)
+    if not violations:
+        for chain in chains(ac):
+            try:
+                parse_ac(chain)
+            except ValueError as exc:
+                violations.append(Misplaced(chain, str(exc), verdict="syntax_break"))
+    return violations, fixes
 
 
 def grammar(language: Language) -> list[str]:

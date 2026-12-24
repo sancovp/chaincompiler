@@ -28,6 +28,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .record import read_manifest
 from skilltree import Problem, Skill
 from skilltree.detect import check_row, detect_found
 
@@ -325,7 +326,7 @@ class Aios:
         if "aios" not in found and not (root / ".claude").is_dir():
             raise Refused(f"{root} carries no devdir (`.claude` and the rest): it is no AIOS to adopt")
         if (root / MANIFEST).is_file():
-            kept = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
+            kept = read_manifest(root / MANIFEST)
         else:
             kept = {}
         claude = (root / "CLAUDE.md").read_text(encoding="utf-8", errors="replace") \
@@ -365,12 +366,12 @@ class Aios:
         folder, whose starting skillchain is its loop and whose one choice point is its tree's root."""
         root = Path(folder).expanduser().resolve()
         if (root / MANIFEST).is_file():
-            manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
+            manifest = read_manifest(root / MANIFEST)
             loaded = cls(root=root, manifest=manifest, case=manifest.get("case", "adopted"))
             loaded._follow_chain = manifest.get("choices_from") == CHAIN_MANIFEST
             return loaded
         if (root / GBA_MANIFEST).is_file():
-            gba = json.loads((root / GBA_MANIFEST).read_text(encoding="utf-8"))
+            gba = read_manifest(root / GBA_MANIFEST)
             domain = gba.get("domain") or gba.get("name") or root.name
             loop = slugify(f"{domain}-loop")
             manifest = {"aios": VERSION, "case": "gba", "name": root.name, "domain": domain, "main": loop,

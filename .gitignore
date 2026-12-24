@@ -34,8 +34,14 @@ venv/
 **/.index.db
 
 # GBA sources: each committed persona's root skillchain package lives in its sibling .src/dist/; only
-# those two folders are tracked — every other dist/ output stays ignored
+# those two folders' own two files are tracked — every other dist/ output stays ignored, one beside them included
 !personas/.*.src/dist/
 personas/.*.src/dist/*
 !personas/.chainforge.src/dist/diagram-construction/
 !personas/.systemic-archive-narrator.src/dist/adam-curtis-narration-style/
+personas/.chainforge.src/dist/diagram-construction/*
+personas/.systemic-archive-narrator.src/dist/adam-curtis-narration-style/*
+!personas/.*.src/dist/diagram-construction/SKILL.md
+!personas/.*.src/dist/diagram-construction/chain.json
+!personas/.*.src/dist/adam-curtis-narration-style/SKILL.md
+!personas/.*.src/dist/adam-curtis-narration-style/chain.json

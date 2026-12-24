@@ -9,8 +9,9 @@ count as evidence it was performed; the last move is the held convergence. A spe
 move when none is given.
 
 - `forge_persona(spec, db=…)` forges the move chain as an attention-chain language;
-- `lint(persona, cor_text)` gates a spoken CoR against that language. Drift out of the syntax is the persona *melting*,
-  which is why the lint is called the melt-gauge;
+- `lint(persona, cor_text)` gates a CoR written in the chain notation against that language. Drift out of the syntax is
+  the persona *melting*, which is why the lint is called the melt-gauge; it never reads the spoken paragraph, its cues or
+  the order of its moves;
 - `package(persona, out_dir=…)` writes the CoR as `<name>/SKILL.md`, with its paragraph skeleton and its inner attention
   chain; a move recovered without its cue phrases is cued by its own name in the skeleton; the skill and the
   re-injectable `prime(persona)` are each rendered through a persona syntax declared on APE's persona template

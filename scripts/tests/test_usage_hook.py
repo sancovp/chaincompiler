@@ -40,7 +40,7 @@ def test_the_hook_is_registered_after_the_skill_tool_and_needs_only_the_standard
     assert [h["matcher"] for h in registered] == ["Skill"]
     command = registered[0]["hooks"][0]["command"]
     assert "${CLAUDE_PLUGIN_ROOT}/hooks/log_skill_use.py" in command
-    assert command.startswith("uv run "), "the hook runs through uv, the plugin's one prerequisite"
+    assert command.startswith("uv tool run "), "the hook runs through uv, the plugin's one prerequisite, in no environment of the project"
     assert command.rstrip().endswith("|| true"), "a machine where the hook cannot run must fail no tool call"
     imported = {line.split()[1].split(".")[0] for line in HOOK.read_text().splitlines()
                 if line.startswith(("import ", "from "))}

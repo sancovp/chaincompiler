@@ -119,7 +119,8 @@ def retrieval_lift_dense(plain: np.ndarray, annotated: np.ndarray, anchors: dict
     `glyph` (the glyph on both sides) · `reshape w=<w>` (the glyph on both sides, ranked by `steer.sim_eff` with
     the facet's anchor at weight w) · `filter` (the documents annotated with the facet, ranked by clean cosine —
     what the lexical regime's facet does). Each reports MRR, precision@k and the share of the top k annotated
-    with the facet.
+    with the facet; for `filter` that share is 1 wherever k such documents exist, since it ranks no other, so the
+    report names it as fixed by the arm's own making (`by_construction`) and only the arm's MRR and precision measure.
     """
     D, Dg = np.atleast_2d(plain), np.atleast_2d(annotated)
     names = ["baseline", "word", "glyph"] + [f"reshape w={w}" for w in weights] + ["filter"]
@@ -149,7 +150,7 @@ def retrieval_lift_dense(plain: np.ndarray, annotated: np.ndarray, anchors: dict
         for w in weights:
             score(f"reshape w={w}", g, sim_eff(q["glyph"], Dg, a, [w]), q)
         score("filter", g, np.where(np.asarray(q["right"], dtype=bool), cosine(q["plain"], D), -np.inf), q)
-    return {"k": k, "arms": {
+    return {"k": k, "by_construction": {"filter": [f"facet_share@{k}"]}, "arms": {
         n: {g: {"n": len(rows), "mrr": float(np.mean([r[0] for r in rows])),
                 f"precision@{k}": float(np.mean([r[1] for r in rows])),
                 f"facet_share@{k}": float(np.mean([r[2] for r in rows]))}

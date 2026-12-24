@@ -24,7 +24,8 @@ from typing import ClassVar, Tuple
 
 from skilltree import Skill, SkillTree, TreeNode, materialize, validate
 
-from .gba import GBA, make_gba
+from .gba import GBA, check_chains, leaves_nothing, make_gba
+from .record import read_manifest
 from chaincompiler import skill_markdown, slugify   # the CC base
 from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, register_syntax, rune_legend
 
@@ -145,10 +146,18 @@ def make_cog(domain: str, root: str | Path, *, atoms: list[str],
              seats: set[str] | None = None) -> COG:
     """Emit a COG AIOS: the C→G→O **flow skill** (shape-guaranteed in the tree) + three role-AIOS seats
     (`C/`, `G/`, `O/`) + a shared `workspace/`. No runtime engine — the COG is a flow the agent walks.
-    `seats` = which of {'C','O','G'} are HBAs (delegating seats); the rest are GBAs (the variant lattice)."""
+    `seats` = which of {'C','O','G'} are HBAs (delegating seats); the rest are GBAs (the variant lattice).
+    `atoms` are the Generator's chains; one it could not be made with is refused before anything is written, and a make
+    that fails leaves nothing where nothing stood."""
     root = Path(root).resolve()
+    check_chains(f"{domain}-generate", atoms)
+    with leaves_nothing(root, root.parent / f".{root.name}.cogsrc"):
+        return _make(domain, root, atoms, set(seats or ()))
+
+
+def _make(domain: str, root: Path, atoms: list[str], hba_seats: set[str]) -> COG:
+    """What `make_cog` writes at `root`: the flow, the role, the rule, the three seats and the workspace."""
     root.mkdir(parents=True, exist_ok=True)
-    hba_seats = set(seats or ())
 
     # 1. the default-workflow FLOW, written as a skill and SHAPE-GUARANTEED in the COG's tree
     #    (coord-addressed + validated). materialize rmtree's root, so this runs FIRST (root is empty),
@@ -186,6 +195,8 @@ def load_cog(root: str | Path) -> COG:
     """Re-open an existing COG from disk (cold)."""
     from .gba import load_gba
     root = Path(root).resolve()
-    domain = json.loads((root / "cog.json").read_text()).get("domain", root.name)
+    if not (root / "cog.json").is_file():
+        raise FileNotFoundError(f"{root} is no COG: it holds no cog.json")
+    domain = read_manifest(root / "cog.json").get("domain", root.name)
     return COG(domain=domain, root=root, C=load_gba(root / "C"), O=load_gba(root / "O"),
                G=load_gba(root / "G"))

@@ -51,3 +51,44 @@ def test_a_folder_that_is_itself_a_trees_root_still_gives_its_nodes(tmp_path):
     (root / "skilltree.json").write_text(json.dumps({"skilltree": {"name": "solo"}}))
     rows, missing = resolve_steps("[skill:solo] ⇒ |Done|", skills_dir=str(root))
     assert missing == [] and Path(rows[0][4]) == node / "SKILL.md"
+
+
+def test_the_users_own_skills_are_read_only_when_the_folder_leaves_a_step_unresolved(tmp_path, monkeypatch):
+    skills = _folder_with_a_tree(tmp_path)
+    own = tmp_path / "home-skills"
+    for name in ("mine", "woom-look"):
+        (own / name).mkdir(parents=True)
+        (own / name / "SKILL.md").write_text(_PKG.format(name=name))
+    read = []
+
+    class Watched:
+        def exists(self):
+            return True
+
+        def rglob(self, pattern):
+            read.append(pattern)
+            return own.rglob(pattern)
+
+    import skillchain
+    monkeypatch.setattr(skillchain, "SKILL_ROOTS", [Watched()])
+    both = "[skill:woom-look] ⇒ [skill:woom-move] ⇒ |Done|"
+    rows, missing = resolve_steps(both, skills_dir=str(skills))
+    package("both", both, out_dir=str(tmp_path / "out"), skills_dir=str(skills))
+    assert not missing and not read                                  # every step is the folder's: nothing else is read
+    rows, missing = resolve_steps("[skill:woom-look] ⇒ [skill:mine] ⇒ |Done|", skills_dir=str(skills))
+    assert not missing and read and Path(rows[1][4]).parent == own / "mine"
+    assert Path(rows[0][4]).parent == skills / "woom-look"           # and the folder's own still comes first
+
+
+def test_a_skill_the_folder_holds_only_in_a_tree_wins_over_the_users_own(tmp_path, monkeypatch):
+    skills = _folder_with_a_tree(tmp_path)
+    node = skills / "aaa-woom-tree" / ".claude" / "skills" / "0.3-summarize"
+    node.mkdir()
+    (node / "SKILL.md").write_text(_NODE.format(name="summarize"))
+    own = tmp_path / "home-skills" / "summarize"
+    own.mkdir(parents=True)
+    (own / "SKILL.md").write_text(_PKG.format(name="summarize"))
+    import skillchain
+    monkeypatch.setattr(skillchain, "SKILL_ROOTS", [own.parent])
+    rows, missing = resolve_steps("[skill:summarize] ⇒ [skill:woom-look] ⇒ |Done|", skills_dir=str(skills))
+    assert not missing and Path(rows[0][4]).parent == node and Path(rows[1][4]).parent == skills / "woom-look"

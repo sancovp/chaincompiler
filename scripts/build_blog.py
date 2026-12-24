@@ -2,18 +2,18 @@
 """Build site/blog.json — the Hive Log series. Edit posts here, then run to regenerate.
 
 Keeps the blog the same way the rest of the site works: data is generated, the page just
-renders it. Posts are authored by BizziBee 🐝 (the persona that started the whole thing),
+renders it. Each post states the day it was written. Posts are authored by BizziBee 🐝 (the persona that started the whole thing),
 but the technical content is the real research log — numbers are the measured numbers.
 """
 import json
 from pathlib import Path
 
 AUTHOR = "BizziBee 🐝"
-DATE = "2026-06-16"
 OUT = Path(__file__).resolve().parents[1] / "site" / "blog.json"
 
 POSTS = [
     {
+        "date": "2026-06-16",
         "slug": "emojis-mean-things",
         "title": "Emojis Mean Things (A Bee's Awakening)",
         "dek": "The day we learned an embedding model thinks 🐝 lives right next door to “honey.”",
@@ -42,6 +42,7 @@ We're about to make it do work.</blockquote>
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "steer-then-vanish",
         "title": "Steer, Then Vanish",
         "dek": "Annotate a corpus so the markers bias the search — then strip them before anyone reads a word.",
@@ -68,6 +69,7 @@ embedding nudge, one token.</p>
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "a-container-of-nectar",
         "title": "A Container Full of Nectar (No Torch)",
         "dek": "We put the embedding model in a box so the host could stay feather-light.",
@@ -92,6 +94,7 @@ whole idea.</p>
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "every-emoji-was-unk",
         "title": "The Day Every Emoji Was [UNK]",
         "dek": "Two findings that almost killed it — and the one-env-var fix that didn't.",
@@ -125,6 +128,7 @@ check for collapse before you trust a dense number — we made that a standing g
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "grading-the-honey",
         "title": "Grading the Honey",
         "dek": "An LLM grades what's good and what isn't; the search hands the grade right back.",
@@ -151,6 +155,7 @@ set) and leave the moody embedding magnets for genuinely-semantic axes.</p>
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "a-language-the-bee-invents",
         "title": "A Language the Bee Invents",
         "dek": "Let the model coin its own glyphs, write down what they mean, and keep the legend.",
@@ -175,6 +180,7 @@ trick, pointed back at the system's own brain.</p>
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "rulecatcher-under-the-comb",
         "title": "rulecatcher Under the Comb",
         "dek": "A glyph code is a little language. Little languages get a grammar.",
@@ -199,6 +205,7 @@ codes GlyphSteer produces are now syntax-consistent by construction.</p>
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "the-prompt-that-started-the-swarm",
         "title": "The Prompt That Started the Swarm",
         "dek": "BizziBee was a program all along. Here's the plan to compile it.",
@@ -229,6 +236,7 @@ compiler-compiler eat its own founding prompt. Next post: we do it.</blockquote>
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "the-bee-compiles-itself",
         "title": "The Bee Compiles Itself",
         "dek": "cc persona compile bizzibee.txt → legend + SKILL.md + a gated chain. The loop closes.",
@@ -260,6 +268,7 @@ snake ate its tail and the tail tasted like honey. \U0001F379</blockquote>
 """,
     },
     {
+        "date": "2026-06-16",
         "slug": "what-the-hive-learned",
         "title": "What the Hive Learned",
         "dek": "One honest ledger: what's solid, what's a tuning knob, and what's still aspirational.",
@@ -292,7 +301,7 @@ prompt — in one sitting. Not bad for a swarm. Now go make some honey. \U0001F3
 
 def main() -> None:
     OUT.write_text(json.dumps(
-        [{"author": AUTHOR, "date": DATE, **p} for p in POSTS],
+        [{"author": AUTHOR, **p} for p in POSTS],
         indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {OUT} ({len(POSTS)} posts)")
 

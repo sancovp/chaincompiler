@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "glyphsteer"
-version = "0.8.0"
+version = "0.8.5"
 description = "Dual-regime retrieval steering via compiled in-band glyph annotations"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,11 +16,12 @@ dependencies = ["click", "numpy"]
 dense = ["fastembed"]
 # the heavy local backend (pulls torch) — only if you want sentence-transformers
 st = ["sentence-transformers"]
-# build the embedding sidecar locally (normally you just `docker compose up`)
-serve = ["fastapi", "uvicorn", "fastembed"]
+# run the embedding server (`serve/README.md`), as a plain program or as its image: the list the image installs,
+# `serve/requirements.txt`, word for word
+serve = ["fastapi==0.115.*", "uvicorn[standard]==0.32.*", "fastembed==0.4.*"]
 # syntax gating: the grammar imports ChainCompiler's lint/gate engine (`chaincompiler.bridge`) and rulecatcher's
 # store inside its functions, so the extra brings both
-grammar = ["rulecatcher==0.8.0", "chaincompiler==0.8.0"]
+grammar = ["rulecatcher==0.8.5", "chaincompiler==0.8.5"]
 
 [project.scripts]
 glyphsteer = "glyphsteer.cli:main"

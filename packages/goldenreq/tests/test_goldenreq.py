@@ -138,12 +138,39 @@ def test_pack_grade_bump_via_accept(tmp_path):
     rid = goldenreq.file_request("pack-grade-bump", "some-persona", evidence=["gba-receipt"],
                                  requested_promotion="proven-in-forge", requester="personapack",
                                  queue_path=q)
-    v = goldenreq.accept(rid, "human:alice", queue_path=q)
+    v = goldenreq.accept(rid, "human:alice", queue_path=q, effect_kwargs={"held": "seed"})
     assert v["outcome"]["effect"] == "pack-grade-bump"
-    assert v["outcome"]["new_grade"] == "tested-with-receipt"
+    assert v["outcome"]["new_grade"] == "proven-in-forge"            # the grade asked for, never the one above it
 
 
-# ── the honest stubs raise NotImplementedError (no fake integration) ─────────
+@pytest.mark.parametrize("asked, held", [
+    ("tested-with-receipt", "seed"), ("proven-in-forge", "proven-in-forge"), ("proven-in-forge", "tested-with-receipt"),
+    ("tested-with-receipt", "tested-with-receipt"), ("proven-in-forge", None), ("proven-in-forge", "gold"),
+    ("seed", "seed"), ("pack-grade-bump", "seed"), ("", "seed")])
+def test_a_grade_that_is_not_the_one_step_above_the_held_one_is_refused_and_stays_pending(tmp_path, asked, held):
+    q = _q(tmp_path)
+    rid = goldenreq.file_request("pack-grade-bump", "some-persona", evidence=[], requested_promotion=asked,
+                                 requester="personapack", queue_path=q)
+    with pytest.raises(ValueError, match="pack-grade-bump"):
+        goldenreq.accept(rid, "human:alice", queue_path=q, effect_kwargs={"held": held})
+    assert [r["request_id"] for r in goldenreq.list_pending(q)] == [rid]
+
+
+def test_the_command_files_a_grade_bump_only_with_a_grade_and_grants_that_one(tmp_path, capsys):
+    from goldenreq.cli import main
+    q = ["--queue", str(_q(tmp_path))]
+    ask = [*q, "file", "pack-grade-bump", "some-persona", "--requester", "personapack"]
+    assert main(ask) == 1 and "--promotion" in capsys.readouterr().err
+    assert main([*ask, "--promotion", "seed"]) == 1 and not goldenreq.list_pending(_q(tmp_path))
+    capsys.readouterr()
+    assert main([*ask, "--promotion", "proven-in-forge"]) == 0
+    rid = capsys.readouterr().out.strip()
+    assert main([*q, "accept", rid, "--by", "human:alice"]) == 1 and "--held" in capsys.readouterr().err
+    assert main([*q, "accept", rid, "--by", "human:alice", "--held", "seed"]) == 0
+    assert '"new_grade": "proven-in-forge"' in capsys.readouterr().out
+
+
+# ── an effect with no target to reach raises, and rules nothing ───────────────
 def test_an_effect_that_cannot_reach_its_target_leaves_the_request_pending(tmp_path):
     q = _q(tmp_path)
     for kind, error in (("rule-adopt", ValueError), ("template-promote", FileNotFoundError)):

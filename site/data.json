@@ -1,7 +1,7 @@
 {
   "project": "ChainCompiler",
   "tagline": "A compiler-compiler for cognition.",
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "phases": [
     {
       "id": "P0",
@@ -13,7 +13,7 @@
         "honeyc \u2014 the compiler (+ dietc domain proof)",
         "ChainCompiler \u2014 substrate + construct_language()",
         "ACCC / CORCC / SCCC \u2014 the three layers",
-        "SkillTree \u2014 cat-breadcrumb organization",
+        "SkillTree \u2014 Read-breadcrumb organization",
         "107 tests green"
       ]
     },
@@ -72,7 +72,7 @@
       "id": "P5",
       "title": "Federation",
       "status": "done",
-      "blurb": "A stamped instance's registry joins under its parent's, so the registries of replicated instances form a tree. Plan: FEDERATION.md.",
+      "blurb": "A stamped instance's registry joins under its parent's, so the registries of replicated instances form a tree.",
       "items": [
         "Repo scaffolder (MCP \u2192 node repo) \u2713",
         "Marketplace IS a git repo (registry.json) \u2713",
@@ -188,11 +188,12 @@
     {
       "id": "P13",
       "title": "The design covers the code",
-      "status": "planned",
-      "blurb": "DESIGN.md is what anyone reads instead of the code: every file of it named, with why it exists and what it connects to, through the ground-truth process.",
+      "status": "done",
+      "blurb": "DESIGN.md and its pages are what anyone reads instead of the code: every file of it named, with why it exists and what it connects to.",
       "items": [
-        "Every code file named in DESIGN.md or a page of design/ it reaches, with why it exists and what it connects to (the host AIOS's design coverage gate passing)",
-        "The written files beside the design placed in it or absorbed, and its fenced state moved to the board"
+        "Every code file named in a page of design/ that DESIGN.md links, with why it exists and what it connects to",
+        "Every fenced passage of DESIGN.md rewritten to state the design alone",
+        "The written files beside the design absorbed into it and deleted"
       ]
     },
     {
@@ -262,7 +263,7 @@
     {
       "id": "P19",
       "title": "What the review of 0.8.0 found",
-      "status": "planned",
+      "status": "done",
       "blurb": "Every move's own cues kept when two moves share a name, a lord's text answered from the manifest alone, personacc's README saying what grades a rune block, and what a fresh reader of 0.8.0's code found: the one-move refusal stated and tested at every door, two test comments rewritten.",
       "items": [
         "A persona whose moves share a name carried to APE's chain of reasoning and back with every move's own cues",
@@ -273,11 +274,175 @@
         "test_slot's timeout comment says why, without a count of runs",
         "test_gba_role_texts's planted role named by what it is, not by a version",
         "The release flow's stage 7 says what pip check must show where another project's requirements are broken",
-        "A pre-merge proof refused when the code it reads changed after it ran"
+        "A pre-merge proof refused when the code it reads changed after it ran",
+        "The board written by id, each cell what shows its step"
+      ]
+    },
+    {
+      "id": "P20",
+      "title": "What covering the design found",
+      "status": "done",
+      "blurb": "What reading every file of the code for its line in the design showed the code owes.",
+      "items": [
+        "One domain through every package of the fifteen in examples/_all",
+        "The registry's gate made stricter on what a contribution may change or hold",
+        "archetype's SKILL.md form, names escaped, its statement language reached by a command, its built-ins well-formed",
+        "A skill step resolved without reading the user's own folders",
+        "One list for GlyphSteer's server, one pantheon, each post its day, the registry's entry on the version line"
+      ]
+    },
+    {
+      "id": "P21",
+      "title": "What the late reviews found",
+      "status": "done",
+      "blurb": "What the reviews run after the merges of 0.4.0 to 0.6.1 found, each mended with a test that fails before its mend.",
+      "items": [
+        "A refusal said in one line and leaving nothing, at every door of the agent tier",
+        "One name one node, a looping step always a loop, a done-check that keeps what it finds",
+        "The record of made agents written whole, by one writer at a time",
+        "The launcher passing on a request to end, and saying when a record was not carried",
+        "A persona's receipt followed from an install",
+        "The plugin proof, the navigator, the marketplace and the stamper made right"
+      ]
+    },
+    {
+      "id": "P22",
+      "title": "What the late reviews of the first releases found",
+      "status": "done",
+      "blurb": "What the reviews run after the merges of 0.1.57 to 0.3.4 found and the code still held, each mended with a test that fails before its mend.",
+      "items": [
+        "The launcher answering only a protocol version the real server speaks",
+        "The upload driver never reading no answer as a new name",
+        "A facet and a NUL read as text by GlyphSteer's search",
+        "Every package an install lacks named, and the skills written at their own tree's release",
+        "A seated agent's session loading no tool server but its seat's, given named tools, running no hook, and an adopted folder's own settings admitted first"
+      ]
+    },
+    {
+      "id": "P23",
+      "title": "What reading the code against the design found",
+      "status": "done",
+      "blurb": "What an investigation of every file, held against the design, showed the code owes.",
+      "items": [
+        "A grade bump grants the grade asked for, never one above it",
+        "archetype's Cypher taken by a graph store, one variable an archetype",
+        "The reports queue and the registry written by one writer at a time",
+        "The receipt script of the Bodhisattva persona runs",
+        "The plugin proof reads a capability's uv line at its real lower bound",
+        "The home page: this project's own parts, counts and measurements as the README states them"
+      ]
+    },
+    {
+      "id": "P24",
+      "title": "The persona checked against its spec",
+      "status": "planned",
+      "blurb": "Every persona ChainCompiler makes validated against the PAIA builder's persona spec, and naming the agent's other personas.",
+      "items": [
+        "Every persona validated against the PAIA builder's spec before it is seated",
+        "The mode section names the agent's other personas"
+      ]
+    },
+    {
+      "id": "P25",
+      "title": "Every agent shape an AIOS of one class",
+      "status": "planned",
+      "blurb": "An AIOS is a reflective folder held as one class: Aios on the PAIA builder's base class, every agent shape a case of it.",
+      "items": [
+        "Aios a specialization of the PAIA builder's base AIOS class",
+        "GBA, HBA and COG specializations of Aios",
+        "Every read, write and check of an AIOS's folder through the class",
+        "An agent's kb/ in one format, joined with how the layers around it keep knowledge"
+      ]
+    },
+    {
+      "id": "P26",
+      "title": "The plugin runs the packages it carries",
+      "status": "done",
+      "blurb": "Every skill's line and the server start the packages in the plugin's own folder, and ask PyPI only where they are not there.",
+      "items": [
+        "The plugin's own packages first, PyPI only elsewhere, one plain sentence when neither can be had",
+        "Every shipped skill's example run as its page says"
       ]
     }
   ],
   "changelog": [
+    {
+      "version": "v0.8.5",
+      "date": "2026-12-24",
+      "changes": [
+        "**Security: update to this version.** In 0.8.4 and before, a program in a folder somebody opened and trusted in Claude",
+        "**Nothing of the plugin waits for PyPI to hold its version.** Its server and nine of its skills asked PyPI for the",
+        "**A copy of a skill outside the plugin asks for the newest release,** never for a version that may not be out (\u00a716).",
+        "**Two examples run as their pages say.** `glyphsteer`'s search over a folder of skills called SkillTree by names it no"
+      ]
+    },
+    {
+      "version": "v0.8.4",
+      "date": "2026-12-23",
+      "changes": [
+        "**A grade is raised to the one asked for.** Accepting a request to raise a persona pack's grade to `proven-in-forge`",
+        "**No report is lost, and none shares an id.** Two programs filing forty reports each left forty of eighty, and one of",
+        "**archetype's Cypher names each archetype met by a variable of its own.** It declared one variable again for each, in",
+        "**The Bodhisattva persona's receipt runs.** Its build script ended in a `TypeError` before it built anything (\u00a76).",
+        "**The plugin proof reads APE's own bound.** It looked for `>=0.2.1` where every such skill says `>=0.3.0`, so a session",
+        "**The skills' Python runs from a file.** They told an agent to pipe a block into `python3`, and Claude Code refuses some",
+        "**Admitting a folder's own settings says what it does.** With `--admit-settings` its settings hold and its hooks run in",
+        "**The home page says what is so.** It sold Steward, another project, as a part of this one, told a visitor to `cat`",
+        "Suite: 688 passed in `pytest packages`."
+      ]
+    },
+    {
+      "version": "v0.8.3",
+      "date": "2026-12-23",
+      "changes": [
+        "**If you seated an agent with an earlier version, seat it again.** It had more in reach than it should: whatever its",
+        "**The plugin's launcher answers only a version the server speaks.** It compared protocol versions as text, so a client",
+        "**A seated agent's session loads no tool server but its seat's.** The launcher `chaincompiler agent seat` writes now",
+        "**A seated agent's session is given the tools it needs, by name, and runs no hook.** Files, commands, skills and helpers",
+        "**A folder that brings something of its own for Claude Code is seated only when you admit it.** `agent seat` names its",
+        "**A page of PyPI's that does not answer is no new name.** After the day's quota of new projects was spent, a timeout or",
+        "**A facet is text.** `glyphsteer query \u2026 --facet '\"'`, or a facet of `NOT`, ended in SQLite's traceback, and so did a",
+        "**A missing package is named.** `scripts/whereimport.py`, which shows that a check ran against an install, stopped at",
+        "The eight capability skills are written at their own tree's release, not at that of whichever `chaincompiler` is",
+        "Suite: 668 passed in `pytest packages`."
+      ]
+    },
+    {
+      "version": "v0.8.2",
+      "date": "2026-12-23",
+      "changes": [
+        "**The design covers the code.** Every file of the code is named in `DESIGN.md` or one of the ten files pages under",
+        "**A gap in the marketplace's gate is mended.** What a contribution may change, and what it may hold, is now checked",
+        "**archetype's own archetypes pass its own check.** The check that a Self holds both Persona and Shadow read its phrase",
+        "**A roll-up reads the skills it is given.** A step the given folder holds, as a package or in a tree, is resolved from it alone; the user's own",
+        "**One domain goes through every package.** `examples/_all` runs all fifteen in twelve stages, and its test watches the",
+        "The site's archetypes are written from the compiler's (`scripts/build_pantheon.py`), each post states its own day,",
+        "**A refused make says why and leaves nothing.** `gba hba` and `cog new` answered a name they could not use with a",
+        "**No made agent drops off the record.** Programs that recorded at the same moment wrote over each other: forty agents",
+        "**A seated agent's launcher passes on a request to end.** With no terminal, one sent to the launcher alone never",
+        "**A looping step is always a loop, and a done-check keeps what it finds.** A persona whose `\ud83d\udd01` range named a step it",
+        "**The gate holds a chain to its shape.** `[A] \u21d2 \u21d2 |B|` passed every gate and `[A] \u21d2 [B] |C|` the strict one: a",
+        "**A glyph persona's step is kept whole.** Only its first line reached the skill and the walk (\u00a77).",
+        "**GlyphSteer's dense regime needs no container.** Its skill told an agent to start one; the `dense` extra runs the model",
+        "**A persona's receipt holds from an install.** The evidence was in the repository and not in the wheel. It ships now",
+        "An exchange takes trees that carry coordinates, an entry published again points at its new path whole, the navigator",
+        "Suite: 663 passed in `pytest packages`."
+      ]
+    },
+    {
+      "version": "v0.8.1",
+      "date": "2026-12-22",
+      "changes": [
+        "**Two moves of one name each keep their own cues.** A persona whose moves share a name is carried to APE's chain of",
+        "**A lord's text comes from the manifest alone.** `role_texts` takes a branch lord's coordinate from the manifest's own",
+        "**A chain of reasoning of one move is refused, and says so.** personacc's `lint` and `forge_bundle` state that they",
+        "**The board is written by id.** `scripts/update_site.py` writes a row per phase and per version, each step's cell what",
+        "**The release check refuses an old proof.** Given each proof that ran before it (`--proofs`: its name, its commit, the",
+        "The release flow says what `pip check` must show in an environment whose other projects carry broken requirements of",
+        "The README and the design say what the melt-gauge reads: a chain of reasoning written in the chain notation, never the",
+        "Suite: 542 passed in `pytest packages`."
+      ]
+    },
     {
       "version": "v0.8.0",
       "date": "2026-12-07",
@@ -655,7 +820,7 @@
       "version": "v0.1.56",
       "date": "2026-10-23",
       "changes": [
-        "**A clean install now gets everything.** `install.sh` installs the packages with `--no-deps` and names their outside dependencies by hand; that list lacked `lark` and `pyyaml` (honeyc), `click` (every CLI) and `fastmcp` (the si MCP), so a clean clone in an empty environment could not import honeyc \u2014 17 test modules failed to collect. Found by the first clean-install test of the published repo; every non-optional dependency the packages declare is now installed. The same test found three packages `install.sh` never listed \u2014 `personacc`, `personapack` and `goldenreq` \u2014 so they are installed too, and goldenreq's ninth test (which needs `personacc`) passes. The plugin description no longer asks for a separate `pip install fastmcp`."
+        "**A clean install now gets everything.** `install.sh` installs the packages with `--no-deps` and names their outside dependencies by hand; that list lacked `lark` and `pyyaml` (honeyc), `click` (every CLI) and `fastmcp` (the si MCP), so a clean clone in an empty environment could not import honeyc \u2014 17 test modules failed to collect. Found by the first clean-install test of the published repo; every non-optional dependency the packages declare is now installed. The same test found three packages `install.sh` never listed \u2014 `personacc`, `personapack` and `goldenreq` \u2014 so they are installed too, and goldenreq's sixth test (which needs `personacc`) passes. The plugin description no longer asks for a separate `pip install fastmcp`."
       ]
     },
     {
@@ -752,7 +917,7 @@
       "version": "v0.1.43",
       "date": "2026-06-29",
       "changes": [
-        "**The dependency cycle is cut: chaincompiler now rides a `prompt-engineering` base (cycle \u2192 DAG).** The monorepo had a *circular* dependency \u2014 `chaincompiler` imported `accc/corcc/sccc` and they imported `chaincompiler` back \u2014 with no deterministic prompt engine at the bottom (prompt-making sat *on top of* the rulecatcher grammar tower). Fixed by **dependency inversion**: the standalone **`prompt-engineering`** package is now THE base \u2014 `prompt_engineering` carries the deterministic prompt engine + `grammar` (the rulecatcher seam: `learn`/`gate`/`grammar_lines`) + `skillpack` (`write_skill`, now **skilltree-aware** \u2014 coordinate-addressed placement). The 7 `*CC` back-edges repoint DOWN onto it; `chaincompiler.bridge`/`skillpack` **re-export** from the base (one implementation, no drift); the layering (`skilltree`/`rulecatcher`/`honeyc` < base < `accc/corcc/sccc` < `chaincompiler`) is enforced by an **import-linter** contract (RED\u2192GREEN was the success signal). The CORCC cue/skeleton format converged onto a base primitive (`cor_skeleton`); `resolve_steps`/seeds correctly stay in the `*CC`. Public API + CLI + `install.sh` unchanged. **185 passing**, GATE-CYCLE GREEN. Full spec: [`REBUILD-SPEC.md`](REBUILD-SPEC.md)."
+        "**The dependency cycle is cut: chaincompiler now rides a `prompt-engineering` base (cycle \u2192 DAG).** The monorepo had a *circular* dependency \u2014 `chaincompiler` imported `accc/corcc/sccc` and they imported `chaincompiler` back \u2014 with no deterministic prompt engine at the bottom (prompt-making sat *on top of* the rulecatcher grammar tower). Fixed by **dependency inversion**: the standalone **`prompt-engineering`** package is now THE base \u2014 `prompt_engineering` carries the deterministic prompt engine + `grammar` (the rulecatcher seam: `learn`/`gate`/`grammar_lines`) + `skillpack` (`write_skill`, now **skilltree-aware** \u2014 coordinate-addressed placement). The 7 `*CC` back-edges repoint DOWN onto it; `chaincompiler.bridge`/`skillpack` **re-export** from the base (one implementation, no drift); the layering (`skilltree`/`rulecatcher`/`honeyc` < base < `accc/corcc/sccc` < `chaincompiler`) is enforced by an **import-linter** contract (RED\u2192GREEN was the success signal). The CORCC cue/skeleton format converged onto a base primitive (`cor_skeleton`); `resolve_steps`/seeds correctly stay in the `*CC`. Public API + CLI + `install.sh` unchanged. **185 passing**, GATE-CYCLE GREEN. Full spec: [`REBUILD-SPEC.md`](DESIGN.md)."
       ]
     },
     {
@@ -1047,7 +1212,7 @@
       "version": "v0.1.3",
       "date": "2026-06-16",
       "changes": [
-        "**P5 Federation** \u2014 *planned*: design locked in **[FEDERATION.md](FEDERATION.md)**. Each emitted MCP becomes a ChainCompiler-shaped repo; the marketplace **is a git repo** (registry = `registry.json`, contribute = PR); contributions are **validated + queued + gated-promote** (no auto-merge); public skills are **untrusted by default** (SKILL.md = agent instructions = injection surface)."
+        "**P5 Federation** \u2014 *planned*: design locked in **[FEDERATION.md](design/federation.md)**. Each emitted MCP becomes a ChainCompiler-shaped repo; the marketplace **is a git repo** (registry = `registry.json`, contribute = PR); contributions are **validated + queued + gated-promote** (no auto-merge); public skills are **untrusted by default** (SKILL.md = agent instructions = injection surface)."
       ]
     },
     {

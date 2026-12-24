@@ -14,19 +14,18 @@ import sys
 from pathlib import Path
 
 from prompt_engineering import Capability, APE_CAPABILITIES, emit_meta_ape
-from chaincompiler import __version__ as RELEASE        # the one version line (DESIGN.md §18)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from uvline import python_line                           # noqa: E402  (the one wording of a skill's uv line)
 
 REPO = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO / "skills"
-
-# the distributions each capability's Python imports (DESIGN.md §16): APE's at its lower bound (§4), ours pinned
+# this tree's release, from the version line (DESIGN.md §18) and never from whichever chaincompiler is installed
+# the distributions each capability's Python imports (DESIGN.md §16): APE's at its lower bound (§4), ours by name
 APE_RUN = ["agent-prompt-engineering>=0.3.0"]
-CC_RUN = {"forge-attention-chain": [f"chaincompiler-accc=={RELEASE}"], "forge-cor": [f"corcc=={RELEASE}"],
-          "forge-skillchain": [f"sccc=={RELEASE}", f"chaincompiler-accc=={RELEASE}", f"corcc=={RELEASE}"],
-          "construct-language": [f"chainaios=={RELEASE}"]}
+CC_RUN = {"forge-attention-chain": ["chaincompiler-accc"], "forge-cor": ["corcc"],
+          "forge-skillchain": ["sccc", "chaincompiler-accc", "corcc"],
+          "construct-language": ["chainaios"]}
 
 
 # every maker opens the base skill package first, then ChainCompiler's own context, then makes (DESIGN.md §0)

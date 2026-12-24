@@ -6,6 +6,8 @@ import tempfile
 
 import click
 
+from chaincompiler.forge import says
+
 from . import forge, lint, package, resolve_steps
 from .notation import SEED_SEQUENCES
 
@@ -61,10 +63,9 @@ def demo() -> None:
 
         click.echo("\n══ 4. LINT a malformed sequence (dropped ⇒) ══")
         bad = f"[ac:{ac_slug}] [skill:summarize] ⇒ |Answer|"
-        v2, fx2 = lint(scl, bad)
+        v2, _ = lint(scl, bad)
         if v2:
-            click.echo(f"  {bad}\n    ✗ {v2[0].verdict}: expected {v2[0].expected_token!r}, "
-                       f"found {v2[0].found_token!r}; fix insert {list(fx2[0].candidate_tokens)}")
+            click.echo(f"  {bad}\n    ✗ {says(v2[0])}")
 
         click.echo("\n══ 5. RESOLVE steps (each must exist on disk) ══")
         rows, missing = resolve_steps(sequence, skills_dir=skills_dir)

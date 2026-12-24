@@ -12,13 +12,16 @@ The release version is the newest README changelog entry. Refused, each named wi
   - a build file that does not give its package's page on PyPI its README (`readme = "README.md"`, the file present)
     and the repository's license (`license = "MIT"`), or whose `setuptools` build requirement is below 77, the first
     release that reads a license written that way;
-  - a `.mcp.json` whose self-interpreter is not `uvline.server_launch(<release>)` — uv running the plugin's
-    `server/launch.py` with `--from chaincompiler-si==<release> si-server` — or a plugin without that launcher and
-    its `initialize.json` and `tools.json`, or whose `initialize.json` names a version for the self-interpreter other
+  - a `.mcp.json` whose self-interpreter is not `uvline.server_launch()` — uv running the plugin's
+    `server/launch.py` with `--with chaincompiler-si si-server` — or a plugin without `run.py`, that launcher and
+    its `initialize.json`, `tools.json` and `protocol_versions.json`, or whose `initialize.json` names a version for the self-interpreter other
     than the release (the release is the server's version);
   - a shipped skill whose code has no uv line before its first code block, or a uv line that misses a distribution
-    the code it runs imports (a lazy or optional import included), pins a sibling to another version, or names an
-    outside distribution without its lower bound;
+    the code it runs imports (a lazy or optional import included), names an outside distribution without its lower
+    bound, gives a package of ours a version (PyPI may not hold it yet), or has the installed plugin take a package of
+    ours from anywhere but `run.py`;
+  - a `registry.json` whose self-interpreter entry is not at the release, or an entry of which points at a folder of one
+    machine;
   - a copy of `bandit-chain-system` — and any `SKILL.md` under a `.claude/skills/` folder or a package's own folder
     that carries a shipped skill's name — that is not byte-identical to its source, is a link, or is reached through a
     linked folder (the dev skills' tree carries shipped skills under their coordinate names, and
@@ -117,6 +120,14 @@ def imports_of(path: Path) -> tuple[set[str], set[str]]:
     return top, lazy
 
 
+def modules(src: Path) -> list[Path]:
+    """The Python modules of a source folder: each file whose folders, from the package's own down, are packages. A
+    script a package carries as data (personapack's `evidence/`) is no import of the package's."""
+    return sorted(f for f in src.rglob("*.py")
+                  if all((src.joinpath(*f.relative_to(src).parts[:n]) / "__init__.py").exists()
+                         for n in range(1, len(f.relative_to(src).parts))))
+
+
 def check_packages(root: Path, version: str, r: Report) -> dict[str, dict]:
     pkgs = packages(root)
     m2d = module_to_dist(pkgs)
@@ -146,7 +157,7 @@ def check_packages(root: Path, version: str, r: Report) -> dict[str, dict]:
                 r.refuse(rel, f"{req!r} is not pinned =={version}" + (f" (extra {extra})" if extra else ""))
             if name in LOWER and f">={LOWER[name]}" not in spec.replace(" ", ""):
                 r.refuse(rel, f"{req!r} does not carry the lower bound >={LOWER[name]}")
-        for src in sorted((p["folder"] / "src").rglob("*.py")) + [p["folder"] / f"{m}.py" for m in p["owned"]
+        for src in modules(p["folder"] / "src") + [p["folder"] / f"{m}.py" for m in p["owned"]
                                                                    if (p["folder"] / f"{m}.py").exists()]:
             top, lazy = imports_of(src)
             for mod in sorted((top | lazy) - stdlib - p["owned"] - {"__future__"}):
@@ -185,10 +196,10 @@ def check_plugin(root: Path, version: str, r: Report) -> None:
             r.refuse(".claude-plugin/marketplace.json", f"plugin version {p.get('version')!r} is not the release {version}")
     servers = json.loads((root / ".mcp.json").read_text(encoding="utf-8")).get("mcpServers", {})
     si = servers.get("self-interpreter", {})
-    want = server_launch(version)
+    want = server_launch()
     if {k: si.get(k) for k in want} != want:
         r.refuse(".mcp.json", f"the self-interpreter does not launch as {want['command']} {' '.join(want['args'])}")
-    for part in ("server/launch.py", "server/initialize.json", "server/tools.json"):
+    for part in ("run.py", "server/launch.py", "server/initialize.json", "server/tools.json", "server/protocol_versions.json"):
         if not (root / part).is_file():
             r.refuse(part, "the plugin's server launcher is missing (DESIGN.md §16)")
     init = root / "server" / "initialize.json"
@@ -196,6 +207,24 @@ def check_plugin(root: Path, version: str, r: Report) -> None:
         stored = json.loads(init.read_text(encoding="utf-8")).get("serverInfo", {}).get("version")
         if stored != version:
             r.refuse("server/initialize.json", f"the self-interpreter's stored version {stored!r} is not the release {version}")
+
+
+def check_registry(root: Path, version: str, r) -> None:
+    """The marketplace's registry lists this repository's own self-interpreter at the release, and no entry of it
+    points at a folder of the machine it was written on."""
+    path = root / "registry.json"
+    if not path.is_file():
+        r.refuse("registry.json", "the marketplace's registry is missing (DESIGN.md §15)")
+        return
+    entries = json.loads(path.read_text(encoding="utf-8")).get("entries", [])
+    for e in entries:
+        for field in ("repo", "manifest"):
+            if re.match(r"[/~\\]|[A-Za-z]:[\\/]|\.\.", str(e.get(field) or "")):
+                r.refuse("registry.json", f"the entry {e.get('name')!r} points at {e[field]!r}, a place on one machine")
+    own = [e for e in entries if e.get("name") == "self-interpreter"]
+    if [e.get("version") for e in own] != [version]:
+        r.refuse("registry.json", f"the self-interpreter's entry states {[e.get('version') for e in own]}, not the "
+                 f"release {version}")
 
 
 def blocks(text: str) -> list[tuple[int, str, str]]:
@@ -252,11 +281,17 @@ def code_needs(lang: str, body: str, m2d: dict[str, str], commands: dict[str, st
 
 
 def uv_lines(text: str) -> tuple[dict[str, str], dict[str, str]]:
-    """The uv commands in a skill's text before its first block: ({dist: spec} for `uv run --with`, {command: requirement}
-    for `uvx --from`). A dist named with extras counts for the extras' distributions too (resolved by the caller)."""
+    """The commands in a skill's text before its first block that run package code: ({dist: spec} for a Python,
+    {command: requirement} for a console command) — `run.py`'s, the installed plugin's, where the text states one, else
+    uv's own. A dist named with extras counts for the extras' distributions too (resolved by the caller)."""
     withs, froms = {}, {}
-    for cmd in re.findall(r"`(uv run --no-project [^`]*python3)`", text):
-        toks = shlex.split(cmd)
+    plugin = [shlex.split(c.replace("…", "")) for c in re.findall(r"`(python3 \"[^`\"]*run\.py\" --with [^`]*)`", text)]
+    for toks in plugin:
+        if toks[-1] != "python3":
+            froms[toks[4]] = toks[3]
+    pythons = [t for t in plugin if t[-1] == "python3"] or \
+              [shlex.split(c) for c in re.findall(r"`(uv run --no-project [^`]*python3)`", text)]
+    for toks in pythons:
         for i, t in enumerate(toks):
             if t == "--with" and i + 1 < len(toks):
                 name, extras, spec = req_name(toks[i + 1])
@@ -266,8 +301,20 @@ def uv_lines(text: str) -> tuple[dict[str, str], dict[str, str]]:
     for cmd in re.findall(r"`(uvx --from [^`]*)`", text):
         toks = shlex.split(cmd.replace("…", ""))
         if len(toks) >= 4:
-            froms[toks[3]] = toks[2]
+            froms.setdefault(toks[3], toks[2])
     return withs, froms
+
+
+def straight(text: str, names: set[str]) -> list[str]:
+    """The packages of ours a text has uv bring with no `run.py` line beside it: in the installed plugin, PyPI's."""
+    asked = [c for c in re.findall(r"`((?:uv run --no-project|uvx --from) [^`]*)`", text)]
+    out = []
+    for cmd in asked:
+        ours = [t for t in shlex.split(cmd.replace("…", "")) if req_name(t)[0] in names and not t.startswith("-")]
+        last = shlex.split(cmd.replace("…", ""))[-1]
+        if ours and not re.search(rf"`python3 \"[^`\"]*run\.py\" --with [^`]*\b{re.escape(last)}(?: …)?`", text):
+            out += ours[:1]
+    return out
 
 
 def check_skills(root: Path, version: str, pkgs: dict[str, dict], r: Report) -> None:
@@ -292,6 +339,8 @@ def check_skills(root: Path, version: str, pkgs: dict[str, dict], r: Report) -> 
         where = f.relative_to(root).as_posix()
         head = text[: bl[0][0]] if bl else text
         withs, froms = uv_lines(head)
+        for name in straight(head, set(pkgs)):
+            r.refuse(where, f"it has the installed plugin ask PyPI for {name}, which its own `run.py` brings")
         if need and not withs:
             r.refuse(where, f"its Python imports {sorted(need)} and it states no uv line before its first code block")
         covered = set()
@@ -301,8 +350,8 @@ def check_skills(root: Path, version: str, pkgs: dict[str, dict], r: Report) -> 
                 covered |= extras.get((base, e), set())
             else:
                 covered.add(name)
-                if name in pkgs and spec != f"=={version}":
-                    r.refuse(where, f"its uv line pins {name}{spec}, not =={version}")
+                if name in pkgs and spec:
+                    r.refuse(where, f"its uv line names {name}{spec}; a package of ours is named without a version")
                 if name in LOWER and spec.replace(" ", "") != f">={LOWER[name]}":
                     r.refuse(where, f"its uv line names {name}{spec}, not >={LOWER[name]}")
         if withs:
@@ -316,8 +365,8 @@ def check_skills(root: Path, version: str, pkgs: dict[str, dict], r: Report) -> 
             name, _, spec = req_name(req)
             if name != commands[c]:
                 r.refuse(where, f"its uvx line for `{c}` names {name}, not {commands[c]}")
-            elif name in pkgs and spec != f"=={version}":
-                r.refuse(where, f"its uvx line pins {name}{spec}, not =={version}")
+            elif name in pkgs and spec:
+                r.refuse(where, f"its uvx line names {name}{spec}; a package of ours is named without a version")
             elif name in LOWER and spec.replace(" ", "") != f">={LOWER[name]}":
                 r.refuse(where, f"its uvx line names {name}{spec}, not >={LOWER[name]}")
 
@@ -384,6 +433,7 @@ def main(argv: list[str] | None = None) -> int:
     version, r = release(root), Report()
     pkgs = check_packages(root, version, r)
     check_plugin(root, version, r)
+    check_registry(root, version, r)
     check_skills(root, version, pkgs, r)
     check_copies(root, r)
     if r.refused:

@@ -18,7 +18,10 @@ import datetime as _dt
 import json
 import os
 from pathlib import Path
+import re
 from typing import Any
+
+from .onewriter import one_writer, write_whole
 
 # Claude Code's own configuration folder: the one `CLAUDE_CONFIG_DIR` names, else the home's `.claude`
 DEFAULT_REPORTS = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "skill-reports.json"
@@ -32,19 +35,20 @@ def _load(path: Path) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
 
 
-def _save(path: Path, rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+def _next_id(rows: list[dict]) -> str:
+    """An id no row has: one past the highest, so a row taken out by hand frees none that a report was known by."""
+    taken = [int(m.group(1)) for r in rows if (m := re.fullmatch(r"r(\d+)", str(r.get("id"))))]
+    return f"r{max(taken, default=0) + 1}"
 
 
 def file_report(reports_path: str | Path, *, kind: str, by: str, now: str | None = None,
                 **fields: Any) -> dict:
+    """File one report on the queue, under an id of its own, whoever else files at the same moment."""
     path = Path(reports_path)
-    rows = _load(path)
-    entry = {"id": f"r{len(rows) + 1}", "kind": kind, "by": by, "at": now or _now(),
-             "status": "open", **fields}
-    rows.append(entry)
-    _save(path, rows)
+    with one_writer(path):
+        rows = _load(path)
+        entry = {"id": _next_id(rows), "kind": kind, "by": by, "at": now or _now(), "status": "open", **fields}
+        write_whole(path, [*rows, entry])
     return entry
 
 
@@ -85,13 +89,14 @@ def resolve(reports_path: str | Path, report_id: str, *, resolution: str,
             by: str = "improver", now: str | None = None) -> dict:
     """Close a report (after creating/improving the skill it asked for)."""
     path = Path(reports_path)
-    rows = _load(path)
-    for r in rows:
-        if r["id"] == report_id:
-            r["status"] = "resolved"
-            r["resolution"] = resolution
-            r["resolved_by"] = by
-            r["resolved_at"] = now or _now()
-            _save(path, rows)
-            return r
+    with one_writer(path):
+        rows = _load(path)
+        for r in rows:
+            if r["id"] == report_id:
+                r["status"] = "resolved"
+                r["resolution"] = resolution
+                r["resolved_by"] = by
+                r["resolved_at"] = now or _now()
+                write_whole(path, rows)
+                return r
     raise KeyError(f"no report {report_id!r}")

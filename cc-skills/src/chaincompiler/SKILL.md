@@ -13,8 +13,8 @@ A compiler-compiler for cognition: a **closed algebra over one type, the skill d
 
 ```
 DESIGN.md                                             # the design — read it first
-README · ROADMAP · BACKLOG · roadmap.json             # public face + changelog · phases · tasks
-FEDERATION · REBUILD-SPEC · DIETC-AIOS-REBUILD        # reference detail (a plan and two records)
+README · BACKLOG · roadmap.json                       # public face + changelog · phases · tasks
+design/                                               # the design's pages: every code file, the ids, federation
 packages/  rulecatcher · honeyc · skillchain-compiler # the engine
            chaincompiler                              # the base
            accc · corcc · sccc                        # the chain tier

@@ -28,7 +28,7 @@ def gate(root: Path) -> subprocess.CompletedProcess:
 def tree(tmp_path: Path) -> Path:
     root = tmp_path / "chaincompiler"
     root.mkdir()
-    for name in ("README.md", ".mcp.json", "LICENSE"):
+    for name in ("README.md", "run.py", ".mcp.json", "LICENSE", "registry.json"):
         shutil.copy2(REPO / name, root / name)
     for d in ("packages", "skills", ".claude-plugin", "personas", "server"):
         shutil.copytree(REPO / d, root / d, ignore=SKIP, symlinks=True)
@@ -128,9 +128,9 @@ def test_an_undeclared_import_is_refused(tree):
     refused(tree, "packages/goldenreq/src/goldenreq/__init__.py", "does not declare numpy")
 
 
-def test_a_mcp_pin_that_differs_is_refused(tree):
-    v = release(tree)
-    sub(tree / ".mcp.json", f"chaincompiler-si=={v}", "chaincompiler-si==9.9.9")
+def test_a_server_pinned_to_a_version_is_refused(tree):
+    # PyPI may not hold it yet: the server is the plugin's own package
+    sub(tree / ".mcp.json", '"chaincompiler-si"', f'"chaincompiler-si=={release(tree)}"')
     refused(tree, ".mcp.json")
 
 
@@ -139,12 +139,13 @@ def test_a_server_launched_straight_through_uvx_is_refused(tree):
     v = release(tree)
     (tree / ".mcp.json").write_text(json.dumps({"mcpServers": {"self-interpreter": {
         "command": "uvx", "args": ["--from", f"chaincompiler-si=={v}", "si-server"]}}}))
-    refused(tree, ".mcp.json", "does not launch as uv run")
+    refused(tree, ".mcp.json", "does not launch as uv tool run")
 
 
-def test_a_plugin_without_its_server_launcher_is_refused(tree):
-    (tree / "server" / "tools.json").unlink()
-    refused(tree, "server/tools.json", "launcher is missing")
+@pytest.mark.parametrize("part", ["server/tools.json", "server/protocol_versions.json", "run.py"])
+def test_a_plugin_without_its_server_launcher_is_refused(tree, part):
+    (tree / part).unlink()
+    refused(tree, part, "launcher is missing")
 
 
 def test_set_version_moves_the_stored_server_version_and_nothing_else_in_it(tree):
@@ -172,16 +173,26 @@ def test_a_skill_whose_code_has_no_uv_line_is_refused(tree):
 
 
 def test_a_uv_line_missing_a_distribution_its_code_reaches_is_refused(tree):
-    v = release(tree)
-    for p in (tree / "skills/bandit-chain-system/SKILL.md",):
-        sub(p, f" --with glyphsteer=={v}", "")
+    p = tree / "skills/bandit-chain-system/SKILL.md"
+    p.write_text(p.read_text(encoding="utf-8").replace(" --with glyphsteer", ""), encoding="utf-8")
     refused(tree, "skills/bandit-chain-system/SKILL.md", "does not name glyphsteer")
 
 
-def test_a_uv_line_pinned_to_another_version_is_refused(tree):
+def test_a_line_that_gives_a_package_of_ours_a_version_is_refused(tree):
     v = release(tree)
-    sub(tree / "skills/forge-skillchain/SKILL.md", f"sccc=={v}", "sccc==9.9.9")
-    refused(tree, "skills/forge-skillchain/SKILL.md", "pins sccc==9.9.9")
+    sub(tree / "skills/forge-skillchain/SKILL.md", "--with sccc ", f"--with sccc=={v} ")
+    refused(tree, "skills/forge-skillchain/SKILL.md", f"names sccc=={v}; a package of ours")
+    sub(tree / "skills/report-missed-skill/SKILL.md", "--with chaincompiler-market ", f"--with chaincompiler-market=={v} ")
+    refused(tree, "skills/report-missed-skill/SKILL.md", f"names chaincompiler-market=={v}; a package of ours")
+
+
+@pytest.mark.parametrize("skill, line, name", [
+    ("forge-cor", "**Run its Python** with `uv run --no-project --with corcc python3`.", "corcc"),
+    ("report-missed-skill", "**Run `ccmarket`** as `uvx --from chaincompiler-market ccmarket …`.", "chaincompiler-market")])
+def test_a_plugin_that_asks_pypi_for_what_it_carries_is_refused(tree, skill, line, name):
+    p = tree / "skills" / skill / "SKILL.md"
+    p.write_text(re.sub(r"(?m)^\*\*Run .*$", lambda _: line, p.read_text(encoding="utf-8")), encoding="utf-8")
+    refused(tree, f"skills/{skill}/SKILL.md", f"ask PyPI for {name}")
 
 
 def test_a_command_without_its_uvx_line_is_refused(tree):
@@ -255,3 +266,43 @@ def test_set_version_leaves_a_dependencys_range_alone(tree):
 def test_a_dependency_range_that_differs_from_the_design_is_refused(tree):
     sub(tree / ".claude-plugin/plugin.json", '"version": ">=0.2.0"', f'"version": "{release(tree)}"')
     refused(tree, ".claude-plugin/plugin.json", "paia-base-kit")
+
+
+def test_the_registrys_own_entry_moves_with_the_release_and_a_stale_one_is_refused(tree):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("set_version", REPO / "scripts" / "set_version.py")
+    sv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sv)
+    path = tree / "registry.json"
+    listing = json.loads(path.read_text(encoding="utf-8"))
+    listing["entries"].insert(0, {"name": "another", "kind": "skill", "repo": "github:you/y", "version": "0.0.7"})
+    path.write_text(json.dumps(listing, indent=2) + "\n", encoding="utf-8")
+    assert "registry.json" in sv.set_version("9.9.9", tree)
+    after = {e["name"]: e["version"] for e in json.loads(path.read_text(encoding="utf-8"))["entries"]}
+    assert after == {"another": "0.0.7", "self-interpreter": "9.9.9"}
+
+
+def test_a_registry_entry_off_the_release_is_refused(tree):
+    path = tree / "registry.json"
+    path.write_text(re.sub(r'("version": )"[^"]*"', r'\1"0.1.0"', path.read_text(encoding="utf-8")), encoding="utf-8")
+    refused(tree, "registry.json", "self-interpreter's entry states ['0.1.0']")
+
+
+@pytest.mark.parametrize("field, place", [("repo", "/made/inst"), ("manifest", "~" + "/made/registry.json"),
+                                          ("repo", "C:\\made\\inst"), ("repo", "../inst")])
+def test_a_registry_entry_pointing_at_a_place_on_one_machine_is_refused(tree, field, place):
+    path = tree / "registry.json"
+    data = json.loads(path.read_text())
+    data["entries"].append({"name": "inst", "kind": "registry", "repo": "github:someone/inst",
+                            "manifest": "registry.json", field: place})
+    path.write_text(json.dumps(data))
+    refused(tree, "registry.json", "'inst'", "a place on one machine")
+
+
+def test_a_script_kept_as_data_is_no_source_and_a_module_beside_it_is(tree):
+    # a folder that is no package holds data: what a script in it imports is not the package's to declare
+    package = tree / "packages" / "personapack" / "src" / "personapack"
+    (package / "evidence" / "planted.py").write_text("import nothing_declared\n")
+    assert gate(tree).returncode == 0
+    (package / "planted.py").write_text("import nothing_declared\n")
+    refused(tree, "personapack/planted.py", "nothing_declared")

@@ -23,10 +23,14 @@ Bands: **G0–G3 proven** · **G4–G7 mapped-under-R (state R + the promoting c
 Usage (glyphsteer): annotate a chain corpus so search can facet by grade and
 display the badge, body stays clean.
 
-**Run its Python** from a plugin install with `uv run --no-project --with glyphsteer==0.8.0 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`.
+**Run its Python** in the installed plugin with `python3 "<this skill's folder>/../../run.py" --with glyphsteer python3` — write the block to a file in your project and give it that file's path — in a clone of the public repository where `./install.sh` ran, with the clone's `python3`, and in a copy of this skill outside both, with `uv run --no-project --with glyphsteer python3`.
 
 ```python
-from glyphsteer import Chunk, build_index, search
-# each claim-chunk annotated with its grade glyph (e.g. 🟢=gsxg2, 🔴=gsxg8)
-hits = search(con, 'correspondence', facet='gsxg8')  # audit: show only salience-grade claims
+from glyphsteer import Axis, Chunk, Vocabulary, build_index, search
+GRADES = Vocabulary([Axis('g2', '🟢', 'Equivalence', 'gsxg2'), Axis('g8', '🔴', 'Aesthetic', 'gsxg8')])   # the rows you use
+claims = [Chunk('c1', 'a correspondence that keeps the behavior', code='🟢'),      # each claim with its grade glyph
+          Chunk('c2', 'a correspondence that only looks alike', code='🔴')]
+con = build_index(claims, GRADES)
+hits = search(con, 'correspondence', facet='🔴', vocab=GRADES)   # audit: show only salience-grade claims
+assert [hit['id'] for hit in hits] == ['c2']
 ```

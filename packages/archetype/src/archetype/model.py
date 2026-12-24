@@ -52,6 +52,7 @@ class MetaArchetype:
     odyssey: list[HJ] = field(default_factory=list)
     knobs: dict = field(default_factory=dict)
     confidence: dict = field(default_factory=dict)
+    seeded_self: bool = False              # the Self is its seed's own phrase, written to hold both (C2)
 
     @property
     def aspects(self) -> dict:

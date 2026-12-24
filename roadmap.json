@@ -1,7 +1,7 @@
 {
   "project": "ChainCompiler",
   "tagline": "A compiler-compiler for cognition.",
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "phases": [
     {
       "id": "P0",
@@ -13,9 +13,13 @@
         "honeyc — the compiler (+ dietc domain proof)",
         "ChainCompiler — substrate + construct_language()",
         "ACCC / CORCC / SCCC — the three layers",
-        "SkillTree — cat-breadcrumb organization",
+        "SkillTree — Read-breadcrumb organization",
         "107 tests green"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:23596c4552"
+      }
     },
     {
       "id": "P1",
@@ -28,7 +32,11 @@
         "Changelog in the README",
         "update_site.py — regenerates site + SVG",
         "Deploy workflow — gated on changelog"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:23596c4552"
+      }
     },
     {
       "id": "P2",
@@ -40,7 +48,11 @@
         "Multiple skill trees per repo",
         "A master system over the trees",
         "Loader + validator"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:23596c4552"
+      }
     },
     {
       "id": "P3",
@@ -52,7 +64,11 @@
         "SI MCP that is ALSO a skill",
         "Turn trees / masters into MCPs",
         "ChainCompiler compiles itself"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:23596c4552"
+      }
     },
     {
       "id": "P4",
@@ -66,20 +82,29 @@
         "The marketplace's code lives in a ChainCompiler package of its own, chaincompiler-market ✓",
         "An instance publishes what it makes by itself ✓",
         "A hosted endpoint and discovery across users are the enclosing network's, no part of this project"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:3a9491231f"
+      },
+      "version": "0.6.0"
     },
     {
       "id": "P5",
       "title": "Federation",
       "status": "done",
-      "blurb": "A stamped instance's registry joins under its parent's, so the registries of replicated instances form a tree. Plan: FEDERATION.md.",
+      "blurb": "A stamped instance's registry joins under its parent's, so the registries of replicated instances form a tree.",
       "items": [
         "Repo scaffolder (MCP → node repo) ✓",
         "Marketplace IS a git repo (registry.json) ✓",
         "Contribution gate: validate + queue + gated promote ✓",
         "Untrusted-by-default; sandboxed CI; provenance ✓",
         "Child marketplaces federate under the parent ✓ (a reputation tier is the enclosing network's)"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:23596c4552"
+      }
     },
     {
       "id": "P6",
@@ -93,7 +118,12 @@
         "Frontend: ccmarket dashboard — the tree, its usage, the skills never used, the open reports (done)",
         "Improve loop: the skill-improver agent works the report queue (done)",
         "The repository's own dev skills are one tree under one root (done)"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:3a9491231f"
+      },
+      "version": "0.6.0"
     },
     {
       "id": "P7",
@@ -107,7 +137,12 @@
         "an icon for the plugin's listing (done)",
         "one-command install / distribute — moved to P10 Distribution",
         "installs the base skill package with it, as its dependency (done)"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:3a9491231f"
+      },
+      "version": "0.6.0"
     },
     {
       "id": "P8",
@@ -122,7 +157,12 @@
         "Dense sidecar: ONNX/fastembed Docker image, no torch, /embed over HTTP ✓",
         "Dense Q1-Q3 measured: emoji-direction real but model-dependent (bge-en collapses, XLM-R doesn't) ✓",
         "Dense Q4 on a real corpus: MRR 0.410 with no glyph, 0.413 with it, 0.608 for a filter on the annotation (13,054 real reviews) ✓"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:3a9491231f"
+      },
+      "version": "0.6.0"
     },
     {
       "id": "P9",
@@ -132,7 +172,12 @@
       "items": [
         "The chapter rung's package, its chain and its six stage skills ✓ (built here, through v0.3.6)",
         "The package, the chain and the skills removed from this folder ✓ (v0.4.0)"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:23596c4552",
+        "done": "git:d0e7b1a617"
+      },
+      "version": "0.4.0"
     },
     {
       "id": "P10",
@@ -149,7 +194,11 @@
         "a release's own checks in one command before its PR, and PyPI's state read from each version's JSON and the simple index (done, v0.3.3)",
         "the install from PyPI waits until no cache can still serve pip or uv a copy from before the upload (done, v0.3.4)",
         "a release published only by the absorber, its publish commit tagged v<version>, and listed in the sancrev-marketplace catalog (done, v0.3.5)"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:eeacd96e59",
+        "done": "git:961f062d67"
+      }
     },
     {
       "id": "P11",
@@ -167,7 +216,12 @@
         "The navigator: a record of every AIOS a person has made, and the four moving tools over it ✓",
         "Every maker opens the base skill package's understanding first, then ChainCompiler's own context, then makes ✓",
         "The plugin installs the base skill package as a dependency ✓"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:b7174abcf3",
+        "done": "git:3a9491231f"
+      },
+      "version": "0.6.0"
     },
     {
       "id": "P12",
@@ -183,17 +237,28 @@
         "The registry's gate and promotion in the market package",
         "The dev skills' tree built through chainaios's door",
         "The plugin proof on the base skill package's clean seat and release check (paia-base-kit 0.2.1 for a session's seat)"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:ff5402e5ca",
+        "done": "git:ff5402e5ca"
+      },
+      "version": "0.7.0"
     },
     {
       "id": "P13",
       "title": "The design covers the code",
-      "status": "planned",
-      "blurb": "DESIGN.md is what anyone reads instead of the code: every file of it named, with why it exists and what it connects to, through the ground-truth process.",
+      "status": "done",
+      "blurb": "DESIGN.md and its pages are what anyone reads instead of the code: every file of it named, with why it exists and what it connects to.",
       "items": [
-        "Every code file named in DESIGN.md or a page of design/ it reaches, with why it exists and what it connects to (the host AIOS's design coverage gate passing)",
-        "The written files beside the design placed in it or absorbed, and its fenced state moved to the board"
-      ]
+        "Every code file named in a page of design/ that DESIGN.md links, with why it exists and what it connects to",
+        "Every fenced passage of DESIGN.md rewritten to state the design alone",
+        "The written files beside the design absorbed into it and deleted"
+      ],
+      "shown": {
+        "in_progress": "../../design/files-packages.md",
+        "done": "../../design/CLAUDE.md#files-packages.md"
+      },
+      "version": "0.8.2"
     },
     {
       "id": "P14",
@@ -206,7 +271,12 @@
         "install.sh removes an editable install of a name a renamed package used to carry",
         "The release flow installs this machine's environments again after a merge",
         "The public documents name the host AIOS's design gate and law as the host AIOS's"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:f0e2d7d00a",
+        "done": "git:f0e2d7d00a"
+      },
+      "version": "0.7.1"
     },
     {
       "id": "P15",
@@ -219,7 +289,12 @@
         "No walk of an AIOS's folder (its skills, kinds, names, choice points, skill steps or a GBA's check) enters another checkout below it",
         "The plugin proof refuses a seat's listing it could not read as unread",
         "The README names the agent slot, the two places and choice points, and CompiloApe, and is read by a fresh reader before the merge"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:bd2eab960f",
+        "done": "git:bd2eab960f"
+      },
+      "version": "0.7.2"
     },
     {
       "id": "P16",
@@ -229,7 +304,12 @@
       "items": [
         "The measure's stamp holds chain.json, skilltree.json, gba.json and aios.json; choice points read from chain.json are read again with each new walk",
         "The release check's cat search reads every package's import roots as its build file declares them, skillchain.py among them"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:a73b7ea9c4",
+        "done": "git:a73b7ea9c4"
+      },
+      "version": "0.7.3"
     },
     {
       "id": "P17",
@@ -242,7 +322,12 @@
         "The record of made AIOSes leaves out a row whose folder no longer holds a manifest",
         "The dev copy of SkillTree's skill points at nothing outside ChainCompiler's folder",
         "The state the design's fenced passages hold written as backlog rows, each fence kept until what it describes is built"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:3576e35a1a",
+        "done": "git:3576e35a1a"
+      },
+      "version": "0.7.4"
     },
     {
       "id": "P18",
@@ -257,12 +342,17 @@
         "Every declared syntax naming its language and carrying its legend in a section of its own",
         "corcc's skill and prime, personacc's skill and role block, the GBA, HBA and COG roles, the persona AIOS and the glyph persona each rendered through its syntax",
         "Every agent made from those texts made again: the GBAs re-applied, CompiloApe by its forge flow"
-      ]
+      ],
+      "shown": {
+        "in_progress": "git:91f995606c",
+        "done": "git:91f995606c"
+      },
+      "version": "0.8.0"
     },
     {
       "id": "P19",
       "title": "What the review of 0.8.0 found",
-      "status": "planned",
+      "status": "done",
       "blurb": "Every move's own cues kept when two moves share a name, a lord's text answered from the manifest alone, personacc's README saying what grades a rune block, and what a fresh reader of 0.8.0's code found: the one-move refusal stated and tested at every door, two test comments rewritten.",
       "items": [
         "A persona whose moves share a name carried to APE's chain of reasoning and back with every move's own cues",
@@ -273,8 +363,202 @@
         "test_slot's timeout comment says why, without a count of runs",
         "test_gba_role_texts's planted role named by what it is, not by a version",
         "The release flow's stage 7 says what pip check must show where another project's requirements are broken",
-        "A pre-merge proof refused when the code it reads changed after it ran"
-      ]
+        "A pre-merge proof refused when the code it reads changed after it ran",
+        "The board written by id, each cell what shows its step"
+      ],
+      "shown": {
+        "in_progress": "../../packages/corcc/tests/test_corcc_on_ape.py#test_two_moves_of_one_name_each_keep_their_own_cues_there_and_back",
+        "done": "../../scripts/tests/test_release_check.py#test_a_proof_older_than_a_change_to_the_code_it_reads_is_refused_naming_the_file"
+      },
+      "version": "0.8.1"
+    },
+    {
+      "id": "P20",
+      "title": "What covering the design found",
+      "status": "done",
+      "blurb": "What reading every file of the code for its line in the design showed the code owes.",
+      "items": [
+        "One domain through every package of the fifteen in examples/_all",
+        "The registry's gate made stricter on what a contribution may change or hold",
+        "archetype's SKILL.md form, names escaped, its statement language reached by a command, its built-ins well-formed",
+        "A skill step resolved without reading the user's own folders",
+        "One list for GlyphSteer's server, one pantheon, each post its day, the registry's entry on the version line"
+      ],
+      "version": "0.8.2",
+      "shown": {
+        "in_progress": "../../examples/_all/test_all.py#test_the_run_executes_code_of_every_package_of_the_repository",
+        "done": "../../packages/market/tests/test_registry.py#test_a_promoted_entry_cannot_be_pointed_elsewhere_and_an_unverified_one_can_be_updated"
+      }
+    },
+    {
+      "id": "P21",
+      "title": "What the late reviews found",
+      "status": "done",
+      "blurb": "What the reviews run after the merges of 0.4.0 to 0.6.1 found, each mended with a test that fails before its mend.",
+      "items": [
+        "A refusal said in one line and leaving nothing, at every door of the agent tier",
+        "One name one node, a looping step always a loop, a done-check that keeps what it finds",
+        "The record of made agents written whole, by one writer at a time",
+        "The launcher passing on a request to end, and saying when a record was not carried",
+        "A persona's receipt followed from an install",
+        "The plugin proof, the navigator, the marketplace and the stamper made right"
+      ],
+      "version": "0.8.2",
+      "shown": {
+        "in_progress": "../../packages/chainaios/tests/test_owed_findings.py#test_programs_recording_at_the_same_time_lose_no_row",
+        "done": "../../scripts/tests/test_plugin_proof.py#test_a_run_whose_session_could_not_load_the_plugin_is_refused_naming_what_it_lacks"
+      }
+    },
+    {
+      "id": "P22",
+      "title": "What the late reviews of the first releases found",
+      "status": "done",
+      "blurb": "What the reviews run after the merges of 0.1.57 to 0.3.4 found and the code still held, each mended with a test that fails before its mend.",
+      "items": [
+        "The launcher answering only a protocol version the real server speaks",
+        "The upload driver never reading no answer as a new name",
+        "A facet and a NUL read as text by GlyphSteer's search",
+        "Every package an install lacks named, and the skills written at their own tree's release",
+        "A seated agent's session loading no tool server but its seat's, given named tools, running no hook, and an adopted folder's own settings admitted first"
+      ],
+      "version": "0.8.3",
+      "shown": {
+        "in_progress": "../../packages/glyphsteer/tests/test_index.py#test_a_facet_is_read_as_text_never_as_search_syntax",
+        "done": "../../scripts/tests/test_server_launch.py#test_a_version_the_real_server_does_not_speak_is_never_echoed_back"
+      }
+    },
+    {
+      "id": "P23",
+      "title": "What reading the code against the design found",
+      "status": "done",
+      "blurb": "What an investigation of every file, held against the design, showed the code owes.",
+      "items": [
+        "A grade bump grants the grade asked for, never one above it",
+        "archetype's Cypher taken by a graph store, one variable an archetype",
+        "The reports queue and the registry written by one writer at a time",
+        "The receipt script of the Bodhisattva persona runs",
+        "The plugin proof reads a capability's uv line at its real lower bound",
+        "The home page: this project's own parts, counts and measurements as the README states them"
+      ],
+      "version": "0.8.4",
+      "shown": {
+        "in_progress": "../../packages/goldenreq/tests/test_goldenreq.py#test_the_command_files_a_grade_bump_only_with_a_grade_and_grants_that_one",
+        "done": "../../packages/market/tests/test_one_writer.py#test_programs_filing_at_the_same_time_lose_no_report_and_share_no_id"
+      }
+    },
+    {
+      "id": "P24",
+      "title": "The persona checked against its spec",
+      "status": "planned",
+      "blurb": "Every persona ChainCompiler makes validated against the PAIA builder's persona spec, and naming the agent's other personas.",
+      "items": [
+        "Every persona validated against the PAIA builder's spec before it is seated",
+        "The mode section names the agent's other personas"
+      ],
+      "version": "0.9.0"
+    },
+    {
+      "id": "P25",
+      "title": "Every agent shape an AIOS of one class",
+      "status": "planned",
+      "blurb": "An AIOS is a reflective folder held as one class: Aios on the PAIA builder's base class, every agent shape a case of it.",
+      "items": [
+        "Aios a specialization of the PAIA builder's base AIOS class",
+        "GBA, HBA and COG specializations of Aios",
+        "Every read, write and check of an AIOS's folder through the class",
+        "An agent's kb/ in one format, joined with how the layers around it keep knowledge"
+      ],
+      "version": "0.10.0"
+    },
+    {
+      "id": "P26",
+      "title": "The plugin runs the packages it carries",
+      "status": "done",
+      "blurb": "Every skill's line and the server start the packages in the plugin's own folder, and ask PyPI only where they are not there.",
+      "items": [
+        "The plugin's own packages first, PyPI only elsewhere, one plain sentence when neither can be had",
+        "Every shipped skill's example run as its page says"
+      ],
+      "version": "0.8.5",
+      "shown": {
+        "in_progress": "../../scripts/tests/test_run.py#test_our_packages_are_the_plugins_own_and_only_their_libraries_are_asked_for",
+        "done": "../../scripts/tests/test_run.py#test_every_shipped_line_and_the_server_start_what_the_plugin_carries"
+      }
+    }
+  ],
+  "versions": [
+    {
+      "version": "0.4.0",
+      "released": "../../workspace/releases/on-pypi.md#0.4.0 — 15 of 15"
+    },
+    {
+      "version": "0.4.1",
+      "released": "../../workspace/releases/on-pypi.md#0.4.1 — 15 of 15"
+    },
+    {
+      "version": "0.4.2",
+      "released": "../../workspace/releases/on-pypi.md#0.4.2 — 15 of 15"
+    },
+    {
+      "version": "0.5.0",
+      "released": "../../workspace/releases/on-pypi.md#0.5.0 — 15 of 15"
+    },
+    {
+      "version": "0.5.1",
+      "released": "../../workspace/releases/on-pypi.md#0.5.1 — 15 of 15"
+    },
+    {
+      "version": "0.6.0",
+      "released": "../../workspace/releases/on-pypi.md#0.6.0 — 15 of 15"
+    },
+    {
+      "version": "0.6.1",
+      "released": "../../workspace/releases/on-pypi.md#0.6.1 — 15 of 15"
+    },
+    {
+      "version": "0.7.0",
+      "released": "../../workspace/releases/on-pypi.md#0.7.0 — 15 of 15"
+    },
+    {
+      "version": "0.7.1",
+      "released": "../../workspace/releases/on-pypi.md#0.7.1 — 15 of 15"
+    },
+    {
+      "version": "0.7.2",
+      "released": "../../workspace/releases/on-pypi.md#0.7.2 — 15 of 15"
+    },
+    {
+      "version": "0.7.3",
+      "released": "../../workspace/releases/on-pypi.md#0.7.3 — 15 of 15"
+    },
+    {
+      "version": "0.7.4",
+      "released": "../../workspace/releases/on-pypi.md#0.7.4 — 15 of 15"
+    },
+    {
+      "version": "0.8.0",
+      "released": "../../workspace/releases/on-pypi.md#0.8.0 — 15 of 15"
+    },
+    {
+      "version": "0.8.1"
+    },
+    {
+      "version": "0.8.2"
+    },
+    {
+      "version": "0.8.3"
+    },
+    {
+      "version": "0.8.4"
+    },
+    {
+      "version": "0.8.5"
+    },
+    {
+      "version": "0.9.0"
+    },
+    {
+      "version": "0.10.0"
     }
   ]
 }

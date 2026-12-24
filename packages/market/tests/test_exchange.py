@@ -73,3 +73,14 @@ def test_the_command_exits_1_on_an_invalid_exchange_and_reads_a_yaml_manifest(tm
     master.write_text(master.read_text().replace("alpha (tree)", "alpha (tree) gone").replace("trees/alpha", "trees/nope"))
     bad = run(main, ["exchange", "validate", str(manifest), str(repo)])
     assert bad.exit_code == 1 and "error" in bad.output
+
+
+def test_an_exchange_of_trees_that_carry_coordinates_is_valid(tmp_path: Path):
+    # every tree ChainCompiler makes is saved with its coordinates, and its root's folder is named with one
+    mpath = _two_tree_exchange(tmp_path)
+    from skilltree import materialize
+    materialize(SkillTree.load(tmp_path / "cognition.skilltree.json"), tmp_path / "made", coords=True)
+    (tmp_path / "cognition.skilltree.json").write_text((tmp_path / "made" / "skilltree.json").read_text())
+    ex, repo = load_exchange(mpath), tmp_path / "repo"
+    assert "trees/cognition/.claude/skills/0-cognition/SKILL.md" in build_exchange(ex, repo).read_text()
+    assert exchange_is_valid(repo, ex)

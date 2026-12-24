@@ -15,7 +15,7 @@ def _tree() -> SkillTree:
 
 
 def test_scaffold_stamps_a_chaincompiler_shaped_node(tmp_path: Path):
-    repo = scaffold_repo("debug-node", _tree(), tmp_path, parent="github:sancovp/chaincompiler")
+    repo = scaffold_repo("debug-node", _tree(), tmp_path, parent="chaincompiler")
     # the load-bearing shape: tree + registry + MCP launcher + README
     assert (repo / ".claude" / "skills" / "cc-skill-tree" / "SKILL.md").is_file()
     assert (repo / "skilltree.json").is_file()
@@ -26,9 +26,9 @@ def test_scaffold_stamps_a_chaincompiler_shaped_node(tmp_path: Path):
 
 
 def test_registry_federates_under_parent(tmp_path: Path):
-    repo = scaffold_repo("node-x", _tree(), tmp_path, parent="github:sancovp/chaincompiler")
+    repo = scaffold_repo("node-x", _tree(), tmp_path, parent="chaincompiler")
     reg = json.loads((repo / "registry.json").read_text())
-    assert reg["parent"] == "github:sancovp/chaincompiler"     # joins under ours
+    assert reg["parent"] == "chaincompiler"                    # joins under ours, by the name our registry states
     assert reg["entries"][0]["name"] == "cc-skill-tree"
     assert reg["entries"][0]["trust"] == "unverified"          # untrusted by default
 

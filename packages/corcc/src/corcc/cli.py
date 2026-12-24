@@ -6,7 +6,9 @@ import tempfile
 
 import click
 
-from .forge import forge_persona, inner_template, lint, outer_template, package, prime
+from chaincompiler.forge import says
+
+from .forge import forge_persona, inner_template, lint, outer_template, package
 from .notation import SEED_PERSONAS
 
 
@@ -39,11 +41,9 @@ def demo() -> None:
 
         click.echo("\n══ 5. LINT — a malformed CoR (dropped a connector = melting) ══")
         bad = "[Invariants] [ThoughtExperiment] ⇒ |Reframe|"
-        v, fixes = lint(persona, bad)
+        v, _ = lint(persona, bad)
         if v:
-            vio, fx = v[0], fixes[0]
-            click.echo(f"  {bad}\n    ✗ {vio.verdict}: expected {vio.expected_token!r}, "
-                       f"found {vio.found_token!r}; fix: insert {list(fx.candidate_tokens)}")
+            click.echo(f"  {bad}\n    ✗ {says(v[0])}")
         else:
             click.echo("  (clean)")
 
@@ -58,20 +58,20 @@ def demo() -> None:
 @click.argument("persona_name")
 @click.argument("cor_text")
 def lint_cmd(persona_name: str, cor_text: str) -> None:
-    """Syntax-lint a CoR string against a seed persona's chain grammar."""
+    """Syntax-lint a CoR string against a seed persona's chain grammar; exits 1 on a violation, naming each."""
     import tempfile
     spec = SEED_PERSONAS.get(persona_name)
     if spec is None:
         raise click.ClickException(f"unknown persona {persona_name!r}; have {list(SEED_PERSONAS)}")
     with tempfile.TemporaryDirectory() as tmp:
         persona = forge_persona(spec, db=str(Path(tmp) / "c.db"))
-        v, fixes = lint(persona, cor_text)
+        v, _ = lint(persona, cor_text)
     if not v:
         click.echo("clean ✓ (valid CoR — persona intact)")
         return
-    for vio, fx in zip(v, fixes):
-        click.echo(f"✗ {vio.verdict}: expected {vio.expected_token!r}, found {vio.found_token!r}; "
-                   f"fix: insert {list(fx.candidate_tokens)}")
+    for vio in v:
+        click.echo(f"✗ {says(vio)}")
+    raise SystemExit(1)
 
 
 if __name__ == "__main__":

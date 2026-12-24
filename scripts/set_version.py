@@ -4,11 +4,10 @@
     python3 scripts/set_version.py 0.3.0
 
 Writes the version into every package's `pyproject.toml` `version` and every `__version__` a package defines, the
-plugin's version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, the pin in `.mcp.json`, the
-self-interpreter's version in its stored answer `server/initialize.json` (the release is the server's version), and
-every uv-line pin in the shipped skills and their copies (`skills/` and the `bandit-chain-system` package
-data); it pins every dependency among the fifteen, an optional extra's included, with
-`==`. It edits text in place and touches nothing else: the README changelog entry is the author's, and the GBAs under
+plugin's version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, the
+self-interpreter's version in its stored answer `server/initialize.json` (the release is the server's version) and in
+its entry of `registry.json`; it pins every dependency among the fifteen, an optional extra's included, with
+`==`. The skills and `.mcp.json` name no version (§16). It edits text in place and touches nothing else: the README changelog entry is the author's, and the GBAs under
 `personas/` are re-applied by the release flow so each carries the same bytes. `check_versions.py` is its gate.
 """
 from __future__ import annotations
@@ -20,6 +19,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# the version of the self-interpreter's own entry in the marketplace's registry
+OWN_ENTRY = re.compile(r'("name"\s*:\s*"self-interpreter"[^{}]*?"version"\s*:\s*)"[^"]*"')
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -47,21 +48,6 @@ def pin_dependencies(text: str, names: list[str], version: str) -> str:
             line = sib.sub(lambda m: f'"{m.group(1)}{m.group(2) or ""}=={version}"', line)
         out.append(line)
     return "".join(out)
-
-
-def skill_pins(text: str, names: list[str], version: str) -> str:
-    """Re-pin every sibling distribution a uv line names (`--with X==…`, `--from X==…`, quoted or not)."""
-    pin = re.compile(r'((?:--with|--from)\s+"?)(' + "|".join(map(re.escape, names)) + r')(\[[^\]"]*\])?==[0-9][0-9A-Za-z.]*')
-    return pin.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3) or ''}=={version}", text)
-
-
-def skill_files(root: Path = ROOT) -> list[Path]:
-    """Every file a uv line can live in: the shipped skills, the package-data copy and a package's own copy of a
-    shipped skill. The dev skills' tree is rebuilt from them (`build_dev_skills.py`)."""
-    files = [p for p in (root / "skills").rglob("*.md")]
-    files += list((root / "packages").glob("*/src/*/data/**/*.md"))
-    files += list((root / "packages").glob("*/.claude/skills/**/*.md"))     # a package's own copy of a shipped skill
-    return sorted(set(files))
 
 
 def write(path: Path, new: str, changed: list[str], root: Path) -> None:
@@ -97,11 +83,10 @@ def set_version(version: str, root: Path = ROOT) -> list[str]:
         if entry.get("name") == own:
             entry["version"] = version
     write(market, json.dumps(listing, indent=2, ensure_ascii=False) + "\n", changed, root)
-    mcp = root / ".mcp.json"
-    write(mcp, re.sub(r"chaincompiler-si==[0-9][0-9A-Za-z.]*", f"chaincompiler-si=={version}",
-                      mcp.read_text(encoding="utf-8")), changed, root)
-    for f in skill_files(root):
-        write(f, skill_pins(f.read_text(encoding="utf-8"), names, version), changed, root)
+    # the marketplace's registry lists this repository's own self-interpreter: that entry is the release's
+    registry = root / "registry.json"
+    text = registry.read_text(encoding="utf-8")
+    write(registry, OWN_ENTRY.sub(rf'\g<1>"{version}"', text), changed, root)
     return changed
 
 

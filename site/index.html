@@ -33,7 +33,7 @@
       <a class="btn btn-primary" href="https://github.com/sancovp/chaincompiler" target="_blank" rel="noopener">★ Get it on GitHub</a>
       <a class="btn btn-ghost" href="#what-you-get">See what it gets you ↓</a>
     </div>
-    <p class="proof-line">185 tests passing · Python 3.11+ · one type: the skill dir · content never judged, only syntax</p>
+    <p class="proof-line">688 tests passing · Python 3.11+ · one type: the skill dir · content never judged, only syntax</p>
   </header>
 
   <main>
@@ -222,26 +222,26 @@
     <section class="glyph-band" id="glyphsteer">
       <div class="glyph-inner">
         <p class="kicker gold">🐝 GlyphSteer · the flagship</p>
-        <h2 class="glyph-h">Search that reads your mind —<br/>and never shows its work.</h2>
+        <h2 class="glyph-h">Search you can steer —<br/>with marks no reader sees.</h2>
         <p class="glyph-lede">
-          Tag your corpus with a tiny glyph vocabulary, and your search suddenly finds the
-          <b>exact right thing on the first try.</b> The same markers steer keyword search and
-          semantic search <i>at once</i> — then vanish before a single character reaches the reader.
+          Tag your corpus with a tiny glyph vocabulary, and a search can be held to
+          <b>only the passages that carry a tag</b> — the failures, the best-graded skills. The marks
+          vanish before a single character reaches the reader.
         </p>
 
         <div class="glyph-stat">
-          <div class="stat-num">0.42 → 1.00</div>
-          <div class="stat-lbl">retrieval accuracy (MRR) on the test corpus —<br/>from "buried in the results" to "top hit, every time"</div>
+          <div class="stat-num">0.417 → 1.000</div>
+          <div class="stat-lbl">retrieval accuracy (MRR) by keyword, held to a tag, on a toy corpus made to show it.<br/>On 13,054 real reviews, by meaning: 0.410 with no mark, 0.413 with a glyph, 0.608 held to the tag.</div>
         </div>
 
         <div class="glyph-cards">
           <div class="gcard">
             <div class="gc-top">You get the precision</div>
-            <p>An invisible facet pins the result you actually want to the top — without you writing a smarter query.</p>
+            <p>An invisible facet keeps only what carries the tag you asked for — without you writing a smarter query.</p>
           </div>
           <div class="gcard">
-            <div class="gc-top">Two regimes, one tag</div>
-            <p>The marker nudges both the keyword index <i>and</i> the embedding direction. Steer everything from one place.</p>
+            <div class="gc-top">Measured, both ways</div>
+            <p>The tag steers a keyword search. The glyph's own direction in an embedding is real, and too weak to steer one.</p>
           </div>
           <div class="gcard">
             <div class="gc-top">Your output stays clean</div>
@@ -249,7 +249,7 @@
           </div>
         </div>
 
-        <p class="benefit-tag gold">→ The dream: a retrieval layer that quietly knows what you meant, and a generation layer that never sees the machinery.</p>
+        <p class="benefit-tag gold">→ The dream: a retrieval layer you can hold to what you meant, and a generation layer that never sees the machinery.</p>
         <a class="btn btn-gold" href="https://github.com/sancovp/chaincompiler/tree/main/packages/glyphsteer" target="_blank" rel="noopener">Read the GlyphSteer code →</a>
       </div>
     </section>
@@ -260,14 +260,18 @@
         <p class="kicker">rulecatcher · the gate</p>
         <h2>Your AI never speaks<br/>malformed again.</h2>
         <p>
-          Show it a handful of examples and it learns the grammar. From then on, anything off-format
-          is caught: a wrong-order token gets rotated back into place; a foreign token is rejected outright.
+          Show it a handful of examples and it proposes the rules they follow. You adopt the ones that hold, and
+          from then on a text that breaks one is named: where it broke, and what was expected there.
         </p>
         <p class="benefit-tag">→ The gate that keeps the model inside its own syntax — so the structure you designed is the structure you get.</p>
       </div>
       <div class="feat-code">
-<pre><code>rulecatcher catch examples.txt --scope mydsl
-rulecatcher lint  newtext.txt  --scope mydsl
+<pre><code>rulecatcher catch  examples.txt --scope mydsl
+rulecatcher review --scope mydsl
+<span class="cmt"># the rules it learned, each with its id</span>
+rulecatcher adopt  &lt;id&gt; &lt;id&gt; --actor you
+rulecatcher lint   newtext.txt --scope mydsl
+<span class="cmt"># judged by the rules you adopted:</span>
 <span class="cmt"># non-zero exit on a violation → CI-gateable</span></code></pre>
       </div>
     </section>
@@ -285,7 +289,7 @@ rulecatcher lint  newtext.txt  --scope mydsl
       </div>
       <div class="feat-code">
 <pre><code>honeyc render examples/mbr.rune --as prose
-honeyc render examples/mbr.rune --as cypher
+honeyc cypher examples/mbr.rune
 <span class="cmt"># 🌸‍💧 → 🍯 → 🍹  becomes whatever you need</span></code></pre>
       </div>
     </section>
@@ -296,8 +300,8 @@ honeyc render examples/mbr.rune --as cypher
         <p class="kicker">SkillTree · the organization</p>
         <h2>Give your agent a thousand skills<br/>without drowning it.</h2>
         <p>
-          A tree you <code>cat</code> your way down: load one root, walk to the exact leaf you need,
-          and nothing else pollutes the context window.
+          A tree your agent reads its way down: it opens the root, then the one branch it needs with its Read tool,
+          and Claude Code loads the skills that live there. Nothing else pollutes the context window.
         </p>
         <p class="benefit-tag">→ Progressive disclosure built into the filesystem — and validated, so no breadcrumb ever breaks.</p>
       </div>
@@ -305,24 +309,6 @@ honeyc render examples/mbr.rune --as cypher
 <pre><code>skilltree build tree.manifest.json mytree
 skilltree validate mytree
 <span class="cmt"># load the root; walk to the one leaf you need</span></code></pre>
-      </div>
-    </section>
-
-    <!-- ── STEWARD ──────────────────────────────────────────────── -->
-    <section class="feat">
-      <div class="feat-text">
-        <p class="kicker">Steward · the loop-runner</p>
-        <h2>Automation that only acts<br/>when it's earned the right.</h2>
-        <p>
-          A loop that observes, frames, integrates — then <b>locks on a warrant</b> before it commits.
-          Present one steward, run many underneath.
-        </p>
-        <p class="benefit-tag">→ Headless, gated, and honest about what it's allowed to do. The opposite of an agent that just runs off.</p>
-      </div>
-      <div class="feat-code">
-<pre><code><span class="cmt"># O → F → I → A → P</span>
-<span class="cmt"># the A-stage is the LOCK:</span>
-<span class="cmt"># warrant-freeze → admit, or reject.</span></code></pre>
       </div>
     </section>
 
@@ -347,7 +333,7 @@ skilltree validate mytree
     <!-- ── PROOF ────────────────────────────────────────────────── -->
     <section class="band proof">
       <div class="proof-grid">
-        <div><div class="pf-num">185</div><div class="pf-lbl">tests passing</div></div>
+        <div><div class="pf-num">688</div><div class="pf-lbl">tests passing</div></div>
         <div><div class="pf-num">1</div><div class="pf-lbl">type — the skill dir</div></div>
         <div><div class="pf-num">MIT</div><div class="pf-lbl">free to use &amp; fork</div></div>
         <div><div class="pf-num">0</div><div class="pf-lbl">content judged — syntax only</div></div>
@@ -374,6 +360,7 @@ skilltree validate mytree
       <h2 class="band-h">It's open source. Take it.</h2>
       <p class="lede">Clone it, read it, build your own cognition-languages on it. The pattern is the gift.</p>
       <pre class="install"><code>git clone https://github.com/sancovp/chaincompiler
+cd chaincompiler
 ./install.sh &amp;&amp; chaincompiler demo</code></pre>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/sancovp/chaincompiler" target="_blank" rel="noopener">★ Star it on GitHub</a>
@@ -392,6 +379,7 @@ skilltree validate mytree
   </footer>
 
   <script src="app.js?v=2"></script>
-  <script src="workbench.js?v=1"></script>
+  <script src="pantheon.js?v=1"></script>
+  <script src="workbench.js?v=2"></script>
 </body>
 </html>

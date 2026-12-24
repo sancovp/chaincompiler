@@ -9,7 +9,7 @@ from rulecatcher.cli import main
 from rulecatcher.db import connect, list_rules
 from rulecatcher.engine import adopt_rules, catch_patterns
 from rulecatcher.graphing import render_transition_graph
-from rulecatcher.linting import apply_normalization, build_normalization_suggestions, lint_path
+from rulecatcher.linting import apply_normalization, build_normalization_suggestions, lint_path, lint_text
 
 
 def write_file(path: Path, text: str) -> Path:
@@ -1460,3 +1460,35 @@ def test_serialize_rule_row_fields_are_consistent(tmp_path: Path) -> None:
     assert payload["expected_token"] == "<OPERATOR>"
     assert payload["prefix_signature"] == ["<BOS>", "IDENTIFIER"]  # raw form for matching
     assert payload["expected_signature"] == "OPERATOR"
+
+
+def _adopted(connection, text: str, wanted: list[tuple[str, list[str], str]], **learn) -> None:
+    from rulecatcher.models import ArtifactInput
+
+    catch_patterns(connection, [ArtifactInput(label="t", content=text)], scope="t", **learn)
+    ids = {(r["rule_type"], tuple(json.loads(r["prefix_json"])), r["expected_token"]): int(r["id"])
+           for r in list_rules(connection, "pending", scope="t")}
+    adopt_rules(connection, [ids[(kind, tuple(prefix), expected)] for kind, prefix, expected in wanted],
+                actor="t", reason="t")
+
+
+def test_adopting_a_second_rule_never_switches_a_first_one_off(tmp_path):
+    """The longer prefix and the literal token were each taken alone, so two rules of which neither had both governed
+    nothing: the text the first one refused passed once the second was adopted."""
+    text = "[Symptom] ⇒ [Scope] ⇒ |Severity|\n[Symptom] ⇒ [Repro] ⇒ |Localize|\n"
+    first = ("next_token", ["]"], "⇒")
+    with connect(tmp_path / "r.db") as cx:
+        _adopted(cx, text, [first])
+        assert [v.expected_token for v in lint_text(cx, "[A] [B]\n", scope="t")] == ["⇒", "⇒"]   # after each `]`
+        _adopted(cx, text, [("next_kind", ["IDENTIFIER", "CLOSE_DELIM"], "SYMBOL")])
+        assert "⇒" in [v.expected_token for v in lint_text(cx, "[A] [B]\n", scope="t")]
+        assert lint_text(cx, text, scope="t") == []
+
+
+def test_a_more_specific_rule_is_an_exception_to_the_one_it_contradicts(tmp_path):
+    text = "a b c\n" * 2 + "x b d\n" * 5
+    with connect(tmp_path / "r.db") as cx:
+        _adopted(cx, text, [("next_token", ["b"], "d"), ("next_token", ["a", "b"], "c")], min_confidence=0.5)
+        assert lint_text(cx, "a b c\nx b d\n", scope="t") == []
+        assert [v.expected_token for v in lint_text(cx, "a b d\n", scope="t")] == ["c"]
+        assert [v.expected_token for v in lint_text(cx, "x b c\n", scope="t")] == ["d"]

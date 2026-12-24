@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
-from skilltree import Skill, SkillTree, Violation, materialize
+from skilltree import Skill, SkillTree, Violation, materialize, skill_name
 from skilltree import validate as validate_tree
 from skilltree.materialize import node_skill_md
 from skilltree.validate import _CRUMB_RE
@@ -67,7 +67,7 @@ def build(exchange: Exchange, repo_dir: str | Path, *, localize: bool = False) -
         tree = SkillTree.load((exchange.base / m.manifest).resolve())
         tree_dir = repo / "trees" / m.name
         materialize(tree, tree_dir, localize=localize)
-        members.append((m.name, node_skill_md(tree_dir, tree.root.name).resolve()))
+        members.append((m.name, node_skill_md(tree_dir, skill_name(tree.root)).resolve()))
 
     master_md = node_skill_md(repo, exchange.master)
     from skilltree.model import PORTABLE_NOTE, crumb_path
@@ -105,7 +105,8 @@ def validate(repo_dir: str | Path, exchange: Exchange) -> list[Violation]:
     found = {(Path(p) if Path(p).is_absolute() else repo / p).resolve()
              for p in _CRUMB_RE.findall(master_md.read_text(encoding="utf-8"))}
     expected = {
-        node_skill_md(repo / "trees" / m.name, SkillTree.load((exchange.base / m.manifest).resolve()).root.name).resolve()
+        node_skill_md(repo / "trees" / m.name,
+                      skill_name(SkillTree.load((exchange.base / m.manifest).resolve()).root)).resolve()
         for m in exchange.trees
     }
     for missing in expected - found:

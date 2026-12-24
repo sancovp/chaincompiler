@@ -28,9 +28,9 @@ def type_lift(name: str, knobs: dict) -> str:
 
 
 def _scores(name: str, from_stdlib: bool, self_: str, becoming: str,
-            knobs: dict) -> dict:
+            knobs: dict, seeded_self: bool) -> dict:
     """Deterministic confidence scores (§5: the emitted *_fit numbers)."""
-    integrates = ("holds" in self_.lower()) or ("integrat" in self_.lower())
+    integrates = seeded_self or ("holds" in self_.lower()) or ("integrat" in self_.lower())
     return {
         "persona_shadow_fit": 1.0 if from_stdlib else 0.6,
         "self_integration_fit": 1.0 if integrates else 0.3,   # purified-Self penalty
@@ -58,5 +58,5 @@ def infer(name: str, *, knobs: dict | None = None, world: dict[str, Seed] | None
     b = becoming or (seed.becoming if seed else type_lift(name, knobs))
 
     return MetaArchetype(name=name, persona=p, shadow=s, self_=i, becoming=b,
-                         odyssey=[], knobs=knobs,
-                         confidence=_scores(name, from_stdlib, i, b, knobs))
+                         odyssey=[], knobs=knobs, seeded_self=seed is not None and i == seed.self_,
+                         confidence=_scores(name, from_stdlib, i, b, knobs, seed is not None and i == seed.self_))

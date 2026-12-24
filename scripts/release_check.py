@@ -2,7 +2,7 @@
 """release_check.py — a release's own checks in one command, run on its tip before its PR is opened (the release flow's
 THE PROOF, `.claude/rules/22-seq-chaincompiler-release.md`).
 
-    python3 scripts/release_check.py --replaced FILE [--only PART …] [--public URL] [--tee-log LOG]
+    python3 scripts/release_check.py --replaced FILE --proofs FILE [--only PART …] [--public URL] [--tee-log LOG]
 
 It refuses to run on a folder with uncommitted changes, or with a `python3` whose packages resolve outside this tree's
 `packages/`: the frontmatter sweep and the tee probe read the working tree, and every generator runs from the
@@ -18,11 +18,16 @@ installed packages, so only a clean tree with its own packages imported is the t
   sentences    each line of `--replaced` — a reading the release rewrote away, taken from the lines its diff removes —
                found nowhere in the source home's tracked text, searched with whitespace flattened so a reading wrapped
                across two lines is found, but in its histories: every `CHANGELOG.md`, the README's `## Changelog`
-               section up to the next `## ` heading, `site/data.json` (which renders that changelog), and every goal
-               file and goal proof under `.claude/goals/` (a merged goal's conditions are never reworded); and always
+               section up to the next `## ` heading, `site/data.json` (which renders that changelog), every goal file and
+               goal proof under `.claude/goals/` (a merged goal's conditions are never reworded) and every dated record
+               under `workspace/records/`; and always
                the readings the flow names: `Promote a chain to golden` outside those histories, `` `cat `` and a
                descent written as a command (`CAT_DESCENT`) in every package's import roots (`import_roots`) and
                `.claude/`, a machine path or a `~/<name>` other than `~/.claude` in a tracked file
+  proofs       each line of `--proofs` — a proof this release rests on that ran before this check, as its name, the
+               commit it ran on and the paths whose code it reads, separated by tabs, the paths from the source home's
+               root and separated by spaces, git's `:!` exclusions among them — still standing for the tip: its commit
+               one the tip holds, and nothing it reads changed since, each changed file named
   publish      the publish dry run: the public repository cloned read-only into a local bare copy, the source home's
                `scalable-publishing/bin/publish_unit.sh` mirroring the tip into it, then in a clone of the result
                `check_changelog.py --require-new`, `update_site.py` exiting 0 and changing no generated file nor leaving
@@ -62,7 +67,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-PARTS = ("generated", "frontmatter", "sentences", "publish", "tee")
+PARTS = ("generated", "frontmatter", "sentences", "proofs", "publish", "tee")
 GENERATED = ("site/data.json", "assets/roadmap.svg", ".claude/rules/chaincompiler_states.md")
 SKILL_ROOTS = ("skills", ".claude/skills", "cc-skills", "personas", "packages")
 IMPORTED = ("chainaios", "chaincompiler", "accc", "corcc", "sccc", "si", "honeyc", "rulecatcher")
@@ -210,7 +215,7 @@ def part_generated(root: Path, py: str, steps: tuple[str, ...] = ("site", "skill
         if "server" in steps:
             r = run([py, "scripts/build_server_tools.py", "--check"], copy, timeout=300)
             if r.returncode:
-                found.append(f"server/initialize.json or server/tools.json is not the real server's: {tail(r)}")
+                found.append(f"a stored answer of the launcher's is not the real server's: {tail(r)}")
     return found
 
 
@@ -260,6 +265,12 @@ def history_line(top: Path, prefix: str, path: str, line: int) -> bool:
         span = changelog_span(top, readme)
         return span is not None and span[0] < line <= span[1]
     return False
+
+
+def record(prefix: str, path: str) -> bool:
+    """A file of the folder's dated records, `workspace/records/`: it keeps what it recorded, old readings among it, and
+    is never published. Its machine paths are still named, since a record is read on other machines."""
+    return path.startswith(f"{prefix}/workspace/records/" if prefix else "workspace/records/")
 
 
 def grep(top: Path, pattern: str, fixed: bool, paths: list[str], files_only: bool = False) -> list:
@@ -370,10 +381,10 @@ def part_sentences(root: Path, replaced: list[str] | None) -> list[str]:
                      "lines its diff removes, or an empty file when it replaced none")
     for s in filter(None, (" ".join(x.split()) for x in replaced or [])):
         found += [f"{p}:{n}: still reads the replaced {s!r}" for p, n in flat_hits(top, s, ["."])
-                  if not history_line(top, prefix, p, n)]
+                  if not history_line(top, prefix, p, n) and not record(prefix, p)]
     golden = "Promote a chain to golden"
     found += [f"{p}:{n}: `{golden}` outside the histories" for p, n in flat_hits(top, golden, [here])
-              if p not in own and not history_line(top, prefix, p, n)
+              if p not in own and not history_line(top, prefix, p, n) and not record(prefix, p)
               and not ("git grep" in git(top, "show", f"HEAD:{p}").splitlines()[n - 1] and f"'{golden}'"
                        in git(top, "show", f"HEAD:{p}").splitlines()[n - 1])]
     # each package's import roots named as they are, since git reads a `*` in a path against the whole path and so
@@ -387,6 +398,40 @@ def part_sentences(root: Path, replaced: list[str] | None) -> list[str]:
               if p not in own and MACHINE_STATED not in t and not history_line(top, prefix, p, n)]
     found += [f"{p}:{n}: names a `~/<name>` other than `~/.claude`" for p, n, _ in grep(top, HOME_NAME.pattern, False, [here])
               if p not in own and not history_line(top, prefix, p, n)]
+    return found
+
+
+# ── proofs ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+def part_proofs(root: Path, proofs: list[str] | None) -> list[str]:
+    """A proof stands for the tip only while the code it read is the tip's: one whose code changed after it ran is run
+    again on the tip before the merge."""
+    if proofs is None:
+        return ["no --proofs file was given, so no proof that ran before this check was held against the tip — give one "
+                "line per proof (its name, its commit and the paths it reads, tab-separated), or an empty file when "
+                "none ran"]
+    top, _ = toplevel(root)
+    nothing = git(top, "hash-object", "-t", "tree", os.devnull).strip()      # the empty tree: against it, every file changed
+    found = []
+    for line in filter(str.strip, proofs):
+        fields = [f.strip() for f in line.split("\t")]
+        if len(fields) != 3 or not all(fields):
+            found.append(f"{line!r} is not a proof's name, its commit and the paths it reads, separated by tabs")
+            continue
+        name, commit, paths = fields
+        held = subprocess.run(["git", "-C", str(top), "merge-base", "--is-ancestor", commit, "HEAD"], capture_output=True)
+        if held.returncode:
+            found.append(f"{name}: ran on {commit}, which is no commit the tip holds — run it on the tip")
+            continue
+        changed = git(top, "diff", "--name-only", commit, "HEAD", "--", *paths.split()).splitlines()
+        if changed:
+            found.append(f"{name}: ran on {commit}, and {len(changed)} file(s) it reads changed since — run it again on "
+                         "the tip:\n" + "\n".join(f"      {path}" for path in changed))
+        elif not git(top, "diff", "--name-only", nothing, "HEAD", "--", *paths.split()).strip():
+            # asked of `git diff` as the change is, since `git ls-files` finds nothing for a nested
+            # folder given with an exclusion
+            found.append(f"{name}: no tracked file is at the paths it is said to read, {paths!r}")
+        else:
+            print(f"  {name}: ran on {commit}, nothing it reads changed since")
     return found
 
 
@@ -477,7 +522,8 @@ launch.Launcher.to_server = lambda self, line: (log("L->S", line), original(self
 here = Path(LAUNCH).parent
 tools = json.loads((here / "tools.json").read_text(encoding="utf-8"))
 init = json.loads((here / "initialize.json").read_text(encoding="utf-8"))
-sys.exit(launch.Launcher(sys.argv[1:], tools, init, inp=Tee(sys.stdin.buffer, "C->L"), out=TeeOut(sys.stdout.buffer)).run())
+spoken = json.loads((here / "protocol_versions.json").read_text(encoding="utf-8"))
+sys.exit(launch.Launcher(sys.argv[1:], tools, init, spoken, inp=Tee(sys.stdin.buffer, "C->L"), out=TeeOut(sys.stdout.buffer)).run())
 '''
 TEE_TASK = ("Call the tool si_read_skill of the self-interpreter server with root_dir {seat} and skill two, then reply "
             "with exactly what it returned and nothing else.")
@@ -641,6 +687,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="a release's own checks, in one command")
     ap.add_argument("--root", default=str(ROOT), help="the ChainCompiler folder of a checkout at the tip")
     ap.add_argument("--replaced", help="a file of the readings the release rewrote away, one per line")
+    ap.add_argument("--proofs", help="a file of the proofs that ran before this check: name, commit, paths read, by tabs")
     ap.add_argument("--only", nargs="*", choices=PARTS, help="run only these parts")
     ap.add_argument("--public", help="the public repository to clone for the publish dry run (default: the unit's)")
     ap.add_argument("--tee-log", help="read this tee-probe log instead of running the probe")
@@ -654,12 +701,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print("  ✓ the folder is committed, and its packages import from this tree")
     replaced = Path(a.replaced).read_text(encoding="utf-8").splitlines() if a.replaced else None
+    proofs = Path(a.proofs).read_text(encoding="utf-8").splitlines() if a.proofs else None
     parts = a.only or list(PARTS)
     total = 0
     for part in parts:
         print(f"## {part}", flush=True)
         found = {"generated": lambda: part_generated(root, py), "frontmatter": lambda: part_frontmatter(root),
-                 "sentences": lambda: part_sentences(root, replaced),
+                 "sentences": lambda: part_sentences(root, replaced), "proofs": lambda: part_proofs(root, proofs),
                  "publish": lambda: part_publish(root, py, a.public),
                  "tee": lambda: part_tee(root, py, a.tee_log)}[part]()
         total += len(found)

@@ -40,13 +40,15 @@ def read_check(project: str | Path) -> dict | None:
     return kept if isinstance(kept, dict) and isinstance(kept.get("check"), list) and kept["check"] else None
 
 
-def run_check(project: str | Path, *, timeout: int = 600, check: list[str] | None = None) -> dict:
+def run_check(project: str | Path, *, timeout: int = 600, check: list[str] | None = None, task: str = "") -> dict:
     """Run the project's done-check in the project's folder and say whether the task is done: `done` is True on
     exit 0, False on any other end — a non-zero exit, a program that is not there or cannot be run, a run past
     `timeout`, a check file that is there and cannot be read — and None when the project carries no check. `check`
     is the command to run in place of the one the file holds now: a caller that read the check before handing the
-    project to an agent runs the one it read, whatever the agent left in the file. Every run is added to the check's
-    own record, the last fifty kept."""
+    project to an agent runs the one it read, whatever the agent left in the file; `task` is the line it read with it.
+    Every run is added to the check's own record, the last fifty kept, with its command where that is not the one the
+    file holds. A file that is gone is written again as the check that ran; a file that is there and cannot be read is
+    left as it stands."""
     project = Path(project).expanduser().resolve()
     kept = read_check(project)
     if kept is None and check is None:
@@ -55,7 +57,8 @@ def run_check(project: str | Path, *, timeout: int = 600, check: list[str] | Non
                     "output": f"{FILE} cannot be read as a done-check"}
         return {"set": False, "done": None, "exit": None, "output": "", "check": None}
     command = [str(part) for part in (check if check is not None else kept["check"])]
-    kept = kept or {"task": "", "check": command, "runs": []}
+    unreadable = kept is None and (project / FILE).exists()
+    kept = kept or {"task": task, "check": command, "runs": []}
     try:
         ran = subprocess.run(command, cwd=project, capture_output=True, text=True, timeout=timeout,
                              stdin=subprocess.DEVNULL)
@@ -68,9 +71,11 @@ def run_check(project: str | Path, *, timeout: int = 600, check: list[str] | Non
         code, output = "timeout", f"the check ran past {timeout} seconds"
     runs = kept.get("runs") if isinstance(kept.get("runs"), list) else []
     kept["runs"] = runs[-(KEPT_RUNS - 1):] + [
-        {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "exit": code}]
+        {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "exit": code,
+         **({} if command == kept["check"] else {"check": command})}]
     try:
-        (project / FILE).write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
+        if not unreadable:
+            (project / FILE).write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
     except OSError:                       # a record that cannot be written never changes the answer
         pass
     return {"set": True, "done": code == 0, "exit": code, "output": output, "check": command,

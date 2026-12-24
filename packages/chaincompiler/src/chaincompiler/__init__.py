@@ -13,13 +13,13 @@ application that orchestrates AC+CoR+SC (construct_language / GBA / HBA / COG) l
 """
 from __future__ import annotations
 
-__version__ = "0.8.0"
+__version__ = "0.8.5"
 
 from .bridge import compile_chain, gate, learn
 from .prime import build_prime
 from .skillpack import skill_markdown, slugify, write_skill
 # the generic compiler-compiler core — the machine the *CC are MADE FROM (DESIGN.md §2). Imports only APE.
-from .forge import Language, forge, gate_language, grammar, package_skill
+from .forge import Language, forge, gate_language, grammar, package_skill, says
 # re-export the APE cognition helper the *CC need, so they route through CC (not around it to APE):
 from prompt_engineering import cor_skeleton
 
@@ -27,6 +27,6 @@ __all__ = [
     "learn", "gate", "compile_chain", "build_prime",
     "write_skill", "skill_markdown", "slugify",
     # the forge core (ACCC/CORCC/SCCC import these DOWN from here):
-    "Language", "forge", "gate_language", "grammar", "package_skill", "cor_skeleton",
+    "Language", "forge", "gate_language", "grammar", "package_skill", "says", "cor_skeleton",
     "__version__",
 ]

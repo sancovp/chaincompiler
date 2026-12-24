@@ -3,7 +3,8 @@
 Each part runs on a clean stand-in and finds nothing, and on a stand-in planting ONE defect of its kind and names it —
 each plant the input the check the part stands in for would fail: the generated files on a committed copy of this
 folder (a stale file, a missing one), the frontmatter on a skills folder, the sentences on a small git repository (a
-reading in the README past its changelog, one on a line naming `git grep`, one wrapped across two lines), the publish
+reading in the README past its changelog, one on a line naming `git grep`, one wrapped across two lines), the proofs on
+a small git repository (code changed after a proof ran, a commit the tip does not hold), the publish
 dry run against a local bare repository standing in for the public one (only where the source home's publisher is
 beside this folder), the tee probe through stand-in logs (an opening probe held, a call written before the real server
 answered, an answer the server never gave), and the refusal to run on a dirty tree or another tree's packages. Run from
@@ -11,6 +12,7 @@ the repository root: `python3 -m pytest scripts/tests`.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -25,6 +27,11 @@ sys.path.insert(0, str(REPO / "scripts"))
 import release_check as rc  # noqa: E402
 
 TOOLS = json.loads((REPO / "server" / "tools.json").read_text(encoding="utf-8"))
+
+
+LACKS = [m for m in ("honeyc", "prompt_engineering") if importlib.util.find_spec(m) is None]
+needs_the_packages = pytest.mark.skipif(bool(LACKS), reason=f"the generators need this repository's environment "
+                                        f"(`./install.sh`): this python3 has no {', '.join(LACKS)}")
 
 
 def git(d: Path, *args: str) -> str:
@@ -62,6 +69,7 @@ def test_packages_imported_from_another_tree_are_refused(home):
 
 
 # ── generated ───────────────────────────────────────────────────────────────────────────────────────────────────────
+@needs_the_packages
 def test_generated_files_as_committed_find_nothing(home):
     assert rc.part_generated(home, sys.executable, steps=("site", "legend")) == []
 
@@ -82,6 +90,7 @@ def test_a_generated_file_the_commit_lacks_is_named(home):
                      "a generated file left untracked"]
 
 
+@needs_the_packages
 def test_a_capability_skill_edited_by_hand_is_named(home):
     p = home / "skills" / "forge-cor" / "SKILL.md"
     p.write_text(p.read_text(encoding="utf-8") + "\nan edit the generator does not make\n", encoding="utf-8")
@@ -145,6 +154,15 @@ def plant(docs: Path, rel: str, text: str) -> None:
 
 def test_sentences_in_the_histories_alone_find_nothing(docs):
     assert rc.part_sentences(docs, [OLD]) == []
+
+
+def test_a_dated_record_keeps_the_readings_it_recorded_and_names_no_machine_path(docs):
+    folder = docs / "workspace" / "records" / "2026-01-01-a-record"
+    folder.mkdir(parents=True)
+    plant(docs, "workspace/records/2026-01-01-a-record/kept.md", f"{OLD}\nPromote a chain to golden\n")
+    assert rc.part_sentences(docs, [OLD]) == []
+    plant(docs, "workspace/records/2026-01-01-a-record/kept.md", "kept at /" + "Users/someone/x\n")
+    assert any("names a machine path" in f for f in rc.part_sentences(docs, []))
 
 
 def test_a_replaced_sentence_still_read_is_named(docs):
@@ -305,6 +323,43 @@ def test_a_cat_under_a_where_given_as_one_string_is_named(docs):
     assert any("packages/strwhere/src/m.py:1: descends with `cat `" in f for f in rc.part_sentences(docs, []))
 
 
+# ── proofs ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+@pytest.fixture()
+def proven(tmp_path: Path) -> tuple[Path, str]:
+    """A repository whose one proof ran on its first commit, and that commit."""
+    for path in ("packages/a.py", "docs/a.md", "base/one/src/b.py"):
+        (tmp_path / path).parent.mkdir(parents=True)
+        (tmp_path / path).write_text("one\n", encoding="utf-8")
+    git(tmp_path, "init", "-q")
+    commit_all(tmp_path)
+    return tmp_path, git(tmp_path, "rev-parse", "--short", "HEAD").strip()
+
+
+def test_a_proof_whose_code_is_the_tips_stands_whatever_else_changed(proven):
+    top, ran = proven
+    (top / "docs" / "a.md").write_text("two\n", encoding="utf-8")
+    commit_all(top, "a document")
+    assert rc.part_proofs(top, [f"the forge\t{ran}\tpackages", ""]) == []
+    assert rc.part_proofs(top, [f"the forge\t{ran}\t. :!*.md"]) == []
+    assert rc.part_proofs(top, [f"the forge\t{ran}\tbase/one/src :!*.md"]) == []        # a nested folder and an exclusion
+
+
+def test_a_proof_older_than_a_change_to_the_code_it_reads_is_refused_naming_the_file(proven):
+    top, ran = proven
+    (top / "packages" / "a.py").write_text("two\n", encoding="utf-8")
+    commit_all(top, "a fix")
+    found = rc.part_proofs(top, [f"the forge\t{ran}\tpackages"])
+    assert len(found) == 1 and found[0].startswith(f"the forge: ran on {ran}, and 1 file(s)") and "packages/a.py" in found[0]
+
+
+def test_a_proof_that_cannot_be_held_against_the_tip_is_named(proven):
+    top, ran = proven
+    assert "no commit the tip holds" in rc.part_proofs(top, ["the forge\t0123456789\tpackages"])[0]
+    assert "no tracked file" in rc.part_proofs(top, [f"the forge\t{ran}\tpackagez"])[0]
+    assert "separated by tabs" in rc.part_proofs(top, [f"the forge {ran} packages"])[0]
+    assert "no --proofs file was given" in rc.part_proofs(top, None)[0]
+
+
 def test_the_folder_itself_states_no_replaced_flow_reading():
     # this folder at its tip: the flow's own readings are absent, the lines stating these checks excepted
     assert rc.part_sentences(REPO, []) == []
@@ -337,7 +392,7 @@ def public(tmp_path: Path, readme: str) -> Path:
     pub.mkdir()
     git(pub, "init", "-q")
     (pub / "README.md").write_text(readme, encoding="utf-8")
-    commit_all(pub, "the public repository before the release")
+    commit_all(pub, "Publish base/chaincompiler (0123456789)")      # the publisher refuses a repository it never published
     return pub
 
 

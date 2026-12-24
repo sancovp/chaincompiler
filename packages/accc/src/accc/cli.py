@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sqlite3
 import tempfile
 
 import click
 
+from chaincompiler.forge import chains, says
+
 from .forge import forge, gate, grammar, prime
 from .notation import SEED_LANGUAGES
+from .render import parse_ac
 
 
 @click.group()
@@ -22,9 +26,14 @@ def main() -> None:
 @click.option("--db", default=".accc.db")
 @click.option("--strict/--shape-only", default=False, help="Pin focus vocabulary (strict) or shape only.")
 def forge_cmd(name: str, examples_file: Path, db: str, strict: bool) -> None:
-    """Forge an AC language NAME from EXAMPLES_FILE (one chain per line)."""
-    examples = [ln for ln in examples_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    lang = forge(name, examples, db=db, strict=strict)
+    """Forge an AC language NAME from EXAMPLES_FILE (one chain per line; a line that opens with `#` is a comment)."""
+    try:
+        examples = chains(examples_file.read_text(encoding="utf-8"))
+        for example in examples:                     # the corpus is given whole, so a bad line is named before any is learned
+            parse_ac(example)
+        lang = forge(name, examples, db=db, strict=strict)
+    except (ValueError, sqlite3.OperationalError) as exc:             # a file that is no text, a place no store can be made in
+        raise click.UsageError(str(exc))
     click.echo(f"forged '{lang.name}' (scope {lang.scope}, {lang.rule_count} rules):")
     for line in grammar(lang):
         click.echo("  " + line)
@@ -59,11 +68,9 @@ def demo() -> None:
 
         click.echo("\n══ 5. GATE — an off-domain AC (planning foci in the debug language) ══")
         wrong = "[Goal] ⇒ [Constraints] ⇒ [Evidence] ⇒ |Plan|"
-        v, fixes = gate(debug, wrong)
+        v, _ = gate(debug, wrong)
         if v:
-            vio, fx = v[0], fixes[0]
-            click.echo(f"  {wrong}\n    ✗ {vio.verdict}: expected {vio.expected_token!r}, "
-                       f"found {vio.found_token!r}; fix: {list(fx.candidate_tokens) or fx.reason}")
+            click.echo(f"  {wrong}\n    ✗ {says(v[0])}")
         else:
             click.echo("  (clean — shape matched; strict vocab not violated)")
 

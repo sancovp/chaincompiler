@@ -13,7 +13,7 @@
     <marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c4c4bf"/></marker>
   </defs>
 
-  <text x="24" y="30" font-size="12" font-weight="700" letter-spacing=".08em" fill="#9a9a96">SKILLTREE — only the root auto-loads; cat-breadcrumbs reach the rest</text>
+  <text x="24" y="30" font-size="12" font-weight="700" letter-spacing=".08em" fill="#9a9a96">SKILLTREE — only the root auto-loads; Read-breadcrumbs reach the rest</text>
 
   <!-- root -->
   <rect x="300" y="48" width="170" height="50" rx="9" class="root"/>
@@ -23,8 +23,8 @@
   <!-- edges to children -->
   <path class="edge" d="M360 98 C320 130, 250 130, 210 158"/>
   <path class="edge" d="M410 98 C450 130, 520 130, 560 158"/>
-  <text x="250" y="128" class="cat">cat …/reason/…/SKILL.md</text>
-  <text x="470" y="128" class="cat">cat …/debug/…/SKILL.md</text>
+  <text x="250" y="128" class="cat">Read …/reason/…/SKILL.md</text>
+  <text x="470" y="128" class="cat">Read …/debug/…/SKILL.md</text>
 
   <!-- children -->
   <rect x="120" y="160" width="180" height="50" rx="9" class="node"/>
@@ -38,9 +38,9 @@
   <path class="edge" d="M170 210 C150 245, 120 245, 110 270"/>
   <path class="edge" d="M240 210 C270 245, 300 245, 315 270"/>
   <path class="edge" d="M560 210 V270"/>
-  <text x="60"  y="245" class="cat">cat …/thinklikeeinstein</text>
-  <text x="300" y="262" class="cat">cat …/simplify-attn</text>
-  <text x="575" y="245" class="cat">cat …/debug-attn</text>
+  <text x="60"  y="245" class="cat">Read …/thinklikeeinstein</text>
+  <text x="300" y="262" class="cat">Read …/simplify-attn</text>
+  <text x="575" y="245" class="cat">Read …/debug-attn</text>
 
   <!-- leaves -->
   <rect x="30" y="272" width="170" height="54" rx="9" class="leaf"/>

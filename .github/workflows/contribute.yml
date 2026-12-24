@@ -3,9 +3,9 @@ name: contribute
 # Validates a marketplace contribution (a PR that edits registry.json).
 # SECURITY: this is `pull_request` (NOT pull_request_target) — fork PRs get a
 # read-only token and no secrets. Contributions are DATA (pointers), never code
-# we execute. The gate is the market package's `ccmarket validate-registry`,
-# installed from a checkout of the BASE branch (a PR cannot swap out its own
-# gate), run against the PR's registry.json only.
+# we execute. The gate is the market package's `registry.py`, run by its path
+# from a checkout of the BASE branch (a PR cannot swap out its own gate), on the
+# standard library alone, against the PR's registry.json only.
 on:
   pull_request:
     paths:

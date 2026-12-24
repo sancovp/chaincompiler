@@ -32,7 +32,11 @@ _NONASCII = re.compile(r"[^\x00-\x7f]+")
 _IDENT = re.compile(r"[A-Za-z][A-Za-z0-9]*")
 _HEADER = re.compile(r"^\[([A-Za-z][A-Za-z0-9]*)\]:\s*(.*)$", re.M)
 _VARDEFS = re.compile(r"\[VarDefs\]:\s*\{(.*?)\}\s*(?:\n|$)", re.S)
-_STEP = re.compile(r"⚙️([0-9][0-9.]*)\)\s*`?(.*)")
+_STEP = re.compile(r"⚙️([0-9][0-9.]*)\)|(?<!-)⚙️([0-9][0-9.]*)(?=\[)")        # `⚙️4) …`, `⚙️4.1[…`
+_TAG = re.compile(r"\[(/?)([A-Za-z][A-Za-z0-9]*)\]")                           # what opens a block or closes one
+_OPENS = re.compile(r"^[\s`*]*\[(/?)([A-Za-z][A-Za-z0-9]*)\]")                 # a block's open or close that opens a line
+_JOINS = " \t`*_+-|>#,.;:!?'\"()[]{}~/\\=&"                                     # what may stand before a step's marker and say nothing
+_READ = ("ROLE", "CogID", "LAW", "Mission", "FnMx", "ActsLike", "OutputWrapper", "VarDefs")    # the headers a program is read by
 _CTRL = re.compile(r"\b(if|while|for|end)\b|🔁", re.I)
 
 
@@ -84,18 +88,57 @@ def extract_legend(text: str):
 
 
 # ---- ⚙️ steps → workflow ----------------------------------------------------
+def _up_to_its_close(lines: list[str]) -> list[str]:
+    """The last step's lines, up to a `[/Tag]` that opens a line and closes no tag the step has named, or to a header
+    the program is read by. A tag the step names, by its open or by its close, is taken for its own, so what follows
+    its close is kept: a line too many is seen, and one lost is not."""
+    named: set[str] = set()
+    for k, line in enumerate(lines):
+        header, tag = _HEADER.match(line), _OPENS.match(line)
+        if k and ((header and header.group(1) in _READ) or (tag and tag.group(1) and tag.group(2) not in named)):
+            return lines[:k]
+        named.update(name for _, name in _TAG.findall(line))
+    return lines
+
+
 def extract_workflow(text: str) -> list[dict]:
-    """The numbered ⚙️N) steps, in order, with detected control-flow keywords."""
+    """The numbered ⚙️ steps, in order. The first marker on a line starts a step, and any other on that line is its
+    text. A step is everything from its marker to the next step's, a line that is only the `+` joining two of them left
+    out. The last one ends at a `[/Tag]` that opens a line and closes no tag the step has named, or at a header the
+    program is read by. A step's control-flow keywords are read from its first
+    line alone, the line it is marked on, and `body` is its text's first 140 characters."""
+    found: list[tuple[str, list[str]]] = []
+    for line in text.splitlines():
+        m = _STEP.search(line)
+        if m:
+            if found and line[:m.start()].strip(_JOINS):
+                found[-1][1].append(line[:m.start()].rstrip())
+            found.append((m.group(1) or m.group(2), [line[m.end():].rstrip()]))
+        elif found and line.strip() != "+":
+            found[-1][1].append(line.rstrip())
+    if found:
+        found[-1] = (found[-1][0], _up_to_its_close(found[-1][1]))
     steps = []
-    for num, body in _STEP.findall(text):
-        body = body.strip().rstrip("`").strip()
-        ctrl = sorted({m.group(0).lower() for m in _CTRL.finditer(body)})
+    for num, lines in found:
+        body = "\n".join(lines).strip()
+        if body.startswith("`") and not body.startswith("```") and (
+                body.count("`") % 2 or (body.count("`") == 2 and body.endswith("`"))):
+            body = body[1:]                                      # a backtick round the step, never one of its own
+        if body.endswith("`") and not body.endswith("```") and body.count("`") % 2:
+            body = body[:-1]
+        body = body.strip()
+        ctrl = sorted({m.group(0).lower() for m in _CTRL.finditer(body.split("\n", 1)[0])})
         steps.append({"step": num, "ctrl": ctrl, "body": body[:140], "text": body})
     return steps
 
 
 # ---- walking the workflow ---------------------------------------------------
 _RANGE = re.compile(r"⚙️([0-9][0-9.]*)\s*-\s*⚙️([0-9][0-9.]*)")
+
+
+def _number(step: str) -> tuple[int, ...]:
+    """A step's number as its parts, so `4.10` comes after `4.9`."""
+    return tuple(int(part) for part in re.findall(r"[0-9]+", step))
 
 
 @dataclass
@@ -123,15 +166,20 @@ class Workflow:
         return None if self.done or not self.steps else self.steps[self.at]
 
     def _loop_start(self, step: dict) -> int | None:
-        """The index a `🔁` step sends the walk back to, or None when the step is no loop."""
+        """The index a `🔁` step sends the walk back to, or None when the step is no loop: its range's first step, and
+        where the workflow has no step of that number up to the loop step, the first one it has past it up to there. A
+        range that names none of those, and a `🔁` with no range, send it back to the workflow's first step — a step
+        marked `🔁` is always a loop and a loop never leads on, so no range lets the terminal step be reached before a
+        whole round."""
         if "🔁" not in step.get("ctrl", []):
             return None
-        m = _RANGE.search(step.get("text") or step.get("body") or "")
-        first = m.group(1) if m else None
-        for i, s in enumerate(self.steps):
-            if s["step"] == first:
-                return i
-        return 0 if m is None else None
+        m = _RANGE.search((step.get("text") or step.get("body") or "").split("\n", 1)[0])       # the line it is marked on
+        if m is None:
+            return 0
+        behind = [s["step"] for s in self.steps[:self.at + 1]]
+        if m.group(1) in behind:
+            return behind.index(m.group(1))
+        return next((i for i, n in enumerate(behind) if _number(n) >= _number(m.group(1))), 0)
 
     def advance(self, *, confirm: bool = False) -> dict | None:
         """Finish the current step and move to the next one. At a loop step the walk goes back for another round,
@@ -260,8 +308,11 @@ def _render_body(p: Persona) -> str:
               if h.get(key)]
     if fields:
         identity += ["", *fields]
-    steps = [f"{s['step']}. {s['body']}" + (f"  _[{', '.join(s['ctrl'])}]_" if s["ctrl"] else "")
-             for s in p.steps]
+    steps = []
+    for s in p.steps:                       # a step's first line with its control flow, the rest of it beneath
+        first, *rest = (s.get("text") or s["body"]).split("\n")
+        steps += [f"{s['step']}. {first}" + (f"  _[{', '.join(s['ctrl'])}]_" if s["ctrl"] else ""),
+                  *(f"   {line}" if line else "" for line in rest)]
     return GlyphPersonaSyntax(
         identity=Text(text="\n".join(identity)),
         legend=Text(text="\n".join(["## Legend (the glyph vocabulary)", "```", render_legend(p.legend), "```"])),
@@ -288,9 +339,13 @@ def lint_pipeline(p: Persona) -> dict | None:
 
 
 def compile_persona(text: str, out_dir: str | Path) -> dict:
-    """Compile a glyph-persona-program → `<cogid>/SKILL.md` + `legend.json`."""
+    """Compile a glyph-persona-program → `<cogid>/SKILL.md` + `legend.json`. Raises `ValueError`, before anything is
+    written, for a text that holds none of a persona program's three layers."""
     from glyphsteer import save_legend
     p = parse_persona(text)
+    if not (p.fields or p.steps or vardefs_text(text)):
+        raise ValueError("this is no persona program: it holds no `[ROLE]: …` header, no `[VarDefs]: { … }` legend and "
+                         "no `⚙️1) …` step")
     skill_path = write_skill(p.name, p.description, _render_body(p), out_dir=out_dir,
                              extra={"glyphs": p.legend.code(p.legend.glyphs[:1]) or ""})
     legend_path = skill_path.parent / "legend.json"

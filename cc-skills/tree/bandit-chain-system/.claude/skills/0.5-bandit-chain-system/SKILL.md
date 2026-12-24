@@ -11,7 +11,7 @@ flavors: given a task you pick an arm — **select** a golden chain (exploit) or
 **construct** a new one (explore). This skill is your headline construct move:
 **roll up the AC→CoR→SC algebra and CLOSE it** into a *domain-specific persona*.
 
-**Run its Python** from a plugin install with `uv run --no-project --with chainaios==0.8.0 --with glyphsteer==0.8.0 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`.
+**Run its Python** in the installed plugin with `python3 "${CLAUDE_PLUGIN_ROOT}/run.py" --with chainaios --with glyphsteer python3` — write the block to a file in your project and give it that file's path — in a clone of the public repository where `./install.sh` ran, with the clone's `python3`, and in a copy of this skill outside both, with `uv run --no-project --with chainaios --with glyphsteer python3`.
 
 ## What "roll up an algebra and close it" means
 

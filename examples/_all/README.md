@@ -1,19 +1,18 @@
 # `examples/_all` — the everything example
 
 One domain — **`reviewer`** (a cognition system that reviews & grades a claim) —
-flowed through **every package** in the monorepo, end to end, each stage asserting,
-ending in a verifiable round-trip.
+taken through **every package** in the monorepo, end to end, each stage asserting.
 
 This is the **dogfood**: if `./install.sh` worked, this runs green from a clean
-clone and proves the whole stack *composes on a single artifact* — not ten isolated
-demos, but one thing built by all ten tools in sequence.
+clone and shows every package at work in one run. Its test watches the run and refuses a
+package whose code is never executed.
 
 ```bash
 ./install.sh                         # once
-python3 examples/_all/run_all.py     # → 7 stages, 9 packages
+python3 examples/_all/run_all.py     # → 12 stages, every package
 ```
 
-## The 7 stages (each produces or consumes the ONE type: a `<name>/SKILL.md`)
+## The 12 stages
 
 | # | stage | package(s) | what it proves |
 |---|-------|-----------|----------------|
@@ -24,14 +23,16 @@ python3 examples/_all/run_all.py     # → 7 stages, 9 packages
 | 5 | **organize** | `skilltree` | the cognition becomes a `cat`-breadcrumb tree — materialized, validated, searchable |
 | 6 | **steer** | `glyphsteer` | a glyph facet pins the right chunk; the marker is **stripped from the returned text** (HIDE invariant) |
 | 7 | **interpret** | `si` | the self-interpreter walks the tree to its leaves and runs a chain-dialect snippet |
+| 8 | **library** | `personapack` → `personacc` | a ready persona lints clean and is packaged as a skill |
+| 9 | **archetype** | `archetype` | the reviewer's archetype is well-formed and written as a skill |
+| 10 | **roll up** | `skillchain-compiler` | the skills made above compose into one chain, itself a skill |
+| 11 | **promote** | `goldenreq` | filing a request marks nothing; a handler's accept does |
+| 12 | **publish** | `market` | the chain is listed `unverified`, and an entry that verifies itself is refused |
 
-The only monorepo package **not** in the flow is the legacy standalone
-`skillchain-compiler` (superseded by `sccc`).
+## What it shows
 
-## Why this is the proof that matters
-
-Tests inside each package prove *that package* does what it says. `_all` proves the
-**closed algebra**: every operation produces or consumes the same type (a skill dir),
-so the output of one tool is legal input to the next — `persona → honeyc → gate →
-construct → tree → steer → custody → interpret` round-trips without an adapter at any
-seam. That closure is the whole thesis; this file is where you watch it hold.
+Tests inside each package prove *that package* does what it says. `_all` shows them together. The stages that make
+something — the persona, the language, the tree, the library's persona, the archetype, the roll-up — each make the one
+type, a skill dir, and what one stage made is taken by a later one with no adapter between: the self-interpreter walks the
+tree, the roll-up composes the archetype, the persona and the attention chain, and the registry lists the roll-up. The
+engine's stages, honeyc, the gate and the steering, work on text of their own.

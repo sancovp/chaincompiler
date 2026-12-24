@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from lark import Lark, Transformer, v_args
+from lark.exceptions import LarkError
 
 from .ast_nodes import (
     Assignment,
@@ -135,9 +136,21 @@ def get_parser() -> Lark:
     return _PARSER
 
 
+class ParseError(ValueError):
+    """A text the grammar does not read, said in one line: where it stops, and what stands there."""
+
+
 def parse_text(text: str) -> Program:
-    tree = get_parser().parse(text)
-    return _ToAst().transform(tree)
+    """The program `text` states. Raises `ParseError` for a text the grammar does not read."""
+    try:
+        return _ToAst().transform(get_parser().parse(text))
+    except LarkError as exc:
+        line, column = getattr(exc, "line", None), getattr(exc, "column", None)
+        rows = text.splitlines()
+        if isinstance(line, int) and isinstance(column, int) and 0 < line <= len(rows) and 0 < column <= len(rows[line - 1]):
+            raise ParseError(f"{rows[line - 1]!r} cannot be read from its character {column}, "
+                             f"{rows[line - 1][column - 1]!r}") from exc
+        raise ParseError(f"{text!r} ends before what it states is whole") from exc
 
 
 def parse_path(path: Path | str) -> Program:

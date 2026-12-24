@@ -11,7 +11,7 @@ pip install chaincompiler-market
 - **An exchange** holds several skill trees in one repository under one master: `ccmarket exchange build <manifest>
   <repo>`, `ccmarket exchange validate <manifest> <repo>` (exits 1 on any error). A manifest is JSON or YAML.
 - **The reports queue** records a skill that was needed and missing, or should have been used: `ccmarket report-missed`,
-  `ccmarket mark-problem`, `ccmarket reports`, `ccmarket resolve`.
+  `ccmarket mark-problem`, `ccmarket reports`, `ccmarket resolve`. Several programs may file at once.
 - **The registry** is the marketplace's one list (`registry.json`): entries that point at what was made, each
   `unverified`, `verified` or `featured`. It takes a skill, a tree, an exchange, a tool server, a child registry, and
   the five kinds an instance of ChainCompiler makes: an AIOS, a skillchain, a chain of reasoning, an attention chain and

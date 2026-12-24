@@ -9,7 +9,7 @@ compile the transformation law, don't list the archetypes. Spec: ARCHETYPE-COMPI
 """
 from __future__ import annotations
 
-__version__ = "0.8.0"
+__version__ = "0.8.5"
 
 from .model import HJ, KNOBS, MetaArchetype, Seed
 from .stdlib import CYBERNETIC_CITY, CYCLE, PANTHEON, next_in_cycle, seed_for
@@ -17,7 +17,7 @@ from .infer import infer, denied_inverse, integrate, type_lift
 from .odyssey import generate_odyssey, aut_web, quines
 from .validate import validate, is_valid
 from .emit import readable, triples, prolog, cypher, to_json, emit, emit_skill
-from .compile import compile_archetype, compile_chain, compile_world
+from .compile import compile_archetype, compile_chain, compile_source, compile_world
 from .parser import Stmt, parse
 
 __all__ = [
@@ -27,6 +27,6 @@ __all__ = [
     "generate_odyssey", "aut_web", "quines",
     "validate", "is_valid",
     "readable", "triples", "prolog", "cypher", "to_json", "emit", "emit_skill",
-    "compile_archetype", "compile_chain", "compile_world",
+    "compile_archetype", "compile_chain", "compile_source", "compile_world",
     "Stmt", "parse", "__version__",
 ]

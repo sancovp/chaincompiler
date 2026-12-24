@@ -10,7 +10,8 @@ provenance strata, three honest grades (entry.GRADES):
   proven-in-forge     the four AEGIS personas (Aegis, SdnaSynth, HormoziAegis,
                       FrameBudgetGuardian), their CoR specs and atoms copied from the forge
                       script of ChainCompiler's maker agent, and ParamitaReader — each
-                      seated through `make_gba` and closed by this package's own test.
+                      seated through `make_gba` and closed by `prove`, which this
+                      package's own test runs on every entry.
   tested-with-receipt Bodhisattva and SamayaReviewer — seated into real GBAs by a live
                       LLM which left what it made; the build script, the task and what
                       was made are in this package's `evidence/` folder.
@@ -27,6 +28,8 @@ Honesty notes:
     forge_aegis.py; do not edit them here — edit at the source and re-vendor.
 """
 from __future__ import annotations
+
+from pathlib import Path
 
 from corcc import cor_chain
 from corcc.notation import PersonaSpec, Move, SEED_PERSONAS
@@ -409,6 +412,10 @@ def _e(bundle: PersonaBundle, *, terms, notes, provenance, grade, receipt, domai
                      provenance=provenance, activation_grade=grade, receipt=receipt, domain=domain)
 
 
+# what stands behind `proven-in-forge`: a check whoever holds the package can run
+FORGE_RECEIPT = "personapack.prove(<its name>) — seats it through make_gba and reads the agent closed"
+
+
 def _build_pack() -> dict[str, PackEntry]:
     entries: list[PackEntry] = []
 
@@ -448,8 +455,7 @@ def _build_pack() -> dict[str, PackEntry]:
         provenance="compiloape/aegis/forge_aegis.py — the 2023 'Aegis, the Transcendent Guardian' "
                    "EWSO megaprompt, compiled through the forge (kill-criteria checks pass)",
         grade="proven-in-forge",
-        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
-                "make_gba and the agent is closed", domain="mentorship/mastery-progression"))
+        receipt=FORGE_RECEIPT, domain="mentorship/mastery-progression"))
     entries.append(_e(
         _bundle(SDNA_SYNTH, SDNA_SYNTH_BLOCKS, SDNA_SYNTH_ACS),
         terms=("synthesize a character", "constructor", "von Neumann", "mint", "SDNA"),
@@ -459,8 +465,7 @@ def _build_pack() -> dict[str, PackEntry]:
         provenance="compiloape/aegis/forge_aegis.py — Aegis's SDNA_Synth character-creation command "
                    "(the progenitor arm; = roll_up_algebra/construct_into)",
         grade="proven-in-forge",
-        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
-                "make_gba and the agent is closed", domain="meta/character-synthesis"))
+        receipt=FORGE_RECEIPT, domain="meta/character-synthesis"))
     entries.append(_e(
         _bundle(HORMOZI_AEGIS, HORMOZI_BLOCKS, HORMOZI_ACS),
         terms=("grand slam offer", "value stack", "trim and stack", "cost vs value"),
@@ -470,8 +475,7 @@ def _build_pack() -> dict[str, PackEntry]:
         provenance="compiloape/aegis/forge_aegis.py — HormoziAegis, minted LIVE through SDNA_Synth "
                    "as the trim-and-stack specimen",
         grade="proven-in-forge",
-        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
-                "make_gba and the agent is closed", domain="offers/value-engineering"))
+        receipt=FORGE_RECEIPT, domain="offers/value-engineering"))
     entries.append(_e(
         _bundle(FRAME_BUDGET_GUARDIAN, FBG_BLOCKS, FBG_ACS),
         terms=("frame budget", "60fps", "level of detail (LOD)", "millisecond budget"),
@@ -481,8 +485,7 @@ def _build_pack() -> dict[str, PackEntry]:
         provenance="compiloape/aegis/forge_aegis.py — designed by a live Sonnet running SDNA_Synth "
                    "(probes/frame-budget-guardian.md, run 2), then minted into the Aegis AIOS",
         grade="proven-in-forge",
-        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
-                "make_gba and the agent is closed", domain="realtime-graphics/performance"))
+        receipt=FORGE_RECEIPT, domain="realtime-graphics/performance"))
 
     # ── the proof runs — Bodhisattva and SamayaReviewer tested with a receipt, ParamitaReader proven in the forge ──
     entries.append(_e(
@@ -521,8 +524,7 @@ def _build_pack() -> dict[str, PackEntry]:
         provenance="the paramitas (Mahayana perfections) bound to a codebase-reading CoR, seated into an agent "
                    "and run over a small multi-file codebase; no record of what that session found was kept",
         grade="proven-in-forge",
-        receipt="tests/test_personapack.py — test_every_entry_seats_and_builds_a_closed_gba seats it through "
-                "make_gba and the agent is closed",
+        receipt=FORGE_RECEIPT,
         domain="code-retrieval/reading"))
 
     return {e.bundle.name.lower(): e for e in entries}
@@ -538,6 +540,18 @@ def get(name: str) -> PackEntry:
         return PACK[name.lower()]
     except KeyError:
         raise KeyError(f"no persona {name!r} in the pack; have: {sorted(PACK)}") from None
+
+
+def prove(name: str) -> dict:
+    """Seat a persona as an agent in scratch space, through chainaios's `make_gba`, and read the agent's closure again
+    from disk: the check behind the grade `proven-in-forge`. Returns `chainaios.check_gba`'s report, whose `closed` is
+    the answer. The agent is on no record of made agents, since it is gone when this returns. chainaios comes with the
+    extra `forge`."""
+    import tempfile
+    from chainaios import check_gba, make_gba
+    entry = get(name)
+    with tempfile.TemporaryDirectory(prefix="personapack-") as scratch:
+        return check_gba(make_gba(entry.name, Path(scratch) / "agent", record=False, **seat(name)).root)
 
 
 def bundle(name: str) -> PersonaBundle:

@@ -4,9 +4,10 @@
 The launcher answers Claude Code's `initialize` and `tools/list` before the real server is up, so what it answers must
 be the real server's own. This asks the self-interpreter over stdio, as a client does, with the `python3` running this
 script: `initialize` asking for a protocol version newer than any — the real server answers its newest, and its
-capabilities — then `notifications/initialized`, then `tools/list`. It writes `server/initialize.json` (that answer)
-and `server/tools.json` (the tool list). Run it where `si` imports from this tree (`./install.sh`); `--check` writes
-nothing and exits 1 when either stored file differs from the server's answer, or when the server stops serving tools.
+capabilities — then `notifications/initialized`, then `tools/list`. It writes `server/initialize.json` (that answer),
+`server/tools.json` (the tool list) and `server/protocol_versions.json` (every version the real server's `initialize`
+accepts, the set its own library decides by). Run it where `si` imports from this tree (`./install.sh`); `--check` writes
+nothing and exits 1 when a stored file differs from the server's answer, or when the server stops serving tools.
 
     python3 scripts/build_server_tools.py [--check]
 """
@@ -53,7 +54,13 @@ def live(timeout: float = 120) -> tuple[dict, dict]:
         p.terminate()
 
 
-def render(obj: dict) -> str:
+def spoken() -> list[str]:
+    """The protocol versions the real server's `initialize` accepts, from the library it runs on."""
+    from mcp_types.version import HANDSHAKE_PROTOCOL_VERSIONS
+    return list(HANDSHAKE_PROTOCOL_VERSIONS)
+
+
+def render(obj: dict | list) -> str:
     return json.dumps(obj, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
@@ -62,20 +69,21 @@ def main(argv: list[str]) -> int:
     if "tools" not in init.get("capabilities", {}):
         print("✗ the self-interpreter no longer serves tools — the launcher's answers cannot stand for it")
         return 1
-    files = {SERVER / "initialize.json": render(init), SERVER / "tools.json": render(tools)}
+    files = {SERVER / "initialize.json": render(init), SERVER / "tools.json": render(tools),
+             SERVER / "protocol_versions.json": render(spoken())}
     if "--check" in argv:
         stale = [f.relative_to(ROOT).as_posix() for f, text in files.items()
                  if not f.is_file() or f.read_text(encoding="utf-8") != text]
         if stale:
             print(f"✗ {' · '.join(stale)} differ from the self-interpreter's own answers — run scripts/build_server_tools.py")
             return 1
-        print(f"✓ server/initialize.json and server/tools.json are the self-interpreter's own answers "
+        print(f"✓ the launcher's three stored files are the self-interpreter's own answers "
               f"(protocol {init['protocolVersion']}, {len(tools['tools'])} tools)")
         return 0
     for f, text in files.items():
         f.write_text(text, encoding="utf-8")
-    print(f"✓ wrote server/initialize.json (protocol {init['protocolVersion']}) and server/tools.json "
-          f"({len(tools['tools'])} tools)")
+    print(f"✓ wrote server/initialize.json (protocol {init['protocolVersion']}), server/tools.json "
+          f"({len(tools['tools'])} tools) and server/protocol_versions.json")
     return 0
 
 

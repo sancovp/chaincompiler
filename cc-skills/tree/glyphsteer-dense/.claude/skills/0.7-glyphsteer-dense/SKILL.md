@@ -1,34 +1,30 @@
 ---
 name: 0.7-glyphsteer-dense
-description: "[0.7] Use when running GlyphSteer's DENSE regime \u2014 embedding-based emoji steering via the containerized ONNX sidecar. Covers standing up the glyphsteer-serve Docker image, the MANDATORY emoji-collapse gate (many models map all emoji to one token), the magnitude probe, and the anchor metric-reshape (steer.sim_eff). Triggers on \"glyphsteer dense\", \"embedding steering\", \"emoji direction\", \"glyphsteer sidecar\", \"magnitude probe\", \"anchor reshape\", \"is the dense nudge big enough\"."
+description: "[0.7] Use when running GlyphSteer's DENSE regime \u2014 embedding-based emoji steering through a local ONNX model, or an embedding server elsewhere. Covers running the model, the MANDATORY emoji-collapse gate (many models map all emoji to one token), the magnitude probe, and the anchor metric-reshape (steer.sim_eff). Triggers on \"glyphsteer dense\", \"embedding steering\", \"emoji direction\", \"glyphsteer sidecar\", \"magnitude probe\", \"anchor reshape\", \"is the dense nudge big enough\"."
 ---
 
-# GlyphSteer — the dense regime (containerized)
+# GlyphSteer — the dense regime
 
 The dense half steers retrieval by the emoji's **learned direction** in embedding space.
-The heavy neural runtime lives in a Docker sidecar (`fastembed → onnxruntime`, **no torch**);
-the host calls it over HTTP and the steer/probe math runs host-side in pure numpy.
+The neural runtime is `fastembed → onnxruntime`, **no torch**: it runs in this same Python, or behind a server
+another machine holds, called over HTTP. The steer/probe math is pure numpy either way. No container is needed.
 
-**Run its Python** from a plugin install with `uv run --no-project --with glyphsteer==0.8.0 python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`. For the local fastembed backend instead of the sidecar, run it with `uv run --no-project --with "glyphsteer[dense]==0.8.0" python3`.
+**Run its Python** in the installed plugin with `python3 "${CLAUDE_PLUGIN_ROOT}/run.py" --with glyphsteer python3` — write the block to a file in your project and give it that file's path — in a clone of the public repository where `./install.sh` ran, with the clone's `python3`, and in a copy of this skill outside both, with `uv run --no-project --with glyphsteer python3`.
 
-> The sidecar's compose file and the probes below are in a clone of the public repository: run every
-> `packages/...` command from the clone's root (`.../chaincompiler`).
+> The probes below are in a clone of the public repository: run every `packages/...` command from the clone's root
+> (`.../chaincompiler`).
 
-## 1. Stand up the sidecar
+## 1. Choose the model
 
 ```bash
-cd packages/glyphsteer/serve
-# byte-aware multilingual model — REQUIRED (see the collapse gate below)
-GLYPHSTEER_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 \
-  docker compose up --build -d
-curl localhost:8088/health      # {"status":"ok","model":"...MiniLM-L12-v2"}
-curl localhost:8088/info        # {"model":"...","dim":384}
-export GLYPHSTEER_EMBED_URL=http://localhost:8088   # host now uses the sidecar
+# byte-aware multilingual model — REQUIRED (see the collapse gate below); its weights are fetched once, at first use
+export GLYPHSTEER_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 ```
 
-The host `dense.embed(texts)` auto-routes to the container when `GLYPHSTEER_EMBED_URL` is set
-(stdlib urllib — no host deps). Backends: `remote` (container, default when the env var is
-set), `fastembed` (local ONNX), `st` (local sentence-transformers).
+`dense.embed(texts)` runs the model here with the `dense` extra (`fastembed`), or `st` (local sentence-transformers).
+Where a server holds the model, set `GLYPHSTEER_EMBED_URL` to its address and `embed` calls it instead (stdlib urllib,
+no extra). `packages/glyphsteer/serve/` is that server: its `README.md` says how it runs as a plain program, and on a
+machine that runs containers as an image. Never start a container on a machine whose owner has not said it runs them.
 
 ## 2. THE GATE — check emoji-collapse FIRST (non-negotiable)
 
@@ -37,20 +33,18 @@ same token (`[UNK]`) → all emoji embed identically → dense steering is **imp
 run the gate before trusting any dense number:
 
 ```bash
-GLYPHSTEER_EMBED_URL=http://localhost:8088 \
-  python3 packages/glyphsteer/experiments/emoji_collapse_check.py
+python3 packages/glyphsteer/experiments/emoji_collapse_check.py
 # mean off-diagonal cosine ≈ 1.000 ⇒ COLLAPSED (reject the model)
 # well below 1.0 (e.g. 0.77–0.97) ⇒ DISTINCT (proceed)
 ```
 
 Verified: `bge-small-en-v1.5` → 1.000 (blind). `paraphrase-multilingual-MiniLM-L12-v2` →
-distinct, with clean alignment. Fix a collapse with a one-env-var model swap + rebuild.
+distinct, with clean alignment. Fix a collapse with another `GLYPHSTEER_MODEL`.
 
 ## 3. Magnitude probe (Q1–Q3)
 
 ```bash
-GLYPHSTEER_EMBED_URL=http://localhost:8088 \
-  python3 packages/glyphsteer/experiments/magnitude_probe.py
+python3 packages/glyphsteer/experiments/magnitude_probe.py
 ```
 - **Q1 (alignment):** `cos(glyph, aligned_word) − cos(glyph, unrelated)` — should be clearly
   positive (the emoji means what you think). Measured +0.28…+0.58 with the multilingual model.
@@ -67,7 +61,7 @@ sim_eff`) bends the similarity metric toward chosen anchors at query time:
 
 ```python
 from glyphsteer import dense, sim_eff
-anchor = dense.measure_anchor("😡")     # the glyph's learned direction (via the sidecar)
+anchor = dense.measure_anchor("😡")     # the glyph's learned direction
 q = dense.embed(["the deploy broke"])[0]
 docs = dense.embed(["it crashed badly", "it shipped fine"])
 scored = sim_eff(q, docs, anchors=anchor[None, :], weights=[1.5])   # weight = the steering knob
@@ -81,8 +75,7 @@ faceting (the core **glyphsteer** skill) is the regime that's a clean win today.
 
 ## Verify (run this)
 ```bash
-cd packages/glyphsteer/serve && docker compose up --build -d && cd -
-export GLYPHSTEER_EMBED_URL=http://localhost:8088
+export GLYPHSTEER_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 python3 packages/glyphsteer/experiments/emoji_collapse_check.py   # gate
 python3 packages/glyphsteer/experiments/magnitude_probe.py        # Q1–Q3
 ```

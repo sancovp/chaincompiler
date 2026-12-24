@@ -9,6 +9,7 @@ registered in it as a child.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from ccmarket import new_registry, publish, register_child
@@ -35,7 +36,12 @@ A skill tree with ChainCompiler beside it, registered under `{parent}`.
 def scaffold_repo(name: str, tree: SkillTree | str | Path, out_dir: str | Path,
                   *, parent: str | None = None) -> Path:
     """Stamp an instance at <out_dir>/<name>. `parent` is a parent registry's file, in which the instance is
-    registered as a child, or a name or repository reference recorded as its parent. Returns the folder."""
+    registered as a child, or that registry's name, recorded as the instance's parent. Returns the folder.
+    A repository reference or a file that is not there is refused (`ValueError`), before anything is written: a
+    marketplace admits a child only when the child names it by its own name (`ccmarket.validate_federation`)."""
+    if parent and not Path(parent).is_file() and re.search(r"[:/\\]|\.json$", str(parent)):
+        raise ValueError(f"the parent {parent!r} is neither a registry's file nor a registry's name: give the path of "
+                         f"the parent's registry.json, or the `name` it states")
     if isinstance(tree, (str, Path)):
         tree = SkillTree.load(tree)
     repo = Path(out_dir) / name

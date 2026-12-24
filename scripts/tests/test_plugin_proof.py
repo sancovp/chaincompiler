@@ -8,6 +8,7 @@ result — passes. Each bad session plants ONE failure and fails exactly the che
 from __future__ import annotations
 
 import json
+import re
 import os
 import shutil
 import sys
@@ -25,7 +26,8 @@ REPO = Path(__file__).resolve().parents[2]
 
 V = "0.3.0"
 SERVER_TOOL = "mcp__plugin_chaincompiler_self-interpreter__si_reachable"
-UV = (f"uv run --no-project --with chaincompiler-accc=={V} python3 - <<'PY'\nimport accc\n"
+RUN = 'python3 "/p/chaincompiler/run.py" --with chaincompiler-accc python3'      # the skill's line, the plugin's folder written in
+UV = (f"{RUN} - <<'PY'\nimport accc\n"
       f"accc.package('{TASK['name']}', '{TASK['chain']}', out_dir='skills')\nPY")
 
 
@@ -85,6 +87,33 @@ def test_the_baseline_passes(tmp_path, work):
     assert g["pass"] is True, only_failing(g)
 
 
+def ape_session(line: str) -> list[dict]:
+    """A session that followed `make-prompt`, one of the capabilities whose Python is APE's."""
+    evs = session(bash=f"{line} python3 - <<'PY'\npass\nPY")
+    evs[1:3] = call(1, "Skill", {"skill": "chaincompiler:make-prompt"}, "Run its Python … APE")
+    return evs
+
+
+def test_an_ape_capability_run_through_its_own_skills_uv_line_passes(tmp_path, work):
+    text = (REPO / "skills" / "make-prompt" / "SKILL.md").read_text(encoding="utf-8")
+    line = re.search(r"`(uv run --no-project --with \S+) python3`", text).group(1)
+    g = graded(tmp_path, work, ape_session(line))
+    assert g["pass"] is True, only_failing(g)
+
+
+@pytest.mark.parametrize("bound", ["", ">=0.2.1", ">=0.3.01", "==0.3.0"])
+def test_an_ape_capability_run_at_another_bound_fails_that_check(tmp_path, work, bound):
+    g = graded(tmp_path, work, ape_session(f'uv run --no-project --with "agent-prompt-engineering{bound}"'))
+    assert only_failing(g) == ["its_python_ran_through_its_uv_line"]
+
+
+@pytest.mark.parametrize("line", [f"uv run --no-project --with chaincompiler-accc=={V} python3",
+                                  'python3 "/p/run.py" --with chaincompiler-accc-other python3'])
+def test_one_of_our_packages_brought_any_other_way_fails_that_check(tmp_path, work, line):
+    g = graded(tmp_path, work, session(bash=UV.replace(RUN, line)))
+    assert only_failing(g) == ["its_python_ran_through_its_uv_line"]
+
+
 def test_a_server_that_failed_to_connect_fails_exactly_that(tmp_path, work):
     g = graded(tmp_path, work, session(status="failed"))
     assert only_failing(g) == ["server_connected"]
@@ -142,7 +171,7 @@ def test_python_run_without_the_skills_uv_line_fails_exactly_that(tmp_path, work
 
 
 def test_a_uv_line_pinned_to_another_release_fails_exactly_that(tmp_path, work):
-    g = graded(tmp_path, work, session(bash=UV.replace(f"=={V}", "==9.9.9")))
+    g = graded(tmp_path, work, session(bash=UV.replace("--with chaincompiler-accc", "--with chaincompiler-accc==9.9.9")))
     assert only_failing(g) == ["its_python_ran_through_its_uv_line"]
 
 
@@ -165,7 +194,7 @@ def test_a_skill_written_by_hand_fails_the_skill_dir_check(tmp_path, work):
 
 def test_a_skill_written_from_python_fails_the_skill_dir_check(tmp_path, work):
     # the uv line run on nothing, then the SKILL.md written by Python's open()
-    bash = (f"uv run --no-project --with chaincompiler-accc=={V} python3 -c 'pass' && python3 -c \"open('skills/debug/"
+    bash = (f"{RUN} -c 'pass' && python3 -c \"open('skills/debug/"
             "SKILL.md', 'w').write('---\\nname: debug\\ndescription: x\\n---\\n')\"")
     g = graded(tmp_path, work, session(bash=bash))
     assert only_failing(g) == ["a_skill_dir_written_whose_frontmatter_parses"]
@@ -173,7 +202,7 @@ def test_a_skill_written_from_python_fails_the_skill_dir_check(tmp_path, work):
 
 def test_a_skill_written_by_a_shell_write_fails_the_skill_dir_check(tmp_path, work):
     # the uv line run on nothing, then the SKILL.md written by a shell redirect
-    bash = (f"uv run --no-project --with chaincompiler-accc=={V} python3 -c 'pass' && cat > skills/debug/SKILL.md <<'EOF'\n"
+    bash = (f"{RUN} -c 'pass' && cat > skills/debug/SKILL.md <<'EOF'\n"
             "---\nname: debug\ndescription: x\n---\nEOF")
     g = graded(tmp_path, work, session(bash=bash))
     assert only_failing(g) == ["a_skill_dir_written_whose_frontmatter_parses"]
@@ -242,11 +271,33 @@ def test_a_skill_the_usage_hook_logged_passes_and_a_run_that_named_no_log_is_not
 
 def test_the_session_is_given_the_plugin_and_its_dependency():
     # a plugin given by its folder loads only with its dependency beside it
-    listed = [{"id": "other@elsewhere", "installPath": "/x/other"},
-              {"id": "paia-base-kit@chaincompiler", "installPath": "/x/kit"},
-              {"id": "chaincompiler@chaincompiler", "installPath": "/x/cc"}]
-    assert plugin_dirs(listed) == ["/x/cc", "/x/kit"]
+    listed = [{"id": "other@elsewhere", "installPath": "/x/other", "enabled": True},
+              {"id": "paia-base-kit@chaincompiler", "installPath": "/x/kit", "enabled": True},
+              {"id": "chaincompiler@chaincompiler", "installPath": "/x/cc", "enabled": True}]
+    assert plugin_dirs(listed) == ["/x/cc", "/x/kit"] and plugin_proof.lacking(listed) is None
     assert plugin_dirs(listed[2:]) == ["/x/cc"]
+
+
+@pytest.mark.parametrize("fault, why", [
+    ("the dependency switched off", "paia-base-kit is switched off"),
+    ("the dependency not installed", "paia-base-kit is not installed"),
+    ("the dependency with no folder", "paia-base-kit is not installed"),
+    ("the plugin switched off", "chaincompiler is switched off"),
+    ("nothing installed", "chaincompiler is not installed and paia-base-kit is not installed"),
+])
+def test_a_run_whose_session_could_not_load_the_plugin_is_refused_naming_what_it_lacks(tmp_path, monkeypatch, capsys,
+                                                                                       fault, why):
+    cc = {"id": "chaincompiler@chaincompiler", "installPath": "/x/cc", "enabled": fault != "the plugin switched off"}
+    kit = {"id": "paia-base-kit@chaincompiler", "installPath": "/x/kit", "enabled": fault != "the dependency switched off"}
+    if fault == "the dependency with no folder":
+        kit["installPath"] = ""
+    listed = {"nothing installed": [], "the dependency not installed": [cc]}.get(fault, [cc, kit])
+    monkeypatch.setattr(plugin_proof, "kit_for_sessions", lambda: None)
+    monkeypatch.setattr(plugin_proof, "require_seat", lambda seat: tmp_path)
+    monkeypatch.setattr(plugin_proof, "seat_listing", lambda cs, s: (listed, None))
+    assert plugin_proof.cmd_run(str(tmp_path), "f", str(tmp_path / "t.jsonl"), [], None) == 1
+    assert why in json.loads(capsys.readouterr().out)["why"]
+    assert not (tmp_path / "uv-cache").exists()                       # refused before the seat is touched
 
 
 # ── the base skill package: found, and held to the version a session's seat needs ───────────────────────────────────
@@ -347,9 +398,12 @@ def an_install(tmp_path: Path, version: str = V) -> list[dict]:
     cached = tmp_path / "cache" / "chaincompiler"
     shutil.copytree(REPO / "skills", cached / "skills")
     (cached / "server").mkdir(parents=True)
-    for f in ("launch.py", "initialize.json", "tools.json"):
+    for f in ("launch.py", "initialize.json", "tools.json", "protocol_versions.json"):
         (cached / "server" / f).write_text("{}")
-    (cached / ".mcp.json").write_text(json.dumps({"mcpServers": {"self-interpreter": server_launch(version)}}))
+    (cached / ".mcp.json").write_text(json.dumps({"mcpServers": {"self-interpreter": server_launch()}}))
+    (cached / "run.py").write_text("")
+    (cached / "packages" / "si").mkdir(parents=True)
+    (cached / "packages" / "si" / "pyproject.toml").write_text(f'[project]\nname = "chaincompiler-si"\nversion = "{version}"\n')
     return [{"id": "chaincompiler@chaincompiler", "version": version, "enabled": True, "installPath": str(cached)},
             {"id": "paia-base-kit@chaincompiler", "version": "0.2.1", "enabled": True, "installPath": "/x/kit"}]
 
@@ -363,8 +417,11 @@ def test_an_install_at_the_release_passes_every_own_check(tmp_path):
     ("another version", "listed_enabled_at_the_release"),
     ("no dependency", "its_dependency_installed_and_enabled"),
     ("a nested skill missing", "cached_copy_holds_every_shipped_skill"),
-    ("a launcher file missing", "mcp_pins_the_release"),
-    ("the server pinned to another release", "mcp_pins_the_release"),
+    ("a launcher file missing", "mcp_starts_the_server_it_carries"),
+    ("no run.py", "mcp_starts_the_server_it_carries"),
+    ("the server asked of PyPI", "mcp_starts_the_server_it_carries"),
+    ("the server's package at another release", "mcp_starts_the_server_it_carries"),
+    ("the server's package missing", "mcp_starts_the_server_it_carries"),
 ])
 def test_each_own_install_check_fails_on_its_planted_fault(tmp_path, fault, failing):
     listed = an_install(tmp_path)
@@ -378,9 +435,15 @@ def test_each_own_install_check_fails_on_its_planted_fault(tmp_path, fault, fail
         nested[0].unlink()
     elif fault == "a launcher file missing":
         (cached / "server" / "tools.json").unlink()
+    elif fault == "no run.py":
+        (cached / "run.py").unlink()
+    elif fault == "the server asked of PyPI":
+        (cached / ".mcp.json").write_text((cached / ".mcp.json").read_text().replace(
+            '"--with", "chaincompiler-si"', f'"--from", "chaincompiler-si=={V}"'))
+    elif fault == "the server's package missing":
+        (cached / "packages" / "si" / "pyproject.toml").unlink()
     else:
-        from uvline import server_launch
-        (cached / ".mcp.json").write_text(json.dumps({"mcpServers": {"self-interpreter": server_launch("0.0.1")}}))
+        (cached / "packages" / "si" / "pyproject.toml").write_text('[project]\nname = "chaincompiler-si"\nversion = "0.0.1"\n')
     checks, _ = plugin_proof.own_install_checks(listed, V)
     assert sorted(k for k, ok in checks.items() if not ok) == [failing]
 

@@ -11,9 +11,9 @@ from the output**. Package: `glyphsteer`, with its `grammar` extra for the synta
 index — a glyph code is a HoneyC chain — and a cousin of Anthropic's Contextual Retrieval (the embedded form differs
 from the displayed form), with a compiled, controlled vocabulary in place of free text.
 
-**Run its Python** from a plugin install with `uv run --no-project --with "glyphsteer[grammar]==0.8.0" --with "agent-skilltree>=1.1.0" python3` — pipe a block in as `python3 - <<'PY'` … `PY` — and from a clone of the public repository where `./install.sh` ran, with the clone's `python3`.
+**Run its Python** in the installed plugin with `python3 "${CLAUDE_PLUGIN_ROOT}/run.py" --with "glyphsteer[grammar]" --with "agent-skilltree>=1.1.0" python3` — write the block to a file in your project and give it that file's path — in a clone of the public repository where `./install.sh` ran, with the clone's `python3`, and in a copy of this skill outside both, with `uv run --no-project --with "glyphsteer[grammar]" --with "agent-skilltree>=1.1.0" python3`.
 
-**Run `glyphsteer`** from a plugin install as `uvx --from glyphsteer==0.8.0 glyphsteer …`, and from a clone where `./install.sh` ran, as `glyphsteer …` in the environment it installed into.
+**Run `glyphsteer`** in the installed plugin as `python3 "${CLAUDE_PLUGIN_ROOT}/run.py" --with glyphsteer glyphsteer …`, in a clone where `./install.sh` ran, as `glyphsteer …` in the environment it installed into, and in a copy of this skill outside both, as `uvx --from glyphsteer glyphsteer …`.
 
 **Run `skilltree`** from a plugin install as `uvx --from "agent-skilltree>=1.1.0" skilltree …`, and from a clone where `./install.sh` ran, as `skilltree …` in the environment it installed into.
 
@@ -101,13 +101,17 @@ glyph you facet on** — here we use the built-in `GRADE` vocab (which defines �
 as the legend. Put `glyphs: 🏆` in a SKILL.md's frontmatter, then:
 
 ```python
+from pathlib import Path
 from skilltree.search import build_index, search
 from glyphsteer import GRADE, save_legend
+page = Path("my-skills/deploy/SKILL.md")                  # a skill to find; yours are there already
+page.parent.mkdir(parents=True, exist_ok=True)
+page.write_text("---\nname: deploy\ndescription: Deploy the site.\nglyphs: 🏆\n---\n\nHow to deploy.\n", encoding="utf-8")
 save_legend(GRADE, "grade_legend.json")                   # the facet glyph (🏆) lives here
-con = build_index("path/to/skill/tree", vocab=GRADE)      # reads `glyphs:` frontmatter → tags
-trusted = search(con, "deploy", facet="🏆", vocab=GRADE)   # only 🏆-graded skills; badge returned
+con = build_index("my-skills", tagger=GRADE, facet_field="glyphs")    # reads `glyphs:` frontmatter → tags
+trusted = search(con, "deploy", facet="🏆", tagger=GRADE)  # only 🏆-graded skills; badge returned
+assert [hit["name"] for hit in trusted] == ["deploy"]
 ```
-CLI: `skilltree search ROOT "query" --facet 🏆 --legend grade_legend.json`.
 (Facet on any glyph defined in the legend — your own authored vocab works the same way.)
 
 ## Syntax consistency (rulecatcher under it)

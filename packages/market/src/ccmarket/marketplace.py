@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from typing import Callable
 
+from .onewriter import one_writer, write_whole
 from .registry import KINDS, load_registry, new_registry
 from .registry import search as _search
 
@@ -21,21 +22,24 @@ def publish(registry: str | Path, name: str, path: str | Path, *, kind: str = "s
             notify: Callable[[dict], None] | None = None, now: str | None = None,
             registry_name: str | None = None) -> dict:
     """Add (or update, by name) an entry in the registry at `registry`, making the document when it is absent. A
-    republished entry keeps the trust it had: only `promote` raises it. Fires `notify` when the entry is public."""
+    republished entry keeps the trust it had: only `promote` raises it. It keeps its `repo` too, unless that was no
+    more than the path it was published at: then it moves with the new path. Fires `notify` when the entry is public."""
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}, got {kind!r}")
     registry = Path(registry)
-    data = load_registry(registry) if registry.is_file() else new_registry(registry_name or registry.resolve().parent.name)
-    old = next((e for e in data["entries"] if e.get("name") == name), {})
     at = now or _dt.datetime.now().isoformat(timespec="seconds")
-    entry = {"name": name, "kind": kind, "repo": repo or old.get("repo") or str(Path(path)),
-             "manifest": str(Path(path)), "version": version, "trust": old.get("trust", "unverified"),
-             "public": public, "tags": list(tags or []),
-             "provenance": {**old.get("provenance", {}), "by": old.get("provenance", {}).get("by", by),
-                            "published_at": at}}
-    data["entries"] = [e for e in data["entries"] if e.get("name") != name] + [entry]
-    registry.parent.mkdir(parents=True, exist_ok=True)
-    registry.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    with one_writer(registry):
+        data = (load_registry(registry) if registry.is_file()
+                else new_registry(registry_name or registry.resolve().parent.name))
+        old = next((e for e in data["entries"] if e.get("name") == name), {})
+        kept = old.get("repo") if old.get("repo") != old.get("manifest") else None
+        entry = {"name": name, "kind": kind, "repo": repo or kept or str(Path(path)),
+                 "manifest": str(Path(path)), "version": version, "trust": old.get("trust", "unverified"),
+                 "public": public, "tags": list(tags or []),
+                 "provenance": {**old.get("provenance", {}), "by": old.get("provenance", {}).get("by", by),
+                                "published_at": at}}
+        data["entries"] = [e for e in data["entries"] if e.get("name") != name] + [entry]
+        write_whole(registry, data)
     if public and notify is not None:
         notify(entry)
     return entry

@@ -19,7 +19,7 @@
   <text x="40" y="40" class="lyr">ORGANIZATION</text>
   <rect x="40" y="48" width="528" height="36" rx="7" class="box"/>
   <text x="56" y="64" class="t">SkillTree</text>
-  <text x="56" y="78" class="s">tree of skill dirs · cat-breadcrumbs · JSON-driven · validated · progressive disclosure</text>
+  <text x="56" y="78" class="s">tree of skill dirs · Read-breadcrumbs · JSON-driven · validated · progressive disclosure</text>
 
   <rect x="24" y="108" width="560" height="116" rx="9" class="band"/>
   <text x="40" y="128" class="lyr">COMPILER LAYERS — each emits a skill dir, each composes the one below</text>
@@ -36,7 +36,7 @@
   <text x="40" y="258" class="lyr">SUBSTRATE</text>
   <rect x="40" y="266" width="378" height="52" rx="7" class="box"/>
   <text x="56" y="288" class="t">ChainCompiler</text>
-  <text x="56" y="304" class="s">learn → gate → compile loop · SKILL.md packager · construct_language()</text>
+  <text x="56" y="304" class="s">learn → gate → compile loop · SKILL.md packager</text>
   <rect x="430" y="266" width="138" height="52" rx="7" class="box"/>
   <text x="446" y="288" class="t">skillchain</text><text x="446" y="304" class="s">rolls up skill dirs</text>
 
@@ -45,7 +45,7 @@
   <rect x="40" y="370" width="258" height="52" rx="7" class="box"/>
   <text x="56" y="392" class="t">rulecatcher</text><text x="56" y="408" class="s">linter · catch grammar · lint (the gate)</text>
   <rect x="310" y="370" width="258" height="52" rx="7" class="box"/>
-  <text x="326" y="392" class="t">honeyc</text><text x="326" y="408" class="s">compiler · notation → triples/prose (dietc rides on it)</text>
+  <text x="326" y="392" class="t">honeyc</text><text x="326" y="408" class="s">notation → triples and prose (+ dietc)</text>
 
   <path class="arrow" d="M300 108 V94"/>
   <path class="arrow" d="M300 238 V224"/>
@@ -64,11 +64,11 @@
   <text x="682" y="392" text-anchor="middle" class="s">auto-loads</text><text x="682" y="408" text-anchor="middle" class="s">everywhere</text>
 
   <rect x="24" y="452" width="732" height="120" rx="9" class="band"/>
-  <text x="40" y="474" class="lyr">RUNTIME — Compilero Bandito: one bandit, one type, three arms</text>
+  <text x="40" y="474" class="lyr">AGENT TIER — chainaios: an agent is a folder; its bandit has two arms</text>
   <rect x="40" y="486" width="230" height="68" rx="7" class="box"/>
-  <text x="56" y="510" class="t">construct</text><text x="56" y="528" class="s">mint a new language</text><text x="56" y="544" class="s">(AC + CoR + SC)</text>
+  <text x="56" y="510" class="t">the agent shapes</text><text x="56" y="528" class="s">any AIOS · GBA · COG · HBA</text><text x="56" y="544" class="s">(read into one to become it)</text>
   <rect x="285" y="486" width="230" height="68" rx="7" class="box"/>
-  <text x="301" y="510" class="t">execute</text><text x="301" y="528" class="s">run a chain</text><text x="301" y="544" class="s">(walk the tree)</text>
-  <rect x="530" y="486" width="226" height="68" rx="7" class="box"/>
-  <text x="546" y="510" class="t">search</text><text x="546" y="528" class="s">find chains</text><text x="546" y="544" class="s">(over skill dirs)</text>
+  <text x="301" y="510" class="t">exploit</text><text x="301" y="528" class="s">find and run the best-graded chain</text><text x="301" y="544" class="s">(in its workspace)</text>
+  <rect x="530" y="486" width="210" height="68" rx="7" class="box"/>
+  <text x="546" y="510" class="t">explore</text><text x="546" y="528" class="s">construct_language(): mint one</text><text x="546" y="544" class="s">(in its dev space)</text>
 </svg>

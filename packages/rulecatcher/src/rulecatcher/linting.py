@@ -7,7 +7,7 @@ from sqlite3 import Connection
 from .db import fetch_evidence, get_scope_keywords, record_rule_evaluations
 from .engine import decode_prefix
 from .models import LintViolation, NormalizationSuggestion
-from .tokenize import EOL, line_token_kinds, line_token_texts, token_for_sequence_index, tokenize_text
+from .tokenize import EOL, line_token_kinds, line_token_texts, token_for_sequence_index, token_kind, tokenize_text
 
 
 def lint_path(connection: Connection, path: Path, *, scope: str = "global") -> list[LintViolation]:
@@ -83,13 +83,7 @@ def lint_text(
             if not matching_rules:
                 continue
 
-            longest = max(len(prefix) for _, _, prefix, _, _ in matching_rules)
-            most_specific = max(1 if rule_type == "next_token" else 0 for _, rule_type, _, _, _ in matching_rules)
-            for rule_id, rule_type, prefix, expected, confidence in matching_rules:
-                if len(prefix) != longest:
-                    continue
-                if (1 if rule_type == "next_token" else 0) != most_specific:
-                    continue
+            for rule_id, rule_type, prefix, expected, confidence in _rules_that_hold(matching_rules, keywords):
                 if rule_type == "next_token":
                     satisfied = expected == actual
                     candidate_tokens = (expected,)
@@ -128,6 +122,33 @@ def lint_text(
     if record_stats and (hit_rule_ids or violation_rule_ids):
         record_rule_evaluations(connection, hit_rule_ids, violation_rule_ids)
     return violations
+
+
+def _rules_that_hold(
+    matching: list[tuple[int, str, tuple[str, ...], str, float]], keywords: frozenset[str]
+) -> list[tuple[int, str, tuple[str, ...], str, float]]:
+    """The rules that decide a place, out of every adopted rule whose prefix stands before it: the most specific ones —
+    the longest prefix, and among those a token's before a kind's — and every less specific one they do not contradict,
+    so adopting a second rule never switches a first one off. A rule contradicts a less specific one when what it
+    expects cannot be what the other expects; the less specific one then gives way, as an exception to it."""
+
+    def specificity(rule: tuple[int, str, tuple[str, ...], str, float]) -> tuple[int, int]:
+        return len(rule[2]), 1 if rule[1] == "next_token" else 0
+
+    def kind_expected(rule: tuple[int, str, tuple[str, ...], str, float]) -> str:
+        return token_kind(rule[3], keywords) if rule[1] == "next_token" else rule[3]
+
+    def agree(one: tuple[int, str, tuple[str, ...], str, float], other: tuple[int, str, tuple[str, ...], str, float]) -> bool:
+        if one[1] == other[1]:
+            return one[3] == other[3]
+        return kind_expected(one) == kind_expected(other)
+
+    held: list[tuple[int, str, tuple[str, ...], str, float]] = []
+    for rule in sorted(matching, key=specificity, reverse=True):
+        above = [h for h in held if specificity(h) > specificity(rule)]
+        if all(agree(h, rule) for h in above) and not any(h[1] == rule[1] or h[1] == "next_token" for h in above):
+            held.append(rule)
+    return held
 
 
 def build_normalization_suggestions(violations: list[LintViolation]) -> list[NormalizationSuggestion]:

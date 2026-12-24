@@ -16,10 +16,11 @@ import re
 import skillchain as sc
 
 from chaincompiler import slugify, learn   # made FROM CC (CC re-exports APE's slugify/learn)
-from chaincompiler import gate as cp_gate   # the persistent grammar gate, re-exported by CC
+from chaincompiler import Language, gate_language
+from chaincompiler.forge import laid_out, one_chain
 from rulecatcher.db import connect
 
-_STEP_RE = re.compile(r"\[(ac|cor|skill|choice):([^\]]+)\]")
+_STEP_RE = re.compile(r"\[(ac|cor|skill|choice):([^\[\]⇒\n]+)\]")       # a name never holds a bracket or the arrow
 _HELD_RE = re.compile(r"\|([^|]+)\|")
 
 
@@ -38,18 +39,30 @@ class StepRef:
     slug: str        # resolved package slug
 
 
+def _shape(sequence: str) -> str:
+    """A sequence with what is written in each step and each held result put as one word: a skill is named as its author
+    named it (`3pass-research`, `plugin:skill`), a result as its reader will know it (`Issue # 4 → done`), and neither
+    is any part of the notation."""
+    return re.sub(r"\|[^|\n]*[^|\s][^|\n]*\|", "|Held|", _STEP_RE.sub(r"[\1:step]", sequence))
+
+
 def forge(name: str, sequences: list[str], *, db: str) -> SCLanguage:
     """Catch + ratify the SC sequence notation grammar (shape only)."""
     scope = f"sc:{name}"
     with connect(db) as cx:
-        adopted = learn(cx, sequences, scope=scope, rule_types=("next_kind",), label=f"sc:{name}")
+        adopted = learn(cx, laid_out([_shape(s) for s in sequences]), scope=scope, rule_types=("next_kind",), label=f"sc:{name}")
     return SCLanguage(name=name, scope=scope, db=db, rule_count=len(adopted))
 
 
 def lint(language: SCLanguage, sequence: str) -> tuple[list, list]:
-    """Syntax-lint an SC sequence against the ratified grammar (the *CC check)."""
-    with connect(language.db) as cx:
-        return cp_gate(cx, sequence, scope=language.scope)
+    """Syntax-lint an SC sequence against the ratified grammar and its examples' shape, through the base's one gate. A
+    sequence is clean as it stands, or with its names put as one word each (`_shape`): a language an earlier release
+    forged learned its rules from names as they stood."""
+    known = Language(language.name, language.scope, language.db, language.rule_count)
+    violations, fixes = gate_language(known, sequence, of_chains=True)
+    if violations and not gate_language(known, _shape(sequence), of_chains=True)[0]:
+        return [], []
+    return violations, fixes
 
 
 def parse_sequence(sequence: str) -> tuple[list[StepRef], str | None]:
@@ -91,17 +104,19 @@ class _Below:
         return iter(files_below(self.root, pattern))
 
 
-def _index(skills_dir: str | None):
-    """The skills a step resolves to: the packages of the skills folder and the agent's own roots; then each node of a
-    tree in the skills folder, under its name without its coordinate, for a name no package holds — the package wins
-    wherever there is one, and a step whose skill lives only in a tree still resolves."""
-    roots = list(sc.SKILL_ROOTS)
-    if skills_dir:
-        roots.insert(0, _Packages(Path(skills_dir)))
-    idx = sc.index_skills(roots=roots)
+def _index(skills_dir: str | None, wanted: list[str]):
+    """The skills the `wanted` names resolve to, the given folder first: its packages; then each node of a tree in it,
+    under its name without its coordinate, for a name none of its packages holds, so a step resolves to the package and
+    never to a tree's copy of it, and a skill that lives only in a tree still resolves; then the agent's own roots, read
+    only when that folder leaves a wanted name unresolved, since they hold every skill a person has."""
+    idx = {}
     if skills_dir and Path(skills_dir).exists():
+        idx = sc.index_skills(roots=[_Packages(Path(skills_dir))])
         for name, rec in sc.index_skills(roots=[_Below(Path(skills_dir))]).items():
             idx.setdefault(_bare(name), rec)
+    if not all(sc.resolve(name, idx) for name in wanted):
+        for name, rec in sc.index_skills(roots=list(sc.SKILL_ROOTS)).items():
+            idx.setdefault(name, rec)
     return idx
 
 
@@ -201,7 +216,7 @@ def resolve_steps(sequence: str, *, skills_dir: str | None = None) -> tuple[list
     """Resolve each step to a package — a choice step to the node whose children are its options. Returns (rows,
     missing)."""
     steps, _ = parse_sequence(sequence)
-    idx = _index(skills_dir)
+    idx = _index(skills_dir, [s.slug for s in steps if s.kind != "choice"])
     rows, missing = [], []
     for i, step in enumerate(steps, 1):
         if step.kind == "choice":
@@ -228,7 +243,18 @@ def package(name: str, sequence: str, *, out_dir: str, skills_dir: str | None = 
     Resolves AC/CoR/skill steps to their packages (validated present), and a choice step to the node whose children
     are its options, and rolls them up in order via the skillchain compiler: a choice step is written as the
     instruction to recall the options under that node's coordinate, read their grades and run the best fit.
+    Raises `ValueError` for a sequence that is not one chain of steps and held results, since what is neither would be
+    left out of the rollup without a word.
     """
+    try:
+        terms = one_chain(_shape(sequence))
+    except ValueError:
+        raise ValueError(f"cannot compile SC '{name}': {sequence!r} is not one chain, its steps joined each to the next "
+                         f"by an arrow") from None
+    strange = [t for t in terms if not (_STEP_RE.fullmatch(t) or _HELD_RE.fullmatch(t))]
+    if strange:
+        raise ValueError(f"cannot compile SC '{name}': {', '.join(map(repr, strange))} is neither a step, "
+                         f"`[ac:x]`, `[cor:x]`, `[skill:x]` or `[choice:x]`, nor a held result, `|Result|`")
     steps, held = parse_sequence(sequence)
     choices = {}
     for s in steps:
@@ -249,7 +275,7 @@ def package(name: str, sequence: str, *, out_dir: str, skills_dir: str | None = 
         "steps": [{"choice": s.ref, "coord": choices[s.ref]["coord"], "options": choices[s.ref]["options"]}
                   if s.kind == "choice" else {"skill": s.slug} for s in steps],
     }
-    idx = _index(skills_dir)
+    idx = _index(skills_dir, [s.slug for s in steps if s.kind != "choice"])
     ok, _rows, missing = sc.validate(spec, idx)
     if not ok:
         raise ValueError(f"cannot compile SC '{name}': unresolved steps {missing}")

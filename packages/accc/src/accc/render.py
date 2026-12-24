@@ -5,8 +5,11 @@ AC into the actual block you inject to direct a model's attention).
 """
 from __future__ import annotations
 
+from chaincompiler.forge import chains
 from honeyc.ast_nodes import Bounded, Chain, Entity, Glyph, Symbol, TypeAnn
-from honeyc.parser import parse_text
+from honeyc.parser import ParseError, parse_text
+
+FOCUS = "write a focus, `[Focus]` or `|Held|`, as one word of letters A to Z, digits and `_`, no digit first"
 
 
 def _label(term: object) -> str:
@@ -24,11 +27,23 @@ def _label(term: object) -> str:
 
 
 def parse_ac(ac: str) -> tuple[list[str], str | None]:
-    """Return (ordered foci, held focus) for an attention chain."""
-    program = parse_text(ac)
-    chain = next((s for s in program.statements if isinstance(s, Chain)), None)
-    if chain is None:
+    """Return (ordered foci, held focus) for an attention chain, read as the gate reads it: a comment beside it is none
+    of it. Raises `ValueError`, in one line, for any other text: one the grammar does not read, one with something in it
+    no arrow joins to the rest, and one that holds several chains, since a block would say only the first."""
+    read = []
+    for text in chains(ac):
+        try:
+            statements = parse_text(text).statements
+        except ParseError as exc:
+            raise ValueError(f"not an attention chain: {exc}; {FOCUS}") from exc
+        if len(statements) != 1 or not isinstance(statements[0], Chain):
+            raise ValueError(f"not an attention chain: {text!r} is not terms joined, each to the next, by an arrow")
+        read.append(statements[0])
+    if not read:
         raise ValueError(f"not an attention chain: {ac!r}")
+    if len(read) > 1:
+        raise ValueError(f"not an attention chain but {len(read)}, and one is compiled at a time: {ac!r}")
+    chain = read[0]
     foci = [_label(t) for t in chain.terms if not isinstance(t, Bounded)]
     held_term = next((t for t in chain.terms if isinstance(t, Bounded)), None)
     return foci, (_label(held_term) if held_term is not None else None)
