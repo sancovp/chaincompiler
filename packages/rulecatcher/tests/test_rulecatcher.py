@@ -4,6 +4,10 @@ from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
+import subprocess
+import sys
+
+import pytest
 
 from rulecatcher.cli import main
 from rulecatcher.db import connect, list_rules
@@ -189,6 +193,45 @@ def test_cli_normalize_in_place_rewrites_file(tmp_path: Path) -> None:
     assert exit_code == 0
     assert broken.read_text(encoding="utf-8") == "mode => safe\n"
     assert "normalized" in stdout.getvalue()
+
+
+def rule_that_mode_is_safe(tmp_path: Path) -> tuple[Path, Path]:
+    """A rule adopted, that `mode` is `safe`, and a file that breaks it."""
+    db_path = tmp_path / "rules.db"
+    corpus = write_file(tmp_path / "corpus.txt", "mode => safe\n" * 3)
+    broken = write_file(tmp_path / "broken.txt", "mode => risky\n")
+    with connect(db_path) as connection:
+        catch_patterns(connection, [corpus], min_support=2, min_confidence=0.8, max_prefix=2)
+        adopt_rules(connection, [int(row["id"]) for row in list_rules(connection, "pending") if row["expected_token"] == "safe"])
+    return db_path, broken
+
+
+@pytest.mark.parametrize("json_too", [[], ["--json"]])
+def test_normalize_in_place_broken_off_leaves_the_file_whole(tmp_path: Path, json_too: list[str]) -> None:
+    """The disk is full, or somebody stops it: what stood in the file is still there, all of it, and nothing lies beside it."""
+    db_path, broken = rule_that_mode_is_safe(tmp_path)
+    broken.write_text("mode => risky\n" + "a" * 900_000 + "\n", encoding="utf-8")
+    before = broken.read_bytes()
+    # no file may grow past 600,000 bytes there: the write ends halfway, as on a full disk
+    ran = subprocess.run([sys.executable, "-c", "import resource, sys; from rulecatcher.cli import main; "
+                          "resource.setrlimit(resource.RLIMIT_FSIZE, (600_000, 600_000)); sys.exit(main(sys.argv[1:]))",
+                          "--db", str(db_path), "normalize", str(broken), "--in-place", *json_too], capture_output=True, text=True)
+    assert ran.returncode and "File too large" in ran.stderr
+    assert broken.read_bytes() == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["broken.txt", "corpus.txt", "rules.db"]
+
+
+def test_normalize_in_place_keeps_what_else_is_so_of_the_file(tmp_path: Path) -> None:
+    """Its rights stay, a link to it stays a link, and the line ends it came with stay."""
+    db_path, broken = rule_that_mode_is_safe(tmp_path)
+    broken.write_bytes(b"mode => risky\r\nmode => safe\r\n")
+    broken.chmod(0o640)
+    link = tmp_path / "link.txt"
+    link.symlink_to(broken)
+    with redirect_stdout(io.StringIO()):
+        assert main(["--db", str(db_path), "normalize", str(link), "--in-place"]) == 0
+    assert broken.read_bytes() == b"mode => safe\r\nmode => safe\r\n"
+    assert broken.stat().st_mode & 0o777 == 0o640 and link.is_symlink()
 
 
 def test_scopes_isolate_rule_stacks(tmp_path: Path) -> None:

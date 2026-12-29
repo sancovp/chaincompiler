@@ -3,9 +3,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
+import re
+import shutil
 from sqlite3 import Connection
 import sys
+import tempfile
 
 from .compare import compare_scope_states, render_compare_report
 from .db import connect, fetch_evidence, list_observed_transitions, list_rules
@@ -670,7 +674,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.json:
                 changed = normalized_text != text
                 if args.in_place and changed:
-                    Path(args.path).write_text(normalized_text, encoding="utf-8")
+                    _rewrite(Path(args.path), normalized_text)
                 _emit_json(
                     {
                         "scope": args.scope,
@@ -687,7 +691,7 @@ def main(argv: list[str] | None = None) -> int:
                 print("clean")
                 return 0
             if args.in_place:
-                Path(args.path).write_text(normalized_text, encoding="utf-8")
+                _rewrite(Path(args.path), normalized_text)
                 print(f"normalized {args.path}")
                 return 0
             if args.apply:
@@ -885,6 +889,24 @@ def _lint_from_path_or_stdin(connection: Connection, raw_path: str, *, stdin_lab
     if raw_path == "-":
         return lint_text(connection, sys.stdin.read(), label=stdin_label, scope=scope)
     return lint_path(connection, Path(raw_path), scope=scope)
+
+
+def _rewrite(path: Path, text: str) -> None:
+    """Put `text` in the place of what a person's file holds, whole or not at all: it is written beside the file first, and takes its
+    place when all of it is there. A link stays a link, the file keeps its rights, and each line the end it had."""
+    file = path.resolve()
+    ends = re.findall(r"\r\n|\r|\n", file.read_bytes().decode("utf-8"))
+    if len(ends) == text.count("\n"):
+        text = re.sub("\n", lambda _, end=iter(ends): next(end), text)
+    fd, part = tempfile.mkstemp(prefix=f".{file.name}.", dir=file.parent)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(text.encode("utf-8"))
+        shutil.copymode(file, part)
+        os.replace(part, file)
+    except BaseException:
+        os.unlink(part)
+        raise
 
 
 def _normalize_inputs(connection: Connection, raw_path: str, *, stdin_label: str, scope: str):

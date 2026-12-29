@@ -39,7 +39,7 @@ skilltree --help >/dev/null 2>&1 || pip install agent-skilltree
 | `skilltree unproject <root> <target>` | retire a place a tree was projected into; `project` records every place, so `cohere` reports a link removed by hand and `emit` puts it back |
 | `skilltree detectors` | list the detectors installed: each kind SkillTree has been taught beyond a skill |
 | `skilltree project <root> <target> [--policy flat\|progressive]` | deploy a tree into a skills dir as symlinks |
-| `skilltree validate <root>` | gate: every breadcrumb must resolve |
+| `skilltree validate <root>` | can the tree that stands there be walked: it names each node that does not load and each breadcrumb that leads nowhere, place by place, and exits 1; `build` looks the same way when it has written. From Python, `walkable("<root>")` |
 | `skilltree notify <root> [--rules-dir D] [--remedy TEXT]` | one decoherence check writing the managed notice rule (`--remedy` for a read-only release skills folder) |
 | `skilltree watch <root> [--rules-dir D] [--remedy TEXT]` | the decoherence cron — a drifted tree announces itself |
 
@@ -94,8 +94,8 @@ which holds `skills/`. `emit --root-forest` moves each skill folder whole into a
 root's `.claude` (`deploy/.claude/skills/0.2-deploy/`), and writes the manifest `skilltree.json`, the journal
 `.emit-journal.json`, and beside every node its map skill `<coord>-<name>-where-you-are`; the children of a node are
 numbered in name order, so read a branch's coordinate from `tree` before passing it to `--scope`; `unemit` removes all of it
-and puts every file back byte for byte. `cohere` and `validate` exit 1 when they find anything, 0 when the tree is
-clean.
+and puts every file back byte for byte. `cohere` and `validate` exit 1 when they find anything, 0 when they find nothing.
+Whether the disk has drifted from the tree, `cohere` says.
 
 For an installation whose skills folder is a read-only release, pass `--remedy` to `notify` / `watch` and run `emit` on the new release while it is writable, then promote it.
 

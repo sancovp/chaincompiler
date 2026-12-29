@@ -335,18 +335,17 @@
     {
       "id": "P24",
       "title": "The persona checked against its spec",
-      "status": "in_progress",
-      "blurb": "Every persona ChainCompiler makes validated against the PAIA builder's persona spec, and naming the agent's other personas.",
+      "status": "planned",
+      "blurb": "Every persona ChainCompiler makes validated against the PAIA builder's persona spec, once that is published.",
       "items": [
-        "Every persona validated against the PAIA builder's spec before it is seated",
-        "The mode section names the agent's other personas"
+        "Every persona validated against the PAIA builder's spec before it is seated"
       ]
     },
     {
       "id": "P25",
       "title": "Every agent shape an AIOS of one class",
       "status": "planned",
-      "blurb": "An AIOS is a reflective folder held as one class: Aios on the PAIA builder's base class, every agent shape a case of it.",
+      "blurb": "An AIOS is a reflective folder held as one class: Aios on the PAIA builder's base class, once that is published, every agent shape a case of it.",
       "items": [
         "Aios a specialization of the PAIA builder's base AIOS class",
         "GBA, HBA and COG specializations of Aios",
@@ -367,6 +366,21 @@
   ],
   "changelog": [
     {
+      "version": "v0.8.20",
+      "date": "2026-12-29",
+      "changes": [
+        "**An agent can keep the flow it was given.** Inside an agent's own tree a chain that says what its steps require and make had lost its steps, so nothing a step made could be handed in. `chain stand` and `chain make` read them from the chain's page there (\u00a75 \u00b7 \u00a78). An agent that holds such a chain already has it right with this version; only a chain with a choice in it has to be made and given again, to say there what it chooses from.",
+        "**A chain told with its own line stands in an agent's tree by that line,** and no more as \"attend (...)\": an agent made from Python, `make_gba(atoms={name: (chain, line)})`, finds it by what it is for.",
+        "**A chain that waits for nobody says so.** Its page told whoever followed it to stop until somebody gave \"nothing\".",
+        "**Nothing an agent holds says on whose computer it was made.** Its search index, `.index.db`, held the whole path of each of its pages, and a COG's `skilltree.json` the path of a temporary folder that was gone when you read it. Both name what they mean from the agent's own folder now, and a COG keeps its flow's source beside itself, in `.<its name>.src/`, as an agent does: whoever hands one on hands on both. What you made before goes on as it is. An agent's index is written without the path at its next change (`chaincompiler gba rebuild <its folder>` does it at once); a COG made before keeps that one line in its `skilltree.json` until it is made anew (\u00a78).",
+        "**`rulecatcher normalize --in-place` writes a file whole or not at all.** Broken off halfway, by a full disk for one, it left the file cut short. A link stays a link, and the file keeps its rights and its line ends (\u00a73).",
+        "**A caller can keep a skill's name to the letter,** `write_skill(\"update_tea\", \u2026, as_given=True)`. Without it `_` becomes `-`, as ever, since that is how a chain finds its steps and an agent its pages; so nothing made under the old spelling changes its name (\u00a74).",
+        "**The plugin's two commands are skills,** `improve-skills` and `skill-dashboard`. You type them as before, `/chaincompiler:improve-skills`; the short `/improve-skills`, which the README named and which Claude Code did not take for a command of a plugin, it takes for a skill (\u00a716).",
+        "**The pages say what is so.** The README counts its tests once, as a whole; two versions were announced that nobody works on, 0.9.0 and 0.10.0, and are ideas now (\u00a722); the design says how a release reaches PyPI, and by what name the pattern goes by which a chain asks and somebody answers (\u00a75 \u00b7 \u00a718). The entry on 0.8.18 below spoke of a SkillTree that isn't out; that is taken out of it. And whoever has a tool server's launcher written for a tree reads now that it names your computer's folder unless you ask for `relative=True` (\u00a714).",
+        "Suite: 1416 passed in `pytest packages`, 428 in `scripts/tests`, 6 in `examples/keeper`, 3 in `examples/_all`, 2 in `examples/nutrition`."
+      ]
+    },
+    {
       "version": "v0.8.19",
       "date": "2026-12-29",
       "changes": [
@@ -378,7 +392,7 @@
       "version": "v0.8.18",
       "date": "2026-12-29",
       "changes": [
-        "**A tree is asked whether it can be walked,** `walkable`, and no longer all that SkillTree asks of one, `validate`: the next SkillTree asks there what each way of a tree means, and every tree made here would have been called broken. It needs SkillTree 1.7.3, the first that has the word, and works with 2.0.0 as well (\u00a710). A program in the chain dialect has both, `walkable` and `validate_tree` (\u00a714).",
+        "**A tree is asked whether it can be walked,** by SkillTree's `walkable`. It needs SkillTree 1.7.3, the first that has the word (\u00a710). A program in the chain dialect has it as well (\u00a714).",
         "Suite: 1387 passed in `pytest packages`, 428 in `scripts/tests`, 6 in `examples/keeper`, 3 in `examples/_all`, 2 in `examples/nutrition`."
       ]
     },

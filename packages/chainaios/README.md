@@ -6,8 +6,8 @@ cognition. It builds on the three chain compilers and makes agents out of what t
 - `construct_language(domain, ac_chain=…, …)` mints a domain's attention chain, its chain of reasoning (the BANDIT unless
   one is given) and a skill chain over both — three `SKILL.md` packages in one call;
 - `roll_up_algebra(domain, atoms, …)` mints a whole chain system — attention chains, a chain of reasoning, the skill-chain
-  rollup and a persona folder — and organizes it as a SkillTree that validates; it is *closed* when every artifact is a
-  skill and the tree validates with zero violations;
+  rollup and a persona folder — and organizes it as a SkillTree; it is *closed* when every artifact is a
+  skill and the tree can be walked with zero violations;
 - `make_gba(domain, root, atoms=…)` writes a General BanditAgent: a persistent folder an agent goes to and becomes,
   because Claude Code injects a folder's `CLAUDE.md`, rules and skills when an agent reads into it. It holds a
   coordinate-addressed tree of its gated chains, a knowledge base, a search index and the `bandit-chain-system` skill that

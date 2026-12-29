@@ -1,5 +1,5 @@
-"""What a maker here asks of a tree it made is whether a model can walk it (`skilltree.walkable`). From 2.0.0 on SkillTree's `validate` asks its
-author for more, what each way means, and a maker that asked that would call every tree it makes broken (`DESIGN.md` §10)."""
+"""What a maker here asks of a tree it made is whether a model can walk it (`skilltree.walkable`), in that one word
+everywhere (`DESIGN.md` §10)."""
 import ast
 from pathlib import Path
 

@@ -107,6 +107,28 @@ def beside(levels: list[Level]) -> dict[str, dict[str, list[str]]]:
     return {"unmade": says("requires", "makes"), "unrequired": says("makes", "requires")}
 
 
+# ── a chain's steps, told on its own page ──
+STEPS = "## What it requires and what it makes"
+_NOTHING = "nothing"
+_STEP = re.compile(r"\d+\. `([^`]+)`(?: \(one of ([^)]+)\))? requires ([a-z0-9, -]+) and makes ([a-z0-9, -]+)\.")
+
+
+def steps_told(levels: list[Level], options: dict[str, list[str]] | None = None) -> list[str]:
+    """The lines by which a chain's page says each of its steps, for whoever reads it and for `steps_on`."""
+    one_of = lambda lv: f" (one of {', '.join(f'`{o}`' for o in options[lv.name])})" if options and options.get(lv.name) else ""
+    return [STEPS, "", *(f"{i}. `{lv.name}`{one_of(lv)} requires {', '.join(lv.requires) or _NOTHING} and makes {', '.join(lv.makes) or _NOTHING}."
+                         for i, lv in enumerate(levels, 1))]
+
+
+def steps_on(page: str) -> list[dict]:
+    """A chain's steps as its page tells them, in the shape `chain.json` has. A page goes where that file does not: into an agent's tree,
+    and wherever a tree is written out, so there the page alone says what the steps are."""
+    told = page.partition(f"\n{STEPS}\n")[2].partition("\n## ")[0]
+    parts = lambda said: [] if said == _NOTHING else said.split(", ")
+    return [{**({"choice": name, "options": re.findall(r"`([^`]+)`", options)} if options else {"skill": name}), "requires": parts(requires), "makes": parts(makes)}
+            for name, options, requires, makes in _STEP.findall(told)]
+
+
 # ── a chain at work ─────────────────────────────────────────────────────────────────────────────────────────────────
 def _who(by: str) -> str:
     if not _WHO.fullmatch(by or ""):
@@ -160,7 +182,7 @@ class Run:
     def __init__(self, chain: str | Path, project: str | Path = ".", *, anew: bool = False):
         self.folder, self.project = Path(chain).resolve(), Path(project).resolve()
         spec = self.folder / "chain.json"
-        told = json.loads(spec.read_text(encoding="utf-8")).get("steps", []) if spec.is_file() else []
+        told = json.loads(spec.read_text(encoding="utf-8")).get("steps", []) if spec.is_file() else steps_on(Skill.read(self.folder, errors="replace").body)
         whole = Level.of(self.folder)
         self.steps = [Level.told(s.get("skill") or s.get("choice") or "step", s.get("requires"), s.get("makes")) for s in told] or [whole]
         self.options = {s["choice"]: [str(o) for o in s.get("options") or ()] for s in told if "choice" in s}

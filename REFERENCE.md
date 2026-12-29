@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-1388%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-1416%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -342,8 +342,8 @@ skilltree build my-tree.manifest.json my-tree
 skilltree validate my-tree
 ```
 
-- `skilltree build my-tree.manifest.json my-tree`: a tree's manifest (its JSON) → its folders, then validate
-- `skilltree validate my-tree`: every breadcrumb must resolve
+- `skilltree build my-tree.manifest.json my-tree`: a tree's manifest (its JSON) → its folders; when it has written them it looks whether the tree can be walked, every breadcrumb leading to a page, and says so
+- `skilltree validate my-tree`: the same look at a tree that stands there already. It names what it finds, place by place; where it finds nothing it ends well
 
 The manifest is the org chart — **edit it however you want, rebuild, and every breadcrumb + dir regenerates.**
 
@@ -362,8 +362,7 @@ claude plugin install chaincompiler@chaincompiler
 It moves only with a release: `claude plugin marketplace update chaincompiler`, then `claude plugin update
 chaincompiler@chaincompiler`, brings an install to the newest one.
 
-Every session then carries the plugin's skills, its usage hook, its two commands (`/improve-skills`,
-`/skill-dashboard`) and its `skill-improver` agent, the base skill package `paia-base-kit` installed beside it, and the
+Every session then carries the plugin's skills, its usage hook and its `skill-improver` agent, the base skill package `paia-base-kit` installed beside it, and the
 navigator half of its self-interpreter MCP server, whose five tools read any skill tree you point them at:
 `si_walk` walks it by its breadcrumbs, `si_reachable` lists every skill reachable from its root, `si_read_skill` finds
 a skill by name and returns its body, `si_search` searches it, optionally inside one branch, and `si_aioses` lists every
@@ -417,8 +416,8 @@ permissions of the process running the server: run only programs you trust. The 
 **It watches its own use.** The plugin's usage hook logs every skill a session uses; `ccmarket usage` counts them,
 `ccmarket dashboard` writes one page of the skills and how often each was used, and `ccmarket check-metadata` checks
 every skill carries the metadata a marketplace lists. A skill that should have been used, or one that did not exist, is
-filed (`ccmarket mark-problem`, `ccmarket report-missed`) into a queue (`ccmarket reports`) that `/improve-skills` and the
-`skill-improver` agent work, each report closed with what was made (`ccmarket resolve`). Its marketplace is a git
+filed (`ccmarket mark-problem`, `ccmarket report-missed`) into a queue (`ccmarket reports`) that the `skill-improver` agent works:
+the skill `improve-skills` hands it the queue, each report closed with what was made (`ccmarket resolve`). Its marketplace is a git
 repository whose `registry.json` lists what an instance of ChainCompiler makes and holds — an AIOS, a skillchain, a
 chain of reasoning, an attention chain and a syntax — beside a skill, a tree, an exchange, a tool server and a child
 registry: a contribution is a pull request adding an
@@ -677,7 +676,7 @@ chaincompiler/                 # the monorepo (this repo)
   README · BACKLOG · roadmap.json                # project surface (the changelog: CHANGELOG.md; this page: REFERENCE.md)
   assets/ · site/ · scripts/ · .github/          # roadmap SVG, site, generators, workflows
   skills/ · .mcp.json · .claude-plugin/          # the plugin payload: its skills, its server's registration, its manifests
-  server/ · hooks/ · commands/ · agents/         # the server's launcher · the usage hook · two commands · the skill-improver agent
+  server/ · hooks/ · agents/                     # the server's launcher · the usage hook · the skill-improver agent
   cc-skills/ · workspace/                        # the dev skills' tree · work on the project (never published)
   personas/ · examples/                          # worked agents · end-to-end examples, and compilers in a file each
   .claude/ · .github/workflows/                  # the dev rules and the `cc-dev` skill · the public repository's checks, deploy and contribution gate
@@ -727,30 +726,28 @@ What each release changed: [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
-| package | is | tests |
-|---|---|---|
-| `rulecatcher` | the linter / gate | 49 |
-| `honeyc` (+ `dietc`) | the compiler (+ domain proof) | 85 |
-| `chaincompiler` | the base, and what a compiler made from one file is | 9 (and the agent tier's) |
-| `accc` / `corcc` / `sccc` | the chain tier | 23 / 17 / 19 |
-| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, a skill given, the done-check, and the commands that compile a compiler and a family of them | 465 |
-| `personacc` / `personapack` | a persona compiled whole · ten ready personas, each graded | 34 / 33 |
-| `goldenreq` | the acceptance gate and its five effects | 25 |
-| `glyphsteer` | retrieval steering | 64 |
-| `archetype` | archetype-as-state-machine compiler | 22 |
-| `market` (`ccmarket`) | the exchange, the reports queue, the usage count, the dashboard, the metadata gate, the registry, its gate and promotion, and its federation | 76 |
-| `si` | the self-interpreter: the navigator, the build tool and the stamper | 24 |
-| `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through | — (exercised by `sccc`'s tests) |
-| `agent-skilltree` | the organization (published on PyPI, ≥1.7.3; import `skilltree`) | — (its own suite) |
+| package | is |
+|---|---|
+| `rulecatcher` | the linter / gate |
+| `honeyc` (+ `dietc`) | the compiler (+ domain proof) |
+| `chaincompiler` | the base, and what a compiler made from one file is |
+| `accc` / `corcc` / `sccc` | the chain tier |
+| `chainaios` | the agent tier: the general AIOS (make · adopt · load · check), GBA · COG · HBA, the persona front end and its walk, the detectors, the record of made agents, the agent slot, the sibling mint, a skill given, the done-check, and the commands that compile a compiler and a family of them |
+| `personacc` / `personapack` | a persona compiled whole · ten ready personas, each graded |
+| `goldenreq` | the acceptance gate and its five effects |
+| `glyphsteer` | retrieval steering |
+| `archetype` | archetype-as-state-machine compiler |
+| `market` (`ccmarket`) | the exchange, the reports queue, the usage count, the dashboard, the metadata gate, the registry, its gate and promotion, and its federation |
+| `si` | the self-interpreter: the navigator, the build tool and the stamper |
+| `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through |
+| `agent-skilltree` | the organization (published on PyPI, ≥1.7.3; import `skilltree`) |
 
-**1388 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
+**1416 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
 
 ### Not done yet (honestly)
 
-The backlog's open tasks are two versions'. 0.9.0:
-every persona checked against the PAIA builder's persona spec before it is seated, once the PAIA builder publishes the
-package that holds that spec, and each persona text naming the agent's other personas. 0.10.0: every agent shape an AIOS
-of one class, on the PAIA builder's base classes. What is held as an idea, and what would reopen it, is [`DESIGN.md`](DESIGN.md) §22.
+Two things wait for a package that is not public yet, the PAIA builder's: every persona checked against its spec, and every
+agent shape one class. No version is announced for them. What is held as an idea, and what would reopen it, is [`DESIGN.md`](DESIGN.md) §22.
 
 ---
 

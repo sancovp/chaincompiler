@@ -112,21 +112,30 @@ def place_page(folder: str | Path, text: str, also: Callable[[str], dict[str, st
 
 
 def write_skill(name: str, description: str, body: str, *, out_dir: str | Path, extra: dict[str, str] | None = None,
-                coordinate: bool = False, over: bool = False,
+                coordinate: bool = False, over: bool = False, as_given: bool = False,
                 also: Callable[[str], dict[str, str]] = lambda description: {}) -> Path:
     """Write `<out_dir>/<slug>/SKILL.md` — or `<out_dir>/.claude/skills/<slug>/SKILL.md` with `coordinate`, the layout
     SkillTree addresses — from the text APE renders, through SkillTree's skill type; return its path. A page that stands there and was not made
     here is refused (`refuse_page`), and so is one changed by hand but in its description (`place_page`); `over` writes over it
-    all the same, what was changed kept beside (`keep_beside`)."""
+    all the same, what was changed kept beside (`keep_beside`). A name is written as a slug, so `tea_notes` becomes `tea-notes`; with
+    `as_given` the page and its folder keep the name to the letter, and one that is no skill's name is refused: small letters, digits,
+    `-` and `_`, a letter or a digit first."""
+    if as_given and not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name):
+        raise ValueError(f"{name!r} is no name a skill can have: small letters, digits, `-` and `_`, a letter or a digit first. Nothing was written")
     parent = Path(out_dir) / ".claude" / "skills" if coordinate else Path(out_dir)
-    folder = parent / slugify(name)
+    folder = parent / (name if as_given else slugify(name))
+    text = skill_markdown(name, description, body, extra=extra)
+    if as_given and slugify(name) != name:
+        page = Skill.parse(text)
+        page.name = name
+        text = page.text()
     if over:
         theirs = changed(folder / WROTE, folder) if left(folder / WROTE) else ["SKILL.md"] if (folder / "SKILL.md").is_file() else []
         keep_beside(folder / name for name in theirs)
         for held in (folder / "SKILL.md", folder / WROTE):
             held.unlink(missing_ok=True)
     refuse_page(folder, extra)
-    return place_page(folder, skill_markdown(name, description, body, extra=extra), also)
+    return place_page(folder, text, also)
 
 
 MANIFEST = "skilltree.json"

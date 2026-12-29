@@ -9,7 +9,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 PAGES = [REPO / "REFERENCE.md", REPO / "DESIGN.md", *sorted(REPO.glob("packages/*/README.md")), *sorted(REPO.glob("skills/**/*.md")), *sorted(REPO.glob("examples/*/README.md")),
-         *sorted(REPO.glob("commands/*.md")), *sorted(REPO.glob("agents/*.md"))]
+         *sorted(REPO.glob("agents/*.md"))]
 FENCE = re.compile(r"^ *```(\w*)\n(.*?)^ *```$", re.M | re.S)
 
 

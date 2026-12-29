@@ -22,7 +22,7 @@ Two servers. The navigator, `python -m si.server` (the command `si-server`):
 The build tool, `python -m si.build_server` (the command `si-build-server`), for the maker agent's own sessions:
 
 - `si_interpret(source)` — run a chain-dialect program; returns `repr(result)`.
-- `si_tree_to_mcp(root_dir, root_name, out)` — turn a tree/master into its own MCP.
+- `si_tree_to_mcp(root_dir, root_name, out)` — turn a tree/master into its own MCP. It names the tree by its whole path on your computer: before the file goes to anybody, write it with `tree_to_mcp(…, relative=True)`, in `si_interpret`.
 - `si_scaffold_repo(...)` — stamp an instance from a tree.
 
 ## Example program

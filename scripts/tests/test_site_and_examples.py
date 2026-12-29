@@ -88,7 +88,7 @@ def test_every_command_the_home_page_shows_does_as_shown(tmp_path):
     examples' shape and fails one that breaks it. The lines that install are read, not run."""
     install = ["git clone https://github.com/sancovp/chaincompiler", "cd chaincompiler", "./install.sh && chaincompiler demo"]
     shown = _shown()
-    assert shown[-3:] == install and len(shown) == 12
+    assert shown[-3:] == install and len(shown) == 11
     (tmp_path / "examples").mkdir()
     shutil.copy2(REPO / "packages" / "honeyc" / "examples" / "mbr.rune", tmp_path / "examples")
     for name in ("root", "leaf"):                       # a tree of skills somebody has, and each way in it said: SkillTree 2 asks for both

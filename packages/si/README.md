@@ -8,8 +8,8 @@ injected as names — `forge_ac`, `forge_cor`, `forge_sc`, `construct_language`,
 - `interpret(source)` runs a program in that dialect and returns its value;
 - `walk` and `reachable` traverse a materialized skill tree by its breadcrumbs, and `read_skill` finds a skill by name
   anywhere in a tree;
-- `tree_to_mcp` turns a tree into an MCP server launcher, and `scaffold_repo` stamps a federated node repository from a
-  tree;
+- `tree_to_mcp` turns a tree into an MCP server launcher. It names the tree by its whole path on your computer: before the file goes to anybody, write it with `relative=True`,
+  which finds the tree from where the file sits. `scaffold_repo` stamps a federated node repository from a tree, with such a launcher in it;
 - `si.server` is the navigator, the MCP server the ChainCompiler plugin registers, with the tools `si_walk`,
   `si_reachable`, `si_read_skill`, `si_search` and `si_aioses`, run by the console command `si-server`.
 - `si.build_server` is the build tool, for the maker agent's own sessions, with the tools `si_interpret`,

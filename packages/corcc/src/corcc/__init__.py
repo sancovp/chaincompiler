@@ -7,7 +7,7 @@ template). ACCC → CORCC → SCCC.
 """
 from __future__ import annotations
 
-__version__ = "0.8.19"
+__version__ = "0.8.20"
 
 from .forge import (
     CorPrimeSyntax,

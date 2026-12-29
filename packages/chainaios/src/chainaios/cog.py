@@ -17,19 +17,18 @@ dirs and it works via skills + the Read breadcrumbs. (That is why there is no `r
 from __future__ import annotations
 
 import json
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Tuple
 
 from accc import IN_A_LINE
-from skilltree import Skill, SkillTree, TreeNode, materialize, walkable
+from skilltree import SkillTree, TreeNode, materialize, walkable
 
 from .aios import Folder
 from .bandit import domain_bandit
 from .gba import GBA, check_chains, leaves_nothing, make_gba
 from .record import read_manifest
-from chaincompiler import refuse_taken, skill_markdown, slugify   # the CC base
+from chaincompiler import refuse_taken, slugify, write_skill   # the CC base
 from chaincompiler.syntax import Field, Legend, Modes, Persona, Piece, Text, register_syntax, rune_legend
 
 SEATS = ("C", "O", "G")
@@ -150,25 +149,25 @@ def make_cog(domain: str, root: str | Path, *, atoms: list[str],
     `atoms` are the Generator's chains; one it could not be made with is refused before anything is written, and so
     is a folder that holds anything, a COG among it; a make that fails leaves nothing where nothing stood."""
     root = Path(root).resolve()
+    src = root.parent / f".{root.name}.src"                 # the flow's source, beside the COG as an agent's sources are (gba.py)
     check_chains(f"{domain}-generate", atoms)
-    refuse_taken(root, "A COG is made in a folder of its own: name another")
-    with leaves_nothing(root):
-        return _make(domain, root, atoms, set(seats or ()))
+    for folder in (root, src):
+        refuse_taken(folder, "A COG is made in a folder of its own, its flow's source beside it: name another")
+    with leaves_nothing(root, src):
+        return _make(domain, root, src, atoms, set(seats or ()))
 
 
-def _make(domain: str, root: Path, atoms: list[str], hba_seats: set[str]) -> COG:
+def _make(domain: str, root: Path, src: Path, atoms: list[str], hba_seats: set[str]) -> COG:
     """What `make_cog` writes at `root`: the flow, the role, the rule, the three seats and the workspace."""
     root.mkdir(parents=True, exist_ok=True)
 
     # 1. the default-workflow FLOW, written as a skill and SHAPE-GUARANTEED in the COG's tree
     #    (coord-addressed + validated), in place: nothing that stands at root is taken away.
-    with tempfile.TemporaryDirectory() as src:
-        Skill.parse(skill_markdown(f"{domain}-cog", f"the {domain} COG — walk the C→G→O flow",
-                                   _cog_flow(domain))).write(src)
-        tree = SkillTree(TreeNode(slugify(f"{domain}-cog"), "sc",
-                                  description=f"the {domain} COG default workflow", skill_src=src))
-        materialize(tree, root, coords=True, in_place=True)
-        viol = walkable(root)                              # shape guarantee: the flow resolves in the tree
+    page = write_skill(f"{domain}-cog", f"the {domain} COG — walk the C→G→O flow", _cog_flow(domain), out_dir=src / "skills")
+    tree = SkillTree(TreeNode(slugify(f"{domain}-cog"), "sc",
+                              description=f"the {domain} COG default workflow", skill_src=str(page.parent)))
+    materialize(tree, root, coords=True, in_place=True)
+    viol = walkable(root)                                  # shape guarantee: the flow resolves in the tree
 
     # 2. the COG role (CLAUDE.md) + rules + manifest
     Folder(root).claude_md.write_text(_cog_role(domain, hba_seats))

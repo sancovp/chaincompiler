@@ -8,7 +8,7 @@ the board; this is the concrete, checkable to-do under them.
 
 ---
 
-## P25 — Every agent shape an AIOS of one class (v0.10.0, `DESIGN.md` §8 · §21)
+## P25 — Every agent shape an AIOS of one class (no version announced, `DESIGN.md` §8 · §22)
 
 An AIOS is a reflective folder, and that is part of how it works in this layer, carried up the stack from here:
 
@@ -16,6 +16,16 @@ An AIOS is a reflective folder, and that is part of how it works in this layer, 
 - [ ] `GBA`, `HBA` and `COG` specializations of `Aios`: each is a dataclass of its own with free functions over it (`chainaios/gba.py` `GBA` · `make_gba` · `check_gba`; `hba.py` `HBA`; `cog.py` `COG`), and none is an `Aios`
 - [x] every read, write and check of an AIOS's folder in this layer through the class, the two walks among them (`chainaios/aios.py` `Folder`, `_walk`), and no one-off function that finds an AIOS's files beside it — version 0.8.14
 - [ ] an agent's `kb/` in one format, where three are written today (the rule block `03-kb-reward.md`'s graded notes, `aios.py`'s `kb/<node>/<option>.md` marks, `bandit.py`'s `glyphs:` header), joined with how OnionMorph makes an agent — the author's call, talked through before its design is written
+
+## A flow keeps its steps inside an agent (v0.8.20, `DESIGN.md` §8 · §21)
+
+- [x] a chain given to an agent says every step from its page, and a chain told with its own line stands in the tree by that line
+- [x] the pages say which of SkillTree's commands tells what about a tree
+- [x] no file of an agent or a COG names a folder of the computer it was made on (§8)
+- [x] a file `rulecatcher normalize --in-place` rewrites is whole at every moment (§3)
+- [x] `write_skill(…, as_given=True)` keeps a skill's name to the letter (§4)
+- [x] the plugin's two commands are skills (§16)
+- [x] the pages say what is so: the manifesto's pattern named, no count of tests by package, no version announced that nobody works on, the upload as it runs
 
 ## Who calls names the model (v0.8.11, `DESIGN.md` §20 · §21)
 
@@ -65,9 +75,9 @@ An AIOS is a reflective folder, and that is part of how it works in this layer, 
 - [x] `run.py` at the plugin's root: the packages in the plugin's own folder first, PyPI only where that folder is not there, one plain sentence when neither can be had; the server and every shipped skill's line started through it, none naming a version of ours
 - [x] every Python block of every shipped skill run alone by a test, the dense half's left out; `glyphsteer`'s search over SkillTree and `bigdog`'s grade ladder mended
 
-## P24 — The persona checked against its spec (v0.9.0, `DESIGN.md` §6 · §21)
+## P24 — The persona checked against its spec (no version announced, `DESIGN.md` §6 · §22)
 
-- [ ] **The persona checked against the PAIA builder's spec** — version 0.9.0 (`DESIGN.md` §21, its line): every
+- [ ] **The persona checked against the PAIA builder's spec** (`DESIGN.md` §22): every
   persona ChainCompiler makes validates against the PAIA builder's persona spec before it is seated, once the PAIA
   builder publishes the package that holds it
 - [x] **The mode section names the agent's other personas** — version 0.8.13 (`DESIGN.md` §21, its line; §6): each

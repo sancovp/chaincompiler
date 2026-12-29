@@ -313,6 +313,27 @@ def test_an_answer_belongs_to_the_very_words_of_the_chain(lend, tmp_path):
     assert lend("stand", C)[0] == 2, "a changed chain is not made the same by the run's own record"
 
 
+def test_a_chain_given_to_an_agent_keeps_its_steps_inside_the_agents_tree(lend, tmp_path):
+    """Found by an agent at work: a tree carries pages and no `chain.json`, and so its flow had one step, itself, and nothing a step made could be handed in."""
+    from chainaios.gba import check_gba, give_skill, make_gba
+    lender = make_gba("lender", tmp_path / "agents" / "lender", atoms=["[Listen] ⇒ |Answer|"])
+    give_skill(lender, C)
+    flow = str(next(lender.root.rglob("*lend-a-tool/SKILL.md")).parent.relative_to(tmp_path))
+    assert not (tmp_path / flow / "chain.json").exists() and check_gba(lender.root)["closed"]
+    lend("who", flow, "request", "human:Tom")
+    assert lend("give", flow, "request", "May I have the ladder?", "--by", "human:Tom")[0] == 3
+    code, said = lend("make", flow, "hear-it", "--part", "purpose=to pick cherries", "--by", "agent:lender")
+    assert code == 3 and "waiting, before write-the-answer" in said and "permission is asked for" in said, said
+
+
+def test_a_chain_that_waits_for_nobody_says_so(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "alone.toml").write_text(LEND.replace('requires = "request"\n', "").replace("purpose, permission", "purpose"), encoding="utf-8")
+    assert CliRunner().invoke(main, ["chain", "new", "alone.toml", "--out", "skills"]).exit_code == 0
+    page = (tmp_path / "skills/lend-a-tool/SKILL.md").read_text()
+    assert "Nothing comes from outside" in page and "you stop until it is there" not in page
+
+
 def test_a_choice_among_the_steps_is_asked_and_not_gone_past(tmp_path, monkeypatch):
     import accc
     import sccc
@@ -329,6 +350,10 @@ def test_a_choice_among_the_steps_is_asked_and_not_gone_past(tmp_path, monkeypat
     assert first.exit_code == 3 and "how is next. It makes how-choice" in first.output and "one of quick, slow" in first.output, first.output
     assert run("make", str(page.parent), "how", "--part", "how-choice=loud", "--by", "agent:a").exit_code == 2
     assert "wish is asked for" in run("make", str(page.parent), "how", "--part", "how-choice=slow", "--by", "agent:a").output
+    from chaincompiler.level import steps_on
+    told = json.loads((page.parent / "chain.json").read_text())["steps"]
+    assert steps_on(page.read_text()) == [{**({"choice": s["choice"], "options": s["options"]} if "choice" in s else {"skill": s["skill"]}),
+                                           "requires": s.get("requires", []), "makes": s.get("makes", [])} for s in told], "the page alone says every step"
 
 
 def test_what_was_handed_in_as_a_file_is_what_the_next_step_takes(lend, tmp_path):

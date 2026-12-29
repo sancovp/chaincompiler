@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "personacc"
-version = "0.8.19"
+version = "0.8.20"
 description = "Persona Compiler-Compiler — compiles a persona bundle (description blocks + attention chains + ≥1 chain-of-reasoning that uses them) and seats it into make_gba"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["chaincompiler-accc==0.8.19", "corcc==0.8.19", "chaincompiler==0.8.19", "click"]
+dependencies = ["chaincompiler-accc==0.8.20", "corcc==0.8.20", "chaincompiler==0.8.20", "click"]
 
 [project.scripts]
 personacc = "personacc.cli:main"

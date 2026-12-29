@@ -23,7 +23,7 @@ python3 examples/_all/run_all.py
 | 2 | **honeyc** | `honeyc` | a dense-rune chain parses into normalized statements |
 | 3 | **gate** | `rulecatcher` (via `chaincompiler.bridge`) | a learned grammar admits a valid chain (0 violations) and flags a malformed one (≥1) |
 | 4 | **construct** | `accc` · `corcc` · `sccc` | `construct_language` mints the reviewer **AC + CoR + SC** in one call |
-| 5 | **organize** | `skilltree` | the cognition becomes a `cat`-breadcrumb tree — materialized, validated, searchable |
+| 5 | **organize** | `skilltree` | the cognition becomes a tree an agent walks with the Read tool — materialized, validated, searchable |
 | 6 | **steer** | `glyphsteer` | a glyph facet pins the right chunk; the marker is **stripped from the returned text** (HIDE invariant) |
 | 7 | **interpret** | `si` | the self-interpreter walks the tree to its leaves and runs a chain-dialect snippet |
 | 8 | **library** | `personapack` → `personacc` | a ready persona lints clean and is packaged as a skill |

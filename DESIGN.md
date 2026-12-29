@@ -160,8 +160,7 @@ a compiler for a new kind of chain is made by the same steps, from one file.
 - **0.8.17** — a chain says what it requires and what it makes
 - **0.8.18** — a tree is asked whether it can be walked
 - **0.8.19** — `make <file>` is `build <file>`
-- **0.9.0** — every persona checked against the PAIA builder's persona spec
-- **0.10.0** — every agent shape an AIOS of one class
+- **0.8.20** — a flow keeps its steps inside an agent, and nothing made says where
 
 ## §0 What ChainCompiler is
 
@@ -300,6 +299,7 @@ lints text against a scope. A violation is **orthogonal** (a known token in the 
 **syntax_break** (a token foreign to the language: fatal). It has its own CLI and README. Every adopted rule whose
 prefix stands before a place governs it: a more specific one, of a longer prefix or a literal token, is an exception
 only to a less specific one it contradicts, so adopting a second rule never switches a first one off.
+`normalize --in-place` rewrites a person's file whole or not at all: the new text is written beside it and takes its place when all of it is there, a link staying a link, its rights and its line ends as they were.
 A shape-only gate admits a chain of the shape its examples show, in any words. That shape does not rest on rulecatcher's
 rules alone, since a rule names one expected thing and is learned only where one thing always follows: it cannot say
 that a focus or a held term may follow an arrow, nor say anything of what a corpus shows once. So the base's
@@ -373,7 +373,8 @@ else of the repository (§2).
 - **prime** — `build_prime(scope, adopted_rows, example_chain)`, the re-injectable block of §1.
 - **skillpack** — APE's `write_skill`, `skill_markdown` and `slugify`, re-exported. APE writes a description as a YAML
   scalar, quoted and escaped wherever plain text would not parse back to itself, so a description holding a colon and a
-  space, a quote or a line break makes frontmatter that parses.
+  space, a quote or a line break makes frontmatter that parses. A name is written as a slug, `tea_notes` as `tea-notes`, by which a chain names its steps
+  and an agent finds its pages; `write_skill(…, as_given=True)` keeps a name to the letter, for a caller whose skill is called by a name that holds a `_`, and refuses one no skill can have.
 - **syntax** (`packages/chaincompiler/src/chaincompiler/syntax.py`) — APE's persona template and what a persona syntax
   is declared with, carried to the packages above so the base stays the one package that imports APE: the template
   `Persona` and its `register_syntax`, `render_persona` and `read_persona`; the section types `KindedBlock`, `Legend`,
@@ -559,6 +560,11 @@ it. A choice among the steps of such a chain is a part like any other, one of it
 **What it doesn't prove.** A command cannot know who sits before it: the name after `--by` is taken as it is given. What is held is that a seated agent doesn't answer: its seat denies it the file of answers by name (§20),
 on a Mac to every program it starts, on Linux, whose sandbox takes no pattern, to its file tools alone. A program outside a seat can write there what it likes.
 
+**THIS IS THE AUTONOMY MANIFESTO'S PATTERN, said in the chain's language.** The manifesto is the author's paper on how work that a person runs step by step comes to run by itself: one and the same work, a gate in it
+where somebody has to answer, and a higher grade that changes who answers there and never the work. Its words and ours: *a slot, and what fills it* is a part a step `requires`, and what `makes` it; *the gate* is a part no
+step makes, asked for from outside; *who staffs it* is `chain who`, beside the chain, so the same chain is answered by a person today and by a model tomorrow, its files the same; *review afterwards in place of a gate before* is an answer kept as a look
+afterwards; *the record* is every answer with whose it was said to be. *The maker*, a whole maker of things told in one file, is COMPILE A COMPILER and MAKE A THING OF ANY KIND above for a chain and for a thing.
+
 `chain beside` lays skills side by side and names each part one requires that none makes, and the other way round, by the names alone.
 
 **No page holds what Claude Code acts on by itself.** As a skill's page loads, before a model reads a word, Claude Code runs a command
@@ -695,7 +701,7 @@ tests and evidence among them.
   `legend.json`, which the `CLAUDE.md` names its grade vocabulary so the two are never one word; `kb/`), then organizes
   them as a SkillTree and validates it. The
   result is a `BanditChainSystem`, and it is **closed** when every artifact is a skill dir and the tree
-  validates with zero violations. The persona carries two standing instructions: keep a graded knowledge
+  can be walked with zero violations. The persona carries two standing instructions: keep a graded knowledge
   base of every run, and read it back through GlyphSteer to recall the best-graded chains — filing a
   goldenization request (§9) for a chain that earns the top grade twice, never promoting it itself. The folder is
   written once, when the system is minted, and re-applying a GBA never writes it again, so a change to the writer
@@ -755,7 +761,7 @@ four, each made from the one before it.
 **Stage 1 — the GBA** (General BanditAgent, `chainaios.gba`). `make_gba(domain, root, atoms=, persona=,
 role_block=, rule_blocks=)` writes a persistent folder: `CLAUDE.md` (the role), `.claude/rules/` (the
 loop, the law, the knowledge-base reward record, self-expansion), a coordinate-addressed SkillTree of the
-gated chains, `kb/`, the `bandit-chain-system` skill, a rebuildable search index, and `gba.json` — the
+gated chains, `kb/`, the `bandit-chain-system` skill, a rebuildable search index that names each page from the agent's folder, and `gba.json` — the
 manifest, which names every gated body relative to the folder. The bodies live in the sibling folder
 `.<name>.src/`, so a GBA rebuilds wherever it is copied together with that sibling, and a rebuild refuses
 when a body is missing rather than writing a stub in its place.
@@ -774,7 +780,7 @@ refused before anything is written. `seats=` gives
 there, and a custom `rule_blocks=` REPLACES the four default blocks, so `default_rule_blocks(domain)` returns
 them for a caller to extend (`{**default_rule_blocks(domain), "<its own>.md": …}`). `check_gba` — the
 `chaincompiler gba check <root>` door — reads `closed` again on disk at any time: every body the manifest names
-present; the materialized tree (`skilltree.json`) having the manifest's shape and validating with zero violations;
+present; the materialized tree (`skilltree.json`) having the manifest's shape and walkable with zero violations;
 every `SKILL.md` in the folder a node of that tree or the `bandit-chain-system` copy, so a skill written into it by
 hand is listed as unlisted; every `SKILL.md`'s frontmatter parsing; and every node's `SKILL.md` equal, byte for byte, to what its source
 materializes to — the manifest's tree written again into a scratch folder — so a body edited by hand inside the tree
@@ -810,6 +816,8 @@ beside it, is checked on its own.
   and so does a sibling it mints. A tree carries pages, so the files beside a page are named and left. A folder that holds
   no skill that loads and a name the agent holds are refused; `--again` puts a skill in the place of one given before, and
   of nothing else. All that is asked for is given or nothing is, and an agent a give failed on is as it was, byte for byte.
+  A chain that says what its steps require and make says it on its page too, and what a choice in it chooses from, so an agent
+  asks how it stands and hands in from inside its own tree, where `chain.json` does not go (`steps_on`, §5).
 - **A refusal leaves nothing.** A make refused or failed on its way — a GBA, an HBA or a COG — leaves nothing where
   nothing stood, a folder that was there and empty empty again, and a COG's chains are judged before its flow is
   written; a folder that held something is never cleared. Every command over these doors says a refusal in one line and
@@ -958,7 +966,8 @@ of it.
 flow skill in the COG's tree, a role and a rule, and three seats `C/`, `G/`, `O/` — each a GBA — around a
 shared `workspace/`. The Challenger mints the frames the Generator needs and places them in its tree, the
 Generator uses them to produce, the Observer records what happened for the next cycle. There is no
-runtime engine: the agent walks the folders. The COG's `CLAUDE.md` is `CogRoleSyntax` filled (§6).
+runtime engine: the agent walks the folders. The flow's source stands beside the COG in `.<name>.src/`, as an agent's do, so its tree is written again wherever the two are copied together; a make
+is refused where that folder holds anything already. The COG's `CLAUDE.md` is `CogRoleSyntax` filled (§6).
 
 **Stage 3 — the HBA** (`chainaios.hba`). `make_hba` writes a GBA whose loop dispatches instead of acting
 inline: `.claude/agents/select-agent.md` decides between running a proven chain and constructing one, and
@@ -1020,8 +1029,8 @@ beside `list`, `accept` and `reject`.
 ## §10 Organization — SkillTree and the tree law
 
 SkillTree is its own package and project (`agent-skilltree` ≥ 1.7.3 on PyPI, import `skilltree`).
-ChainCompiler uses it to materialize trees, to ask whether a model can walk them (`walkable`: every node loads, every breadcrumb leads somewhere; what
-a way of a tree means is between its author and SkillTree, which asks that in `validate`), to address every node with a coordinate (`0` →
+ChainCompiler uses it to materialize trees, to ask whether a model can walk them (`walkable`: every node loads, every breadcrumb leads somewhere;
+`skilltree validate` is the same look, typed), to address every node with a coordinate (`0` →
 `0.1` → `0.1.1`) and to search them (scoped by coordinate). SkillTree is a program
 beneath ChainCompiler: it holds what its papers describe, lists nothing and names nothing built on it
 (`../skilltree/DESIGN.md` §10). **ChainCompiler teaches SkillTree its own kinds by
@@ -1130,7 +1139,7 @@ rung, and the plugin carries nothing of it.
 breadcrumbs, resolving each relative breadcrumb at its node's folder; `read_skill` finds a skill by name
 anywhere in the tree. Both find a skill, the root among them, with or without its coordinate prefix — one that starts at
 `0`, as a tree's coordinates do, so a folder named `2024-review` is no `review` — and a folder of exactly the name first. `tree_to_mcp` turns a tree into
-an MCP server launcher, and `scaffold_repo` stamps a federated node repository from a tree.
+an MCP server launcher, which names the tree by its whole path, or, with `relative=True`, from where its own file sits, as one that is handed on has to; and `scaffold_repo` stamps a federated node repository from a tree.
 **The self-interpreter is two tools, held by two different agents.** Its building half — `si_interpret`,
 `si_tree_to_mcp` and `si_scaffold_repo`, the server `si.build_server`, console command `si-build-server` — is the
 maker's own build tool: it is loaded in CompiloApe's sessions and in no host's, since it builds skillchains and below
@@ -1214,8 +1223,8 @@ skills and its library, and the Skill OS over the installer's own skills — a u
 `skill-usage.jsonl` in Claude Code's configuration folder — the one the session's transcript is in — never a failed
 tool call), an agent (`agents/skill-improver.md`,
 which works the open reports: it makes or fixes one skill per report, checks it, and closes the report) and two
-commands (`commands/improve-skills.md`, which hands that agent the queue, and `commands/skill-dashboard.md`, which
-checks a folder's metadata and writes its dashboard, §15). The agent and the commands carry no version pin: each
+skills for whoever asks by name (`improve-skills`, which hands that agent the queue, and `skill-dashboard`, which
+checks a folder's metadata and writes its dashboard, §15); it has no slash commands, since a skill is called the same way, `/chaincompiler:improve-skills`. The agent and the two skills carry no version pin: each
 runs `ccmarket` the way the shipped `report-missed-skill` skill says to. It registers no build tool for its installer: the building half of the self-interpreter is
 registered in the maker agent's sessions and in no host's (§14 · §20). It carries nothing of the chapter rung, which is
 SkillTome's (§13).
@@ -1224,7 +1233,7 @@ SkillTome's (§13).
 package it depends on.
 The payload is `skills/`: the eight capability skills generated from the compiler build-functions by
 `scripts/build_meta_ape_skills.py` (APE's four and the four `*CC`), `make-agent`, `bandit-chain-system`, `glyphsteer`
-and `glyphsteer-dense`, `report-missed-skill`, the two style chain systems minted through the doors
+and `glyphsteer-dense`, `report-missed-skill`, `improve-skills` and `skill-dashboard`, the two style chain systems minted through the doors
 (`adam-curtis-narration-style`, `explain-something-fractally`, each with its parts and its tree),
 and `bigdog`; `.mcp.json` registers the navigator (below). `make-agent` is the one page that makes an agent: its chains and its role, `gba new`, `gba check`, what comes out, and how the
 person starts it, for which `chaincompiler` has to be on their machine for good, since `run.py` lends it for one command only.
@@ -1407,9 +1416,9 @@ the page that states its steps, the ids of `design/ids.md` in the phase where th
 archetypes `scripts/build_pantheon.py` writes from the archetype compiler's own, and the development log built by
 `scripts/build_blog.py`, each post stating its day); its home page shows only what is this project's, a count of tests
 or a measurement only as the README states it, the way down a tree as the Read tool, never `cat` (§10), and examples that do
-as shown when they are typed, which a test runs. `hooks/`, `commands/` and `agents/` hold the plugin's usage hook
-(`hooks.json`, `log_skill_use.py`), its two slash commands and its agent, the Skill OS's own (§16); a file in
-`commands/` or `agents/` is a command or an agent, so neither folder carries an index of its own.
+as shown when they are typed, which a test runs. `hooks/` and `agents/` hold the plugin's usage hook
+(`hooks.json`, `log_skill_use.py`) and its agent, the Skill OS's own (§16); a file in
+`agents/` is an agent, so that folder carries no index of its own.
 `.github/workflows/` holds the public repository's three workflows — `checks.yml` (§19), `deploy.yml` and
 `contribute.yml` (§18 · §15). `server/` holds the plugin's server launcher and its tool list
 (§16). `scripts/` also holds the release's own tools — `set_version.py`, `check_versions.py` and `upload_release.py`
@@ -1500,27 +1509,14 @@ differs; `scripts/tests/test_check_versions.py` plants each refusal. Every
 release moves the whole line, whether or not a package changed.
 
 **Publishing to PyPI.** Each of the fifteen is a unit of the publishing manifest — `chaincompiler-pkg-<folder>`, its
-folder as `subdir`, `pypi` set, no public repository of its own, `auto_publish` off (scalable-publishing's `DESIGN.md`
-§4) — `rulecatcher` among them, so a hand upload is never again a path. A release's packages go to PyPI after its merge:
-as soon as the publish commit naming the merge is on the public repository, each of the fifteen is built from a clone
-of the public repository at that commit and uploaded by `scripts/upload_release.py`, through scalable-publishing's
-`bin/publish_package.sh`, which refuses a version PyPI already holds. That runs before anything else in the release's
-after-merge proof, because between the publish commit and the upload the published plugin pins a version PyPI does not
-hold. The driver uploads in dependency order — the self-interpreter's closure, then the packages the shipped skills'
-uv lines name, then the rest — and uploads a package only once PyPI holds every sibling it requires, since a package
-whose sibling is missing installs for no one and names in its metadata a sibling anyone could publish. PyPI lets one
-account, and one address, create four new projects in any 86,400 seconds, counted from the creations themselves (its
-`RateLimit-Policy` response header states the quota, `q=4;w=86400`; a refused try counts for nothing), and answers
-`429 Too many new projects created` past it, while a version of a project it already holds uploads at once; so a
-release that brings names PyPI does not hold yet takes as many runs of the driver as its new names need, each started
-at least a day after the last creation of the run before and reading PyPI's state afresh, and reading a refusal of a
-version PyPI holds at the release's own version as that package uploaded. A page of a project or of a version that answers neither 200 nor
-404, or whose connection drops, decides nothing: that package is left, and those that require it, named with PyPI's answer, and the others go on, since a page that did not
-answer is no new name. PyPI also refuses some names outright — a
-`400 Bad Request` on a new project whose build passed `twine check`; no run uploads such a
-name, so the package is renamed in the next release. A failed upload is reported by the error lines twine and the
-publish script printed — PyPI's own words after an `HTTPError` — never by the output's last line, which is the build's
-progress. Once a release's upload has begun, the next one merges only once PyPI holds this one whole, or holds every package of it but one whose name
+folder as `subdir`, `pypi` set, no public repository of its own (scalable-publishing's `DESIGN.md` §4). Nobody uploads by hand, and
+nothing here uploads: the absorber does, in the run that has made the release's publish commit. It builds each of the fifteen from a clone
+of the public repository at that commit and uploads it, through its own `publish_package.sh`, which refuses a version PyPI already
+holds. The order is the manifest's list, which is the order of dependence, and it stops at the first that fails, so nothing goes up before what it
+needs: a package whose sibling is missing installs for no one, and names in its metadata a sibling anyone could publish. The next run goes
+on at the first that PyPI lacks. PyPI lets one account create four new projects in any 86,400 seconds, and refuses some names outright; a version of a
+project it already holds uploads at once, so only a release that brings a new package can meet either. Once a release's upload has begun, the
+next one merges only once PyPI holds this one whole, or holds every package of it but one whose name
 PyPI refuses, that package renamed in the next release, which is then the line's next whole version. Whether PyPI holds the release is read from each
 package's version JSON, never the project's JSON, and the install from PyPI starts only once both forms of the simple
 index list the release's files — its HTML page and the JSON form pip and uv ask for first, which PyPI's cache keeps apart
@@ -1586,7 +1582,7 @@ plugin's install skill, the delivery shape of §16: it installs this package fro
 into a Python environment it names, and runs the agent's forge,
 so whoever installs it gets their own folder of the agent, filled out by their configuration. A host Claude makes use
 of it through a skill the same plugin carries, which hands the installed agent a task and returns what it made, never
-seating its persona in the host; the agent checks what it made with `chaincompiler gba check` and `skilltree validate`.
+seating its persona in the host; the agent checks what it made with `chaincompiler gba check`, which asks whether the tree can be walked (§10).
 Its worked example is AEGIS, an agent made this way that mints further agents, whose personas personapack carries (§6).
 CompiloApe is this layer's maker agent and holds its build tool, the building half of the self-interpreter (§14).
 **The agent slot** is ChainCompiler's own, general for any agent `make_gba` makes, and CompiloApe is its default
@@ -1910,22 +1906,21 @@ A version is released whole, by the release flow, and holds everything its line 
 - **0.8.17 — a chain says what it requires and what it makes.** A step names the parts that have to be there and
   the parts it leaves; what no step makes is asked for from outside, who may give it stands beside the chain, and whose answer it was said to be is kept (§5). Proven by one chain answered by a person, then by a model, its files the same; by each way
   an answer could be taken that nobody gave; from an agent's sandbox on a Mac, which hands in a part and cannot answer.
-- **0.8.18 — a tree is asked whether it can be walked.** Every maker here asks SkillTree `walkable` of the tree it made, since `validate` asks its author for more from SkillTree 2.0.0 on (§10). Proven by the
-  whole suite on SkillTree 1.7.3 and on 2.0.0, and by a test that fails when a package asks a tree for more.
+- **0.8.18 — a tree is asked whether it can be walked.** Every maker here asks SkillTree `walkable` of the tree it made (§10). Proven by the
+  whole suite, and by a test that holds every package to that one word.
 - **0.8.19 — `make <file>` is `build <file>`.** One word for one act in all our systems: the Tower and SkillTree say `build` for bringing a whole thing into being out of a file (§5). Proven as every release
   is, and by a test that whoever types the old word is told the new one and nothing is done.
-- **0.9.0 — every persona checked against the PAIA builder's persona spec.** Every persona ChainCompiler makes validates
-  against the PAIA builder's persona spec before it is seated (§6, where the persona stands), once the PAIA builder
-  publishes the package that holds it, the layer above APE that ChainCompiler then requires.
-- **0.10.0 — every agent shape an AIOS of one class.** `Aios` made a specialization of the PAIA builder's base class
-  `AIOS`, and `GBA`, `HBA` and `COG` specializations of `Aios` (§8), their makers and checks its methods and the
-  functions callers use today kept as doors to them; once the PAIA builder publishes the package that holds the base classes. Proven as every
-  release is, and by every agent made before it loading, checking and rebuilding the same bytes.
+- **0.8.20 — a flow keeps its steps inside an agent, and nothing made says where.** A chain given to an agent says every step from its page, where its `chain.json` does not go (§5 · §8); a chain told with its own line stands in the agent's tree by that
+  line. No file of an agent or a COG names a folder of the computer it was made on (§8). A file `rulecatcher normalize`
+  rewrites is whole at every moment (§3). A caller may keep a skill's name to the letter (§4). The plugin's two commands are skills (§16). Proven as every release is, and by tests that fail on the version before.
 
 ## §22 Held ideas
 
 An idea held here is no task: nothing is built for it until what reopens it has happened.
 
+- **Every persona checked against the PAIA builder's persona spec** before it is seated (§6). Reopened when the PAIA builder publishes the package that holds it, the layer above APE that ChainCompiler then requires.
+- **Every agent shape an AIOS of one class.** `Aios` made a specialization of the PAIA builder's base class `AIOS`, and `GBA`, `HBA` and `COG` specializations of `Aios` (§8), the functions callers use today kept as doors to them. Reopened by the same
+  package.
 - **An agent that reads its own folder and what it is given, and nothing else.** HEAVEN, OnionMorph and cave-teams have it where it is needed. Reopened when CompiloApe is
   packed into SkillTome, where the three are met: they are looked at first, and what they have is used.
 

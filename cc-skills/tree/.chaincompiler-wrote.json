@@ -2,13 +2,13 @@
  "files": {
   ".claude/skills/0-cc-dev/SKILL.md": "f5188c58cb658b84",
   "archetype-compiler/.claude/skills/0.2-archetype-compiler/SKILL.md": "43ab946e8a974258",
-  "bandit-chain-system/.claude/skills/0.5-bandit-chain-system/SKILL.md": "cc968e689eb7e935",
+  "bandit-chain-system/.claude/skills/0.5-bandit-chain-system/SKILL.md": "a7dda6ee826c1a87",
   "chaincompiler/.claude/skills/0.1-chaincompiler/SKILL.md": "14ecbc3f2efb30fa",
   "glyphsteer-dense/.claude/skills/0.7-glyphsteer-dense/SKILL.md": "7d09203f011c7dc4",
   "glyphsteer/.claude/skills/0.6-glyphsteer/SKILL.md": "719ec1d0f6d33e65",
   "metaformal-self-test/.claude/skills/0.3-metaformal-self-test/SKILL.md": "b131324703ff7c12",
   "report-missed-skill/.claude/skills/0.8-report-missed-skill/SKILL.md": "a513e41895e1fef8",
   "skilltree.json": "132006177eed6d3a",
-  "skilltree/.claude/skills/0.4-skilltree/SKILL.md": "c928d5ed4bab23d3"
+  "skilltree/.claude/skills/0.4-skilltree/SKILL.md": "2f4ac39f3a296122"
  }
 }

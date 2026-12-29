@@ -229,10 +229,14 @@ def _held_tree(gba: GBA) -> SkillTree:
 
 def _reindex(gba: GBA) -> int:
     """Rebuild the FTS5 index over the WHOLE live tree (materialize spreads child nodes as
-    siblings under root, so we rglob root, not just .claude/skills). DERIVED + persisted."""
-    if gba.index_db.exists():
-        gba.index_db.unlink()
-    con = build_index(gba.root, db_path=str(gba.index_db))
+    siblings under root, so we rglob root, not just .claude/skills). DERIVED + persisted. Each page stands in it by its path from the
+    agent's folder, so an agent handed on says nothing of the computer it was made on."""
+    con = build_index(gba.root)                       # in memory: what is written over in a database's file can still be read there
+    con.executemany("UPDATE skills SET path = ? WHERE rowid = ?",
+                    [(Path(os.path.relpath(path, gba.root)).as_posix(), row) for row, path in con.execute("SELECT rowid, path FROM skills").fetchall()])
+    con.commit()
+    gba.index_db.unlink(missing_ok=True)
+    con.execute("VACUUM INTO ?", (str(gba.index_db),))
     n = con.execute("SELECT count(*) FROM skills").fetchone()[0]
     con.close()
     return n
@@ -477,7 +481,7 @@ def _publish_own(gba: GBA, tree: SkillTree) -> None:
 def _root_role(domain: str, tree: SkillTree, named: bool = True) -> str:
     """The role block a GBA's `CLAUDE.md` carries, from its manifest's profile: a role the caller gave, written as a
     persona text; a persona seated at the root, rendered from its data; else the bandit's role block. Its mode section names the lords of its branches, but
-    for `named` false: so a version before 0.9.0 wrote it."""
+    for `named` false: so a version before 0.8.13 wrote it."""
     others = _lords_named(tree, tree.root) if named else []
     prof = tree.root.extra.get("_profile") or {}
     if prof.get("by_hand"):                                   # what a person wrote there and had kept, whole
@@ -832,6 +836,9 @@ def _make(domain: str, root: Path, src: Path, atoms: list[str] | dict, blurb: st
                            skills_dir=str(src / "skills"), out_dir=str(src / "dist"),
                            persona_root=str(src / "personas"), blurb=blurb, persona=persona)
     tree = SkillTree(_node_of(domain, sysd, root=True, persona=persona))
+    said = {slugify(name): atom[1] for name, atom in atoms.items() if isinstance(atom, tuple) and atom[1]} if isinstance(atoms, dict) else {}
+    for node in tree.nodes():
+        node.description = said.get(node.name, node.description)         # a chain told with its own line stands in the tree by that line
 
     # the default workflow, as a flow-skill IN the tree (agent = persona + skills + skillCHAIN + skilltree)
     loop_src = src / "loop"

@@ -21,11 +21,11 @@ The system is a **closed algebra over one type — the skill dir** (`<name>/SKIL
 accc  PRODUCES  AC   (how to think; inner, silent template)
 corcc PRODUCES  CoR  (spoken reasoning that ends in a decision; HAS an AC)
 sccc  PRODUCES  SC   (a sequence of AC + CoR + skills, rolled into one skill dir)
-SkillTree ORGANIZES skill dirs   →   validate() = the closure proof
+SkillTree ORGANIZES skill dirs   →   walkable() = the closure proof
 ```
 
 **Roll up** = compose AC → CoR → SC. **Close it** = the rollup resolves every step
-to a real skill dir *and* the organizing SkillTree validates with **zero violations**.
+to a real skill dir *and* the organizing SkillTree can be walked: `walkable` finds **zero violations**.
 The CoR you roll up is **the bandit specialized to the domain** (`domain_bandit`) —
 not a flavor — so the result still chooses select-vs-construct, but inside one domain.
 

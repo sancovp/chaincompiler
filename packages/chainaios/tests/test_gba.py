@@ -322,3 +322,10 @@ def test_the_command_names_its_chains_and_refuses_a_repeated_name():
     assert not list(root.rglob("*triage-attention*"))
     bad = CliRunner().invoke(main, ["gba", "new", "triage", str(_root()), "-a", "x=[A] ⇒ |B|", "-a", "x=[C] ⇒ |D|"])
     assert bad.exit_code == 2 and "two attention chains would be named 'x'" in bad.output
+
+
+def test_a_chain_told_with_its_own_line_stands_in_the_tree_by_that_line(tmp_path):
+    line = "WHEN every card is read, write down which belong together."
+    g = make_gba("cards", tmp_path / "cards", atoms={"sort-them": ("[ReadEachCard] ⇒ |NameTheKinds|", line), "look": "[OpenTheBox] ⇒ |CountThem|"})
+    said = {p.parent.name.split("-", 1)[1]: p.read_text(encoding="utf-8").split("---")[1] for p in g.root.rglob("SKILL.md") if p.parent.name[0].isdigit()}
+    assert line in said["sort-them"] and "attend (cards)" in said["look"], "only a chain told without one is described by its agent's name"

@@ -18,7 +18,7 @@ import skillchain as sc
 
 from chaincompiler import slugify, learn   # made FROM CC (CC re-exports APE's slugify/learn)
 from chaincompiler import Language, gate_language, refuse_others
-from chaincompiler.level import Level, chained
+from chaincompiler.level import Level, chained, steps_told
 from chaincompiler.skillpack import place_page
 from chaincompiler.forge import laid_out, one_chain
 from rulecatcher.db import connect
@@ -238,7 +238,7 @@ def resolve_steps(sequence: str, *, skills_dir: str | None = None) -> tuple[list
     return rows, missing
 
 
-def _with_level(text: str, whole: Level, levels: list[Level]) -> str:
+def _with_level(text: str, whole: Level, levels: list[Level], options: dict[str, list[str]]) -> str:
     """A chain's page with what the chain requires and makes, worked out from its steps, and how it is kept while it runs; the page as it
     was where no step says either."""
     if not whole.says():
@@ -246,9 +246,9 @@ def _with_level(text: str, whole: Level, levels: list[Level]) -> str:
     skill = Skill.parse(text)
     for word, parts in whole.says().items():
         skill.set(word, parts)
-    lines = ["## What it requires and what it makes", "",
-             *(f"{i}. `{lv.name}` requires {', '.join(lv.requires) or 'nothing'} and makes {', '.join(lv.makes) or 'nothing'}." for i, lv in enumerate(levels, 1)), "",
-             f"From outside comes: {', '.join(whole.requires) or 'nothing'}. **You never give that yourself**: somebody else does, and you stop until it is there.", "",
+    lines = [*steps_told(levels, options), "",
+             (f"From outside comes: {', '.join(whole.requires)}. **You never give that yourself**: somebody else does, and you stop until it is there."
+              if whole.requires else "Nothing comes from outside: the chain waits for nobody."), "",
              "Before every step ask how the chain stands: `chaincompiler chain stand <this skill's folder>`. It names the step that is next, or what is",
              "asked for and of whom. When a step has made its part, say so with the part, all that the step makes at once:",
              "`chaincompiler chain make <this skill's folder> <the step> --part <its name>=<words> --by agent:<your name>`, or `--file <its name>=<a file>`.",
@@ -311,5 +311,5 @@ def package(name: str, sequence: str, *, out_dir: str, skills_dir: str | None = 
                   instead="Give the chain another name, or name another folder")
     with tempfile.TemporaryDirectory() as aside:
         made, _deps = sc.compile_package(spec, idx, aside)
-        text = _with_level((made / "SKILL.md").read_text(encoding="utf-8"), whole, levels)
+        text = _with_level((made / "SKILL.md").read_text(encoding="utf-8"), whole, levels, {ref: [str(o) for o in node["options"]] for ref, node in choices.items()})
     return place_page(folder, text, lambda said: {"chain.json": json.dumps({**spec, "description": said}, indent=2)})
