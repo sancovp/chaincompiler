@@ -18,6 +18,8 @@ The rollup itself is written by [`skillchain-compiler`](https://pypi.org/project
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install sccc
 ```
 

@@ -17,6 +17,7 @@ re-materializes, and re-indexes — the Bandit's *construct* arm made to persist
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -28,14 +29,19 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import ClassVar, Tuple
 
+from accc import IN_A_LINE
 from accc.render import parse_ac
-from skilltree import Skill, SkillTree, TreeNode, assign_coords, materialize, validate, build_index, search as _tree_search
+from skilltree import (Skill, SkillTree, TreeNode, assign_coords, build_index, materialize, placed, walkable,
+                       search as _tree_search)
+from skilltree.model import ManifestError
 
+from .aios import Folder
 from .bandit import roll_up_algebra, domain_bandit
+from .detectors import _skill_kind as skill_kind
 from .record import read_manifest, record_aios
-from chaincompiler import skill_markdown, slugify   # the CC base
-from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, is_persona_text, register_syntax, rune_legend
-from sccc.forge import files_below   # a folder read as an AIOS's walk reads it
+from chaincompiler import refuse_taken, skill_markdown, slugify, stands   # the CC base
+from chaincompiler.standing import NOTHING, WROTE, after_writing, changed, keep_beside, leave, left, not_as_left, sum_of
+from chaincompiler.syntax import Field, Legend, Modes, Persona, Piece, Text, is_persona_text, register_syntax, rune_legend
 
 # the skill that teaches the loop, shipped as this package's data (DESIGN.md §8) — the one copy every GBA receives,
 # so an installed chainaios carries it as an editable one does
@@ -43,19 +49,13 @@ _BCS_SKILL = resources.files("chainaios") / "data" / "bandit-chain-system" / "SK
 
 
 @dataclass
-class GBA:
+class GBA(Folder):
     """A persistent General BanditAgent AIOS directory."""
     domain: str
     root: Path
     closed: bool
     report: dict = field(default_factory=dict)
 
-    @property
-    def claude_md(self) -> Path: return self.root / "CLAUDE.md"
-    @property
-    def skills_root(self) -> Path: return self.root / ".claude" / "skills"
-    @property
-    def rules_dir(self) -> Path: return self.root / ".claude" / "rules"
     @property
     def index_db(self) -> Path: return self.root / ".index.db"
     @property
@@ -122,14 +122,19 @@ class GivenRoleSyntax(Persona):
     legend: Legend = Field(default_factory=rune_legend)
 
 
-def as_role(text: str) -> str:
+def as_role(text: str, others: list[str] = ()) -> str:
     """A profile's role as the text a `CLAUDE.md` carries: a text a persona syntax rendered is written as it is; a
-    role given as plain text renders through `GivenRoleSyntax`."""
-    return text if is_persona_text(text) else GivenRoleSyntax(role=Text(text=text)).render()
+    role given as plain text renders through `GivenRoleSyntax`, with the other personas the agent carries. A
+    rendered text names them in its own mode section, where that is APE's instruction alone."""
+    if is_persona_text(text):
+        opening, closing = (m.format(section="modes") for m in Persona.MARKERS)
+        section = lambda modes: f"{opening}\n{modes.render()}\n{closing}"
+        return text.replace(section(Modes()), section(Modes(others=others))) if text.count(section(Modes())) == 1 else text
+    return GivenRoleSyntax(role=Text(text=text), modes=Modes(others=others)).render()
 
 
 # ── the CLAUDE.md = ONE role block (the domain invariant = the persona) ──────
-def _role_block(domain: str, bandit_name: str) -> str:
+def _role_block(domain: str, bandit_name: str, others: list[str] = ()) -> str:
     """The main role block: who the agent IS in this domain. The domain invariant.
     Everything else (the loop, the law, the KB protocol) is a rule block (see below),
     appended into the CLAUDE.md by Claude Code from `.claude/rules/`. Rendered through `BanditRoleSyntax`."""
@@ -139,7 +144,7 @@ def _role_block(domain: str, bandit_name: str) -> str:
         f"You are the **{bandit_name}**, the base agent of this directory: the **ChainSelector for "
         f"`{domain}`**. Given a task in `{domain}` you pick an arm — **select** a proven chain (exploit) "
         f"or **construct** a new one (explore).",
-    ]))).render()
+    ])), modes=Modes(others=others)).render()
 
 
 # ── the rule blocks (equipment): everything that ISN'T the role invariant ────
@@ -169,7 +174,8 @@ def default_rule_blocks(domain: str, root_node: str | None = None) -> dict[str, 
             "(*where you are = what you see*); add `--newest` to forward only the latest versions.",
             "**Attention-chain syntax** (for `gba construct`): `[Label] ⇒ [Label] ⇒ |Converge|` — each "
             "`[...]` is a **bare label** (one word/CamelCase, **no colon, no description inside the "
-            "brackets**: `[Symptom]` ✓, `[Symptom: latency]` ✗ → parser error). `|...|` is the convergence.",
+            "brackets**: `[FeelTheSoil]` ✓, `[Feel: the soil]` ✗ → parser error). `|...|` is the convergence. "
+            f"Make {IN_A_LINE}. A chain of topics is a table of contents, and steers nobody; no gate sees it, so you do.",
         ]),
         "02-the-law.md": "\n".join([
             "# Rule: everything is a skill", "",
@@ -198,31 +204,27 @@ def default_rule_blocks(domain: str, root_node: str | None = None) -> dict[str, 
     }
 
 
-def _portable(d: dict, base: Path) -> dict:
-    """A copy of a tree dict whose `skill_src` paths are RELATIVE to `base` (the GBA root), so
-    the persisted `gba.json` names no machine's path. `_resolved` is the inverse."""
-    out = dict(d)
-    s = out.get("skill_src")
-    if s and os.path.isabs(s):
-        out["skill_src"] = Path(os.path.relpath(os.path.abspath(s), os.path.abspath(base))).as_posix()
-    out["children"] = [_portable(c, base) for c in d.get("children", [])]
-    return out
+# ── the manifest: the agent's tree as SkillTree holds it, written in `gba.json`'s own form ──
+def _tree_of(manifest: dict, root: Path) -> SkillTree:
+    """The tree a GBA's manifest states, its sources absolute: a branch's lord (`_lord`) and the agent's profile
+    (`_profile`) are further keys of its nodes, which SkillTree keeps as they are (`TreeNode.extra`)."""
+    return SkillTree.from_manifest({"skilltree": {k: v for k, v in manifest.items() if k != "domain"}}, base=root)
 
 
-def _resolved(d: dict, base: Path) -> dict:
-    """A copy of a tree dict whose relative `skill_src` paths are resolved against `base`."""
-    out = dict(d)
-    s = out.get("skill_src")
-    if s and not os.path.isabs(s):
-        out["skill_src"] = os.path.normpath(os.path.join(os.path.abspath(base), s))
-    out["children"] = [_resolved(c, base) for c in d.get("children", [])]
-    return out
+def _manifest_of(tree: SkillTree, gba: GBA) -> dict:
+    """What `gba.json` states of a tree: the agent's domain and the root's own keys at the top, no machine's path, and of
+    each node only what it holds. Coordinates are left out: they are given when the tree is written."""
+    first = ("name", "kind", "description", "skill_src", "children")
+
+    def own(node: dict) -> dict:
+        node = {**node, "children": [own(c) for c in node["children"]]}
+        held = {k: v for k, v in node.items() if k == "children" or (k != "coord" and v not in (None, [], {}))}
+        return {**{k: held[k] for k in first if k in held}, **{k: v for k, v in held.items() if k not in first}}
+    return {"domain": gba.domain, **own(tree.to_manifest(relative_to=gba.root)["skilltree"])}
 
 
-def _node_from(d: dict) -> TreeNode:
-    return TreeNode(d["name"], d.get("kind", "skill"), description=d.get("description"),
-                    skill_src=d.get("skill_src"),
-                    children=[_node_from(c) for c in d.get("children", [])])
+def _held_tree(gba: GBA) -> SkillTree:
+    return _tree_of(read_manifest(gba.manifest), gba.root)
 
 
 def _reindex(gba: GBA) -> int:
@@ -236,95 +238,196 @@ def _reindex(gba: GBA) -> int:
     return n
 
 
-def _missing_sources(d: dict) -> list[str]:
-    """Every `skill_src` in a tree dict whose folder holds no SKILL.md."""
-    s = d.get("skill_src")
-    own = [s] if s and not (Path(s) / "SKILL.md").is_file() else []
-    return own + [m for c in d.get("children", []) for m in _missing_sources(c)]
+def _missing_sources(tree: SkillTree) -> list[str]:
+    """Every source a tree's nodes name whose folder holds no SKILL.md."""
+    return [n.skill_src for n in tree.nodes() if n.skill_src and not (Path(n.skill_src) / "SKILL.md").is_file()]
 
 
-def _refuse_missing_sources(gba: GBA, tree_dict: dict) -> None:
-    missing = _missing_sources(tree_dict)
+def _refuse_missing_sources(gba: GBA, tree: SkillTree) -> None:
+    missing = _missing_sources(tree)
     if missing:
         raise FileNotFoundError(
             f"cannot rebuild the GBA at {gba.root}: {len(missing)} source(s) missing — {missing}. "
             f"A GBA rebuilds only together with its sibling `.{gba.root.name}.src/` folder.")
 
 
-def _materialize_in_place(tree: SkillTree, root: Path) -> None:
-    """Materialize `tree` as the contents of `root` while `root` and every folder the new tree still has stay the
-    folders they were. `materialize` deletes the folder it writes and makes a new one, and a shell standing in a
-    deleted folder has no working directory — at the root or in a branch an agent read into; so the tree is written
-    into a sibling folder and merged in: a folder both hold is kept and merged, a file is replaced, and what the
-    new tree no longer has is removed last, once everything new is in place. `root`'s `kb/` is never touched, nor its
-    `registry.json`, which holds the trust a maintainer gave and which only a publish writes."""
-    build = root.parent / f".{root.name}.build"
-    if build.exists():
-        shutil.rmtree(build)
-    materialize(tree, build, coords=True)
-    root.mkdir(parents=True, exist_ok=True)
-    _merge_folder(build, root, keep=("kb", "registry.json"))
-    shutil.rmtree(build)
-
-
-def _is_folder(path: Path) -> bool:
-    return path.is_dir() and not path.is_symlink()
+KEPT = ("kb", "registry.json", ".claude/agents")
+"""What of an agent's folder no rebuild writes or takes away: its memory; its registry, which holds the trust a maintainer
+gave and which only a publish writes; and its seats' definitions."""
 
 
 def _remove(path: Path) -> None:
-    shutil.rmtree(path) if _is_folder(path) else path.unlink()
+    shutil.rmtree(path) if path.is_dir() and not path.is_symlink() else path.unlink()
 
 
-def _merge_folder(src: Path, dst: Path, keep: tuple[str, ...] = ()) -> None:
-    """Make `dst` hold what `src` holds, moving `src`'s entries in: a folder in both is merged, anything else is
-    replaced, and an entry only `dst` has is removed after the new ones are in — but for the names in `keep`."""
-    names = set()
-    for new in sorted(src.iterdir()):
-        names.add(new.name)
-        old = dst / new.name
-        if _is_folder(new) and _is_folder(old):
-            _merge_folder(new, old)
+EARLIER = {
+    "01-bandit-loop.md": {"ef6149eec093dd22"},
+    "bandit-chain-system": {"b53aedc434b39e65", "56e782df42c5be53", "65a6abf26209fccc", "97c6c7a8e396a175", "b9ff58cc940eddf9",
+                            "1fa938faf0151bf6", "ec4133a5dc21089e", "eb247d96ddf8e499", "bc0947692b2bf525", "6a07be6e489195f6",
+                            "deb735cc07582967"}}
+"""The sums of what 0.7.0 to 0.8.8 wrote where this version writes something else (a rule's with `@` for the agent's domain): an agent
+of theirs left no sums, and these tell its own old texts from a person's words."""
+_BCS = ".claude/skills/bandit-chain-system/SKILL.md"
+
+
+def _written(gba: GBA, tree: SkillTree) -> dict[str, str | None]:
+    """Every file `_apply_tree` writes that a person may have changed: its path to its text, or to None for a page of the tree,
+    whose text SkillTree makes."""
+    texts: dict[str, str | None] = {p.relative_to(gba.root).as_posix(): None
+                                    for p in (q.skill_folder / "SKILL.md" for q in placed(tree, gba.root))}
+    texts.update({Folder(folder).claude_md.relative_to(gba.root).as_posix(): text for folder, text in _lord_texts(tree, gba.root)})
+    texts.update({(Folder(gba.root).rules_dir / name).relative_to(gba.root).as_posix(): text for name, text in _rules_of(gba, tree).items()})
+    return {**texts, "skilltree.json": None, "CLAUDE.md": _root_role(gba.domain, tree), _BCS: _BCS_SKILL.read_bytes().decode("utf-8")}
+
+
+def by_hand(gba: GBA) -> list[str]:
+    """The files of an agent that are no longer what was written there: by the sums it was left with; for an agent of an earlier
+    version, which left none, by what its manifest says now, and by the texts that version is known to have written."""
+    if left(gba.root / WROTE):
+        return changed(gba.root / WROTE, gba.root)
+    tree, found = _held_tree(gba), []
+    assign_coords(tree.root)
+    before = {"CLAUDE.md": _root_role(gba.domain, tree, named=False),       # what stood there before the other personas were named
+              **{Folder(folder).claude_md.relative_to(gba.root).as_posix(): text for folder, text in _lord_texts(tree, gba.root, named=False)}}
+    for name, text in _written(gba, tree).items():
+        file = gba.root / name
+        if text is None or not file.is_file() or (stood := file.read_bytes()) in (text.encode("utf-8"), before.get(name, text).encode("utf-8")):
             continue
-        if old.exists() or old.is_symlink():
-            _remove(old)
-        shutil.move(str(new), str(old))
-    for old in list(dst.iterdir()):
-        if old.name not in names and old.name not in keep:
-            _remove(old)
+        known = EARLIER["bandit-chain-system"] if name == _BCS else EARLIER.get(Path(name).name, set())
+        if sum_of(stood) not in known and sum_of(stood.replace(f"{gba.domain}-loop".encode(), b"@-loop")) not in known:
+            found.append(name)
+    if not _missing_sources(tree):
+        found += _edited_pages(gba.root, tree)
+        if not _lists_the_same(gba.root, tree):
+            found.append("skilltree.json")
+    return found
 
 
-def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
-    """The ONE path for any tree change. The folder's contents are written anew while the folder itself and its
-    `kb/` stay in place; the seat definitions under `.claude/agents` are carried across, and the role, the rules,
-    the manifest and the bandit-chain-system skill are written again, then the index.
+def _lists_the_same(root: Path, stated: SkillTree) -> bool:
+    """Whether the list a tree on disk states, `skilltree.json`, says what the agent's manifest makes it say. A
+    source is named there by its path from the tree, so each is held as the place it leads to."""
+    import tempfile
+
+    def said(folder: Path):
+        def places(held):
+            if isinstance(held, dict):
+                return {k: os.path.realpath(folder / v) if k == "skill_src" and isinstance(v, str) else places(v) for k, v in held.items()}
+            return [places(v) for v in held] if isinstance(held, list) else held
+        return places(json.loads((folder / "skilltree.json").read_text(encoding="utf-8")))
+    bare = copy.deepcopy(stated)
+    for node in bare.nodes():
+        node.extra = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        fresh = Path(scratch).resolve() / root.name
+        materialize(bare, fresh, coords=True)
+        made = said(fresh)
+    try:
+        return not (root / "skilltree.json").is_file() or said(root.resolve()) == made
+    except ValueError:
+        return False
+
+
+def _edited_pages(root: Path, stated: SkillTree) -> list[str]:
+    """The pages of a tree on disk that differ from what their sources materialize to, the tree written again in a scratch folder."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        fresh = Path(scratch) / root.name
+        materialize(stated, fresh, coords=True)
+        return [rel.as_posix() for made in sorted(fresh.rglob("SKILL.md"))
+                if (root / (rel := made.relative_to(fresh))).is_file() and (root / rel).read_bytes() != made.read_bytes()]
+
+
+def refuse_by_hand(gba: GBA) -> None:
+    """Refuse to write an agent again while a file of it holds what somebody changed by hand, and say how it is kept."""
+    theirs = by_hand(gba)
+    if theirs:
+        how = "changed by hand since it was written" if left(gba.root / WROTE) else (
+            "says something else than this version would write, and an earlier version, which left no sign by which to tell, may have "
+            "written it or you")
+        raise FileExistsError(
+            f"{', '.join(theirs[:6])}{f' and {len(theirs) - 6} more' if len(theirs) > 6 else ''} of the agent at {gba.root} "
+            f"{how}, and writing the agent again would lose it, so nothing was written. To keep what you wrote: "
+            f"`chaincompiler gba keep {gba.root}`, then this again. To have it as it was made, yours copied beside: "
+            f"`chaincompiler gba rebuild {gba.root} --keep-mine-beside`")
+
+
+def keep_by_hand(root: str | Path) -> list[str]:
+    """Take what was changed by hand into the agent's manifest, so that every writing after gives it back word for word: its
+    `CLAUDE.md`, a lord's, and its rules, each whole as it stands. A page of its tree is made from its source and cannot be kept
+    there: where one was changed, that is said and nothing is taken in. Returns the files kept."""
+    gba = load_gba(root)
+    theirs, tree = by_hand(gba), _held_tree(gba)
+    pages = [name for name in theirs if name.endswith(("SKILL.md", "skilltree.json"))]
+    if pages:
+        raise ValueError(f"{', '.join(pages)}: a page of an agent's tree, and the tree's own list, is made from its sources, so your words belong there: in the "
+                         f"page of that name below `.{gba.root.name}.src/`, beside the agent, or in a skill of your own that you "
+                         f"give it, `chaincompiler gba give`. `chaincompiler gba rebuild {gba.root} --keep-mine-beside` writes the "
+                         f"agent as it was made and keeps every changed file beside, as `<its name>.mine`. Nothing was taken in")
+    if not theirs:
+        return []
+    assign_coords(tree.root)
+    lords = {Folder(p.folder).claude_md.relative_to(gba.root).as_posix(): p.node for p in placed(tree, gba.root)
+             if p.parent and p.node.extra.get("_lord")}
+    profile = dict(tree.root.extra.get("_profile") or {})
+    for name in theirs:
+        text = (gba.root / name).read_bytes().decode("utf-8")
+        if name == "CLAUDE.md":
+            profile["by_hand"] = text
+        elif name in lords:
+            lords[name].extra["_lord"] = {**lords[name].extra["_lord"], "by_hand": text}
+        else:
+            profile["rules"] = {**(profile.get("rules") or default_rule_blocks(gba.domain, tree.root.name)), Path(name).name: text}
+    tree.root.extra["_profile"] = profile
+    _apply_tree(gba, tree)
+    return theirs
+
+
+def _take_away(gba: GBA, before: SkillTree, tree: SkillTree, rules: dict) -> None:
+    """Take away what an earlier rebuild wrote beside the tree and this one does not write: the `CLAUDE.md` of a lord whose
+    branch is gone, with the folder it leaves empty, and a rule the profile no longer holds."""
+    lords = {folder for folder, _ in _lord_texts(tree, gba.root)}
+    for folder, _ in _lord_texts(before, gba.root):
+        if folder not in lords:
+            Folder(folder).claude_md.unlink(missing_ok=True)
+            for left in [folder, *folder.parents]:
+                if left == gba.root or not left.is_dir() or any(left.iterdir()):
+                    break
+                left.rmdir()
+    for name in _rules_of(gba, before).keys() - rules.keys():
+        (gba.rules_dir / name).unlink(missing_ok=True)
+
+
+def _rules_of(gba: GBA, tree: SkillTree) -> dict:
+    return (tree.root.extra.get("_profile") or {}).get("rules") or default_rule_blocks(gba.domain, tree.root.name)
+
+
+def _apply_tree(gba: GBA, tree: SkillTree) -> tuple[int, int, int]:
+    """The ONE path for any tree change. SkillTree writes the tree over the one that stands, every folder that remains
+    the folder it was, so a shell standing in one keeps its working directory; what is the agent's own is written after
+    it — the manifest, the role, the rules, the bandit-chain-system skill, the lords, the registry — then the index.
     Refuses a tree whose sources are missing: materialize would write a stub in place of each
     missing body, silently. Returns (violations, indexed_skills, lords)."""
-    _refuse_missing_sources(gba, tree_dict)
-    # 1. carry the seat definitions (.claude/agents) across the rewrite; kb/ is never touched.
-    #    (CLAUDE.md / .claude/rules are regenerated below from the profile.)
-    agents_bak = gba.root.parent / f".{gba.root.name}.agentsbak"
-    agents_dir = gba.root / ".claude" / "agents"
-    if agents_dir.exists():
-        if agents_bak.exists():
-            shutil.rmtree(agents_bak)
-        shutil.copytree(agents_dir, agents_bak)
+    from ccmarket.onewriter import write_text_whole
+    _refuse_missing_sources(gba, tree)
+    before = _held_tree(gba) if gba.manifest.is_file() else None
+    # coords=True ADDRESSES every node (root 0, children 0.1/0.2, …): the coord is baked into the name/desc, so the
+    # index carries it and search can be SCOPED to a subtree — "where you are determines what you see exposed"
+    # (DESIGN.md §10, the coordinates).
+    # What the agent adds to its nodes stays in its own manifest, so the tree on disk states a tree and nothing else.
+    assign_coords(tree.root)
+    bare = copy.deepcopy(tree)
+    for node in bare.nodes():
+        node.extra = {}
+    materialize(bare, gba.root, in_place=True, keep=KEPT)
+    viol = walkable(gba.root)
 
-    # 2. materialize the live tree as the AIOS root's contents, the root folder kept in place.
-    #    coords=True ADDRESSES every node (root 0, children 0.1/0.2, …): the coord is baked into the
-    #    name/desc, so the index carries it and search can be SCOPED to a subtree — "where you are
-    #    determines what you see exposed" (DESIGN.md §10, the coordinates).
-    _materialize_in_place(SkillTree(_node_from(tree_dict)), gba.root)
-    viol = validate(gba.root)
-    if agents_bak.exists():                                   # restore seat subagent defs (HBA)
-        shutil.copytree(agents_bak, gba.root / ".claude" / "agents", dirs_exist_ok=True)
-        shutil.rmtree(agents_bak)
-
-    # 3. restore the sidecars (the manifest carries `domain` + an optional `_profile` — a custom
-    #    role block / rule set, e.g. for an HBA — so identity survives every re-materialize)
-    gba.manifest.write_text(json.dumps({"domain": gba.domain, **_portable(tree_dict, gba.root)}, indent=2))
-    prof = tree_dict.get("_profile") or {}
-    rules = prof.get("rules") or default_rule_blocks(gba.domain, tree_dict["name"])
-    gba.claude_md.write_text(_root_role(gba.domain, tree_dict))             # CLAUDE.md = role block
+    # the manifest carries `domain` and an optional `_profile` — a custom role block / rule set, e.g. for an HBA — so
+    # identity survives every rebuild
+    rules = _rules_of(gba, tree)
+    if before:
+        _take_away(gba, before, tree, rules)
+    write_text_whole(gba.manifest, json.dumps(_manifest_of(tree, gba), indent=2))      # what a broken off write must not lose
+    gba.claude_md.write_text(_root_role(gba.domain, tree))                  # CLAUDE.md = role block
     gba.rules_dir.mkdir(parents=True, exist_ok=True)                        # equipment: the rule blocks
     for fname, body in rules.items():
         (gba.rules_dir / fname).write_text(body)
@@ -335,61 +438,84 @@ def _apply_tree(gba: GBA, tree_dict: dict) -> tuple[int, int, int]:
             f"(🏆 ✅ ⚠️ ❌). See ../CLAUDE.md for the loop.\n")
     Skill.parse(_BCS_SKILL.read_bytes().decode("utf-8")).write(gba.skills_root / "bandit-chain-system")  # its bytes
 
-    # 4. THE LORDS — every `_lord` branch gets its own CLAUDE.md, so the tree is a
-    #    FOREST OF LORDS you descend INTO (rule 01) and not one lord holding N described
-    #    personas. Written after materialize because materialize rmtree's the root.
-    lords = _write_lords(tree_dict, gba.root)
-
-    # 5. the instance's own marketplace: it lists itself and every chain it holds (DESIGN.md §15)
-    _publish_own(gba)
-
-    # 6. the persisted, rebuildable index
-    n = _reindex(gba)
+    # THE LORDS — every `_lord` branch gets its own CLAUDE.md, so the tree is a FOREST OF LORDS you descend INTO
+    # (rule 01) and not one lord holding N described personas.
+    lords = _write_lords(tree, gba.root)
+    _publish_own(gba, tree)      # the instance's own marketplace: it lists itself and every chain it holds (DESIGN.md §15)
+    n = _reindex(gba)            # the persisted, rebuildable index
+    leave(gba.root / WROTE, gba.root, _written(gba, tree))       # by which the next writing tells what a person changed
     return len(viol), n, lords
 
 
-def _publish_own(gba: GBA) -> None:
-    """Bring the instance's own `registry.json` up to its tree: the AIOS itself and each chain of its materialized tree,
-    by kind. An entry keeps the trust and the provenance it had; the file stands through a rebuild, so a write that is
-    refused leaves what it held."""
-    from ccmarket import publish
+def _publish_own(gba: GBA, tree: SkillTree) -> None:
+    """Bring the instance's own `registry.json` up to its tree: the AIOS itself and each chain of the tree as it was
+    written, by kind. An entry keeps the trust and the provenance it had; the file stands through a rebuild, so a write
+    that is refused leaves what it held."""
+    from ccmarket import load_registry, publish
     from ccmarket.onewriter import one_writer, write_whole
     reg = gba.root / "registry.json"
     kinds = {"sc": "skillchain", "cor": "cor", "ac": "ac"}
     listed = {gba.root.name}
-    publish(reg, gba.root.name, ".", kind="aios", repo=".", by=gba.domain, registry_name=gba.root.name,
-            now="made")
-    tree = json.loads((gba.root / "skilltree.json").read_text(encoding="utf-8"))["skilltree"]
+    stood = {e.get("name"): (e.get("kind"), e.get("manifest")) for e in load_registry(reg)["entries"]} if reg.is_file() else {}
 
-    def walk(node: dict, node_dir: Path) -> None:
-        kind = kinds.get(node.get("kind"))
-        if kind:
-            name = f"{node['coord']}-{node['name']}"
-            where = (node_dir / ".claude" / "skills" / name).relative_to(gba.root).as_posix()
-            publish(reg, name, where, kind=kind, repo=".", by=gba.domain, now="made")
+    def enter(name: str, kind: str, path: str) -> None:
+        if stood.get(name) != (kind, path):                    # one that stands as it is keeps all that was written into it since
+            publish(reg, name, path, kind=kind, repo=".", by=gba.domain, registry_name=gba.root.name, now="made")
+    enter(gba.root.name, "aios", ".")
+    for place in placed(tree, gba.root):
+        if place.node.kind in kinds:
+            name = place.skill_folder.name
+            enter(name, kinds[place.node.kind], place.skill_folder.relative_to(gba.root).as_posix())
             listed.add(name)
-        for c in node.get("children", []):
-            walk(c, node_dir / c["name"])
-
-    walk(tree, gba.root)
     with one_writer(reg):
         data = json.loads(reg.read_text(encoding="utf-8"))
-        data["entries"] = [e for e in data["entries"] if e["name"] in listed]     # a chain no longer held is not listed
+        data["entries"] = [e for e in data["entries"] if e["name"] in listed      # a chain no longer held is not listed;
+                           or e.get("provenance", {}).get("published_at") != "made"]   # what somebody entered here stays
         write_whole(reg, data)
 
 
-def _root_role(domain: str, tree_dict: dict) -> str:
+def _root_role(domain: str, tree: SkillTree, named: bool = True) -> str:
     """The role block a GBA's `CLAUDE.md` carries, from its manifest's profile: a role the caller gave, written as a
-    persona text; a persona seated at the root, rendered from its data; else the bandit's role block."""
-    prof = tree_dict.get("_profile") or {}
+    persona text; a persona seated at the root, rendered from its data; else the bandit's role block. Its mode section names the lords of its branches, but
+    for `named` false: so a version before 0.9.0 wrote it."""
+    others = _lords_named(tree, tree.root) if named else []
+    prof = tree.root.extra.get("_profile") or {}
+    if prof.get("by_hand"):                                   # what a person wrote there and had kept, whole
+        return prof["by_hand"]
     if prof.get("role"):
-        return as_role(prof["role"])
+        return as_role(prof["role"], others)
     if prof.get("persona"):
-        return _persona_role_block(domain, SimpleNamespace(**prof["persona"]))
-    return _role_block(domain, domain_bandit(domain).name)
+        return _persona_role_block(domain, SimpleNamespace(**prof["persona"]), others)
+    return _role_block(domain, domain_bandit(domain).name, others)
 
 
-def _persona_role_block(domain: str, persona) -> str:
+def _one_line(persona) -> None:
+    """Refuse, before anything is written, a persona whose name would be more than a name where an agent's text tells it."""
+    if persona is not None and (not persona.name.strip() or not persona.name.isprintable() or "`" in persona.name):
+        raise ValueError(f"the persona {persona.name!r} cannot be seated: its name stands in the agent's text, so it is one line of letters, with no backquote")
+
+
+def _lords_named(tree: SkillTree, node: TreeNode) -> list[str]:
+    """The lords of the branches below a node of a tree, each by its name and the page that is read to become it, told from the folder
+    that node's own page stands in; one below another lord is that one's to name."""
+    base = Path("/")
+    assign_coords(tree.root)
+    at = {id(p.node): (p, p.folder if p.parent else base) for p in placed(tree, base)}
+    out = []
+
+    def below(one: TreeNode) -> None:
+        for child in one.children:
+            lord = child.extra.get("_lord")
+            if lord:
+                page = Path(os.path.relpath(Folder(at[id(child)][1]).claude_md, at[id(node)][1])).as_posix()
+                out.append(f"{' '.join(lord['name'].replace('`', ' ').split())} (`{page}`)")      # one an earlier version let in stays one line
+            else:
+                below(child)
+    below(node)
+    return out
+
+
+def _persona_role_block(domain: str, persona, others: list[str] = ()) -> str:
     """A role block derived from a CUSTOM CoR persona (not the bandit): who you ARE in this
     domain, with the melt-gauge loop (the ordered moves; the last is the held convergence).
     Rendered through `SeatedRoleSyntax`; `persona` is anything with a `name`, a `blurb` and `moves` named."""
@@ -406,11 +532,11 @@ def _persona_role_block(domain: str, persona) -> str:
             "task (the last move is your held convergence; skipping or scrambling them = the persona "
             "is melting). Your loop, your law, and your KB protocol are in your appended rules "
             "(`.claude/rules/`); your chains and the `bandit-chain-system` how-to are your skills "
-            "(`.claude/skills/`)."))).render()
+            "(`.claude/skills/`).")), modes=Modes(others=others)).render()
 
 
 def _lord_block(lord: dict, *, coord: str, gba_root: Path, n_children: int,
-                node_dir: Path | None = None) -> str:
+                node_dir: Path | None = None, others: list[str] = ()) -> str:
     """The branch lord's own `CLAUDE.md` — who you BECOME by reading into this dir.
 
     Scoped, not a copy of the root: it carries this seat's melt-gauge, its curation scope
@@ -445,34 +571,26 @@ def _lord_block(lord: dict, *, coord: str, gba_root: Path, n_children: int,
             f"Read `{up}/CLAUDE.md` (relative to this folder) for the domain frame, the loop, the law, and the KB "
             "protocol. You are a seat inside it — return what you produced; do not re-plan the whole "
             "task from here.",
-        ]))).render()
+        ])), modes=Modes(others=others)).render()
 
 
-def _lord_texts(tree: dict, gba_root: Path) -> list[tuple[Path, str]]:
-    """The `CLAUDE.md` of every branch of a manifest's tree carrying a `_lord`, as (its folder, its text), each lord's
-    coordinate the one SkillTree gives its node when the tree is materialized — so nothing on disk is read, and a tree
+def _lord_texts(tree: SkillTree, gba_root: Path, named: bool = True) -> list[tuple[Path, str]]:
+    """The `CLAUDE.md` of every branch of a tree carrying a `_lord`, as (its folder, its text), each folder and coordinate
+    the ones SkillTree gives the node when the tree is written — so nothing on disk is read, and a tree
     whose folders were pruned gives the same texts as a whole one."""
-    out: list[tuple[Path, str]] = []
-
-    def walk(node: dict, placed: TreeNode, folder: Path) -> None:
-        lord = node.get("_lord")
-        if lord and node is not tree:
-            out.append((folder, _lord_block(lord, coord=placed.coord, gba_root=gba_root,
-                                            n_children=len(node.get("children", [])), node_dir=folder)))
-        for child, at in zip(node.get("children", []), placed.children):
-            walk(child, at, folder / child["name"])
-
-    walk(tree, assign_coords(_node_from(tree)), gba_root)
-    return out
+    assign_coords(tree.root)
+    return [(p.folder, p.node.extra["_lord"].get("by_hand") or
+             _lord_block(p.node.extra["_lord"], coord=p.node.coord, gba_root=gba_root,
+                         n_children=len(p.node.children), node_dir=p.folder, others=_lords_named(tree, p.node) if named else []))
+            for p in placed(tree, gba_root) if p.parent and p.node.extra.get("_lord")]
 
 
-def _write_lords(tree: dict, gba_root: Path) -> int:
-    """Emit a `CLAUDE.md` at every branch carrying a `_lord` (post-materialize, since
-    `materialize` rmtree's the root). Returns how many lords were seated."""
+def _write_lords(tree: SkillTree, gba_root: Path) -> int:
+    """Write the `CLAUDE.md` of every branch carrying a `_lord`. Returns how many lords were seated."""
     lords = _lord_texts(tree, gba_root)
     for folder, text in lords:
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "CLAUDE.md").write_text(text)
+        Folder(folder).claude_md.write_text(text)
     return len(lords)
 
 
@@ -483,40 +601,38 @@ def role_texts(root: str | Path) -> dict[str, str]:
     differ from these holds a persona text its writer no longer writes."""
     root = Path(root).resolve()
     manifest = json.loads((root / "gba.json").read_text(encoding="utf-8"))
-    domain = manifest.get("domain", manifest.get("name", root.name))
-    texts = {"CLAUDE.md": _root_role(domain, manifest)}
-    for folder, text in _lord_texts(manifest, root):
-        texts[(folder / "CLAUDE.md").relative_to(root).as_posix()] = text
+    tree = _tree_of(manifest, root)
+    texts = {"CLAUDE.md": _root_role(manifest.get("domain", tree.root.name), tree)}
+    for folder, text in _lord_texts(tree, root):
+        texts[Folder(folder).claude_md.relative_to(root).as_posix()] = text
     return texts
 
 
-def _node_dict(domain: str, sysd, *, root: bool, persona=None) -> dict:
-    """Build a tree manifest node from a rolled-up BanditChainSystem (skill_src = gated bodies).
+def _node_of(domain: str, sysd, *, root: bool, persona=None) -> TreeNode:
+    """The node of a tree a rolled-up BanditChainSystem is (skill_src = gated bodies).
     `persona` (a custom CoR seat) overrides the default domain bandit for the node's name/blurb.
 
     A NON-root node carries `_lord` — the persona's identity + moves — so `_apply_tree` can
-    re-emit that branch's own `CLAUDE.md` after every re-materialize. That is what makes the
+    write that branch's own `CLAUDE.md` at every rebuild. That is what makes the
     branch a LORD you can descend INTO and BECOME (rule 01: *a branch becomes an actual lord
     when it carries a CLAUDE.md at that dir*), rather than a persona merely DESCRIBED in a
     skill. The root's persona needs none — it IS the root role block."""
     seated = persona is not None          # the WARRANT: a caller seated a bespoke CoR here
     persona = persona or domain_bandit(domain)
-    cor = {"name": slugify(persona.name) if root else slugify(f"{domain}-cor"), "kind": "cor",
-           "description": persona.blurb, "skill_src": str(sysd.cor.parent),
-           "children": [{"name": p.parent.name, "kind": "ac",
-                         "description": f"attend ({domain})", "skill_src": str(p.parent)}
-                        for p in sysd.ac]}
+    cor = TreeNode(slugify(persona.name) if root else slugify(f"{domain}-cor"), "cor", description=persona.blurb,
+                   skill_src=str(sysd.cor.parent),
+                   children=[TreeNode(p.parent.name, "ac", description=f"attend ({domain})", skill_src=str(p.parent))
+                             for p in sysd.ac])
     if root:
-        return {"name": slugify(domain), "kind": "sc",
-                "description": f"{domain} — {persona.blurb}", "skill_src": str(sysd.sc.parent),
-                "children": [cor]}
+        return TreeNode(slugify(domain), "sc", description=f"{domain} — {persona.blurb}", skill_src=str(sysd.sc.parent),
+                        children=[cor])
     # THE WARRANT for a lord (rule 01: grow lords on warrant, never one-per-leaf) — a caller
     # SEATED a distinct persona here, so this branch deserves its own curator. A sub-domain
     # that took the default bandit gets NO lord: it is the root lord's own region, curated
     # from above by `search --scope <coord>`.
     if seated:
-        cor["_lord"] = {"name": persona.name, "blurb": persona.blurb, "domain": domain,
-                        "moves": [m.name for m in persona.moves]}
+        cor.extra["_lord"] = {"name": persona.name, "blurb": persona.blurb, "domain": domain,
+                              "moves": [m.name for m in persona.moves]}
     return cor
 
 
@@ -533,7 +649,7 @@ def _loop_flow(domain: str) -> str:
         "hits and intuitively pick the best fit.",
         "3. **Decide** — a fit → **exec** it. Nothing fits → **construct**.",
         "4. **Construct** — `chaincompiler gba construct <this-dir> <name> \"[Focus] ⇒ [Focus] ⇒ |Converge|\"` "
-        "(gated + coord-addressed + re-indexed; follow the `adding-a-skill` discipline — place it, AIOS it).",
+        f"({IN_A_LINE}; gated + coord-addressed + re-indexed; follow the `adding-a-skill` discipline — place it, AIOS it).",
         "5. **Execute** — run the chosen/built chain.",
         "6. **Reward** — write a graded note to `kb/`. Your KB + tree ARE your policy.",
     ])
@@ -607,17 +723,48 @@ def leaves_nothing(*folders: Path):
     was, so a refused make leaves no half of an agent behind. A folder that held something is never cleared."""
     absent = [f for f in folders if not f.exists()]
     above = {p for f in absent for p in f.parents if not p.exists()}          # made on the way to one of them
-    empty = [f for f in folders if f.is_dir() and not any(f.iterdir())]
+    empty = [f for f in folders if f.is_dir() and not stands(f)]
     try:
         yield
     except BaseException:
-        for left in [*absent, *(entry for f in empty for entry in f.iterdir())]:
+        for left in [*absent, *(entry for f in empty for entry in f.iterdir() if entry.name not in NOTHING)]:
             if left.exists() or left.is_symlink():
                 _remove(left)
         for folder in sorted(above, key=lambda p: len(p.parts), reverse=True):
             if folder.is_dir() and not any(folder.iterdir()):
                 folder.rmdir()
         raise
+
+
+def _refuse_what_is_not_ours(root: Path) -> None:
+    """Refuse a folder that holds anything and is no agent of ours, and one whose sources' place beside it somebody else has."""
+    adopt = (f", or take this one for the AIOS it is: `chaincompiler aios adopt {root}` writes one file, `aios.json`"
+             if Folder(root).devdir.is_dir() else "")
+    refuse_taken(root, "An agent is made in a folder of its own: name another" + adopt)
+    src = root.parent / f".{root.name}.src"
+    if not (src / ".cc.db").is_file():
+        refuse_taken(src, "An agent's sources are kept there: give the agent's folder another name")
+
+
+def refuse_where_one_stands(root: str | Path) -> None:
+    """Refuse, with `FileExistsError`, to make an agent by command in a folder that holds anything. Where one of ours stands,
+    making it again would write its tree from the chains named this time, so every part it was given since would be gone:
+    says what stands there and by which commands a part is added. A forge that makes its own agent again calls `make_gba`
+    itself."""
+    root = Path(root)
+    if (root / "cog.json").is_file():
+        raise FileExistsError(f"a COG stands in {root} already, its three seats and what they hold: nothing was made. A "
+                              f"chain for one of them: `chaincompiler gba construct {root}/G <name> '<chain>'`. Another "
+                              f"COG: name another folder")
+    if not (root / "gba.json").is_file():
+        return _refuse_what_is_not_ours(root)
+    tree = _held_tree(load_gba(root))
+    parts = [node.name for node in tree.nodes() if node is not tree.root]
+    held = ", ".join(parts[:12]) + (f" and {len(parts) - 12} more" if len(parts) > 12 else "")
+    raise FileExistsError(f"the agent {tree.root.name!r} stands in {root} already and holds {held}: made anew, it would lose "
+                          f"every part it was given, so nothing was made. A chain more: `chaincompiler gba construct {root} "
+                          f"<name> '<chain>'`. A skill more: `chaincompiler gba give {root} <the skill's folder>`. Another "
+                          f"agent: name another folder")
 
 
 # ── make a GBA (the keystone: a persistent AIOS, not /tmp) ───────────────────
@@ -635,9 +782,12 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
     `seats` is every further chain of reasoning the agent holds beside `persona` (a persona bundle with several
     CoRs): each is seated as a branch of its own — a lord with its own `CLAUDE.md`, its CoR and one attention
     chain, its own moves in order — so reading into that branch is becoming that persona (`seat_persona`). A seat
-    that cannot be seated is refused here, before anything is written, and a make that fails leaves nothing of the
+    that cannot be seated is refused here, before anything is written, and so is a folder that holds anything and no agent of
+    ours: an agent of ours is made again in its place. A make that fails leaves nothing of the
     agent where nothing stood. `record=False` leaves the agent off the record of made agents (one that is made to be
     looked at and removed)."""
+    for one in (persona, *(seats or [])):
+        _one_line(one)
     if isinstance(atoms, list):
         atoms = named_atoms(domain, atoms, taken=_taken_at_the_root(domain, persona))
     held = {*_taken_at_the_root(domain, persona), *_names_of(domain, atoms)}
@@ -651,7 +801,11 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
         held |= {name, f"{name}-cor", f"{name}-attention"}
     root = Path(root).resolve()
     src = root.parent / f".{root.name}.src"           # gated bodies, OUTSIDE the indexed root
-    with leaves_nothing(root, src, root.parent / f".{root.name}.build"):
+    if (root / "gba.json").is_file():
+        refuse_by_hand(load_gba(root))
+    else:
+        _refuse_what_is_not_ours(root)
+    with leaves_nothing(root, src):
         gba = _make(domain, root, src, atoms, blurb, role_block, rule_blocks, persona, seats)
     if not record:
         gba.report["recorded"] = False
@@ -677,24 +831,25 @@ def _make(domain: str, root: Path, src: Path, atoms: list[str] | dict, blurb: st
     sysd = roll_up_algebra(domain, atoms, db=str(src / ".cc.db"),
                            skills_dir=str(src / "skills"), out_dir=str(src / "dist"),
                            persona_root=str(src / "personas"), blurb=blurb, persona=persona)
-    tree_dict = _node_dict(domain, sysd, root=True, persona=persona)
+    tree = SkillTree(_node_of(domain, sysd, root=True, persona=persona))
 
     # the default workflow, as a flow-skill IN the tree (agent = persona + skills + skillCHAIN + skilltree)
     loop_src = src / "loop"
-    Skill.parse(skill_markdown(f"{domain}-loop", f"the {domain} default workflow (BanditChain) — walk it",
-                               _loop_flow(domain))).write(loop_src)
-    tree_dict["children"].append({
-        "name": slugify(f"{domain}-loop"), "kind": "sc",
-        "description": f"the {domain} default workflow — walk it", "skill_src": str(loop_src)})
+    loop = Skill.parse(skill_markdown(f"{domain}-loop", f"the {domain} default workflow (BanditChain) — walk it", _loop_flow(domain)))
+    page = loop_src / "SKILL.md"
+    theirs = [page] if not_as_left(loop_src, ["SKILL.md"], by="chaincompiler") and page.read_text(encoding="utf-8") != loop.text() else []
+    kept = [str(copy) for copy in keep_beside(theirs)]                 # a source somebody changed, or an earlier version's
+    loop.write(loop_src)
+    after_writing(loop_src, ["SKILL.md"], by="chaincompiler")
+    tree.root.children.append(TreeNode(slugify(f"{domain}-loop"), "sc", skill_src=str(loop_src),
+                                       description=f"the {domain} default workflow — walk it"))
 
     if role_block or rule_blocks or seated:
-        tree_dict["_profile"] = {"role": role_block, "rules": rule_blocks}
-        if seated:
-            tree_dict["_profile"]["persona"] = seated
+        tree.root.extra["_profile"] = {"role": role_block, "rules": rule_blocks, **({"persona": seated} if seated else {})}
 
     gba = GBA(domain=domain, root=root, closed=sysd.closed, report=dict(sysd.report))
-    viol, n, lords = _apply_tree(gba, tree_dict)
-    gba.report.update({"violations": viol, "indexed_skills": n, "lords": lords,
+    viol, n, lords = _apply_tree(gba, tree)
+    gba.report.update({"violations": viol, "indexed_skills": n, "lords": lords, "kept_beside": kept,
                        "persistent": True, "root": str(root)})
     gba.closed = sysd.closed and viol == 0
     seated = [seat_persona(gba, p) for p in (seats or [])]
@@ -713,11 +868,13 @@ def construct_into(gba: GBA, name: str, atoms: list[str], *, blurb: str = "", pe
     Aegis `SDNA_Synth` arm: each new character constructed carries its OWN persona, not the bandit).
     Each atom is `<name>=<chain>` to name its chain, or a chain alone (`named_atoms`). A name the agent already holds
     — a chain's, a chain of reasoning's, or `name` itself constructed before — is refused before anything is minted."""
+    _one_line(persona)
+    refuse_by_hand(gba)
     src = gba.root.parent / f".{gba.root.name}.src"
-    tree_dict = _resolved(json.loads(gba.manifest.read_text()), gba.root)
+    tree = _held_tree(gba)
     # every chain and persona the agent's tree holds is one folder of `src/skills`, whichever make or construct wrote
     # it, so a name any of them has is taken, given or not
-    held = _held_names(tree_dict)
+    held = _held_names(tree)
     branch, seat = slugify(f"{name}-cor"), slugify((persona or domain_bandit(name)).name)
     for own in (branch, seat):
         if own in held:
@@ -725,12 +882,12 @@ def construct_into(gba: GBA, name: str, atoms: list[str], *, blurb: str = "", pe
                              f"nodes of one name would be one folder — give what you construct a name of its own")
     if isinstance(atoms, list):
         atoms = named_atoms(name, atoms, taken=(slugify(name), branch, seat, *held))
-    _refuse_missing_sources(gba, tree_dict)            # before minting anything into `src`
+    _refuse_missing_sources(gba, tree)                 # before minting anything into `src`
     sysd = roll_up_algebra(name, atoms, db=str(src / ".cc.db"),
                            skills_dir=str(src / "skills"), out_dir=str(src / "dist"),
                            persona_root=str(src / "personas"), blurb=blurb, persona=persona)
-    tree_dict["children"].append(_node_dict(name, sysd, root=False, persona=persona))
-    _, n, lords = _apply_tree(gba, tree_dict)
+    tree.root.children.append(_node_of(name, sysd, root=False, persona=persona))
+    _, n, lords = _apply_tree(gba, tree)
     gba.report.update({"indexed_skills": n, "lords": lords})
     return sysd
 
@@ -754,16 +911,11 @@ def may_mint(gba: GBA) -> bool:
             and bool(grant.get("by")) and bool(grant.get("request")))
 
 
-def _tree_names(node: dict) -> set[str]:
-    return {node.get("name")} | {n for c in node.get("children", []) for n in _tree_names(c)}
-
-
-def _held_names(node: dict) -> set[str]:
+def _held_names(tree: SkillTree) -> set[str]:
     """Every name a tree's nodes have, and the chains' and personas' packages behind them (each a folder of the
     agent's `skills`), since a branch's node and its persona's folder differ."""
-    src = Path(node["skill_src"]) if node.get("skill_src") else None
-    own = {node.get("name"), src.name if src and src.parent.name == "skills" else None}
-    return (own | {n for c in node.get("children", []) for n in _held_names(c)}) - {None}
+    behind = [Path(n.skill_src) for n in tree.nodes() if n.skill_src]
+    return {n.name for n in tree.nodes()} | {src.name for src in behind if src.parent.name == "skills"}
 
 
 def spawn_sibling(gba: GBA, name: str, atoms: list[str] | dict, *, blurb: str = "", persona=None,
@@ -785,21 +937,22 @@ def spawn_sibling(gba: GBA, name: str, atoms: list[str] | dict, *, blurb: str = 
             f"minting was not granted to the agent at {gba.root}. A person grants it, never the agent: "
             f"`goldenreq file mint-grant {gba.root} --requester <the agent's name>`, then "
             f"`goldenreq accept <the request> --by <your own name>`")
+    refuse_by_hand(gba)
     if not re.search(r"[A-Za-z0-9]", name or ""):
         raise ValueError(f"cannot mint {name!r}: an agent's name needs a letter or a digit")
     slug = slugify(name)
     home = gba.root.parent
     sibling, sibling_src = home / slug, home / f".{slug}.src"
-    for taken in (sibling, sibling_src, grant_file(sibling)):
-        if taken.exists():
-            raise FileExistsError(f"cannot mint {name!r}: {taken.name} already stands beside the agent")
     route = slugify(f"to-{name}")
-    before = gba.manifest.read_text()
-    tree_dict = _resolved(json.loads(before), gba.root)
-    _refuse_missing_sources(gba, tree_dict)
-    if route in _tree_names(tree_dict):
-        raise ValueError(f"cannot mint {name!r}: the agent's tree already holds a skill named {route!r}")
     route_src = home / f".{gba.root.name}.src" / "routes" / route
+    for taken in (sibling, sibling_src, grant_file(sibling), route_src):
+        if taken.exists():
+            raise FileExistsError(f"cannot mint {name!r}: {taken.relative_to(home)} already stands beside the agent")
+    before = gba.manifest.read_text()
+    tree = _tree_of(json.loads(before), gba.root)
+    _refuse_missing_sources(gba, tree)
+    if route in {n.name for n in tree.nodes()}:
+        raise ValueError(f"cannot mint {name!r}: the agent's tree already holds a skill named {route!r}")
     try:
         made = make_gba(name, sibling, atoms=atoms, blurb=blurb, persona=persona, role_block=role_block,
                         rule_blocks=rule_blocks)
@@ -815,19 +968,136 @@ def spawn_sibling(gba: GBA, name: str, atoms: list[str] | dict, *, blurb: str = 
             f"this route.",
             f"- A task handed across this route is finished when the project's done-check passes "
             f"(`chaincompiler done check <project>`), whichever agent did the last of it."]))).write(route_src)
-        tree_dict["children"].append({"name": route, "kind": "skill", "description": described,
-                                      "skill_src": str(route_src)})
-        _, n, lords = _apply_tree(gba, tree_dict)
+        tree.root.children.append(TreeNode(route, "skill", description=described, skill_src=str(route_src)))
+        _, n, lords = _apply_tree(gba, tree)
     except Exception:
         for left in (sibling, sibling_src, route_src):    # none of them stood before this call
             if left.exists():
                 shutil.rmtree(left)
         if gba.manifest.read_text() != before:            # the minter as it was: its tree without the route
-            _apply_tree(gba, _resolved(json.loads(before), gba.root))
+            _apply_tree(gba, _tree_of(json.loads(before), gba.root))
         raise
     gba.report.update({"indexed_skills": n, "lords": lords})
     made.report["route"] = route
     return made
+
+
+GIVEN = "given"
+"""Where, among an agent's sources, the skills made elsewhere and given to it stand."""
+PAGE = ("SKILL.md", "chain.json")
+"""What of a skill's folder is given: its page, and the steps of a compiled skill chain, which say what kind it is."""
+
+
+class _Given:
+    """The folder a given skill's page stands in among the agent's sources, where a person is sent to change it: written over with
+    each file they changed copied beside first, everything else in it left alone, and put back as it was when the give fails."""
+
+    def __init__(self, folder: Path):
+        self.folder, self.stood = folder, folder.is_dir()
+        self.before = {f: (folder / f).read_bytes() for f in (*PAGE, WROTE) if (folder / f).is_file()}
+        self.copies: list[Path] = []
+
+    def put(self, pages: dict[str, bytes]) -> None:
+        theirs = not_as_left(self.folder, PAGE, by="chaincompiler")
+        self.copies = keep_beside(self.folder / f for f in theirs if (self.folder / f).read_bytes() != pages.get(f))
+        self.folder.mkdir(parents=True, exist_ok=True)
+        for file in PAGE:
+            if file in pages:
+                (self.folder / file).write_bytes(pages[file])
+            else:
+                (self.folder / file).unlink(missing_ok=True)
+        after_writing(self.folder, pages, by="chaincompiler")
+
+    def back(self) -> None:
+        for copy in self.copies:
+            copy.unlink()
+        for file in (*PAGE, WROTE):
+            if file in self.before:
+                (self.folder / file).write_bytes(self.before[file])
+            else:
+                (self.folder / file).unlink(missing_ok=True)
+        if not self.stood and self.folder.is_dir() and not any(self.folder.iterdir()):
+            self.folder.rmdir()
+
+
+def names_held(gba: GBA) -> set[str]:
+    """Every name that is taken in the agent's tree, its nodes' and its own chains'."""
+    return _held_names(_held_tree(gba))
+
+
+def skills_held(gba: GBA) -> set[str]:
+    """The names of the skills given to the agent and of its own chains: what a thing it is to hold may speak of."""
+    return {node.name for node in _held_tree(gba).nodes() if node.skill_src}
+
+
+def give_skill(gba: GBA, *sources: str | Path, under: str | None = None, again: bool = False) -> list[dict]:
+    """Give the agent skills that are made already, whatever compiler made them: each of `sources` is a skill's folder. The
+    page is copied among the agent's own sources, so the agent rebuilds without the folder it came from, and becomes a
+    node of its tree — under the node named `under`, which is made when the tree has none, so that a skill chain can
+    choose among what is given there (`[choice:<under>]`); else under the root.
+
+    Everything is asked before anything is written, and a give that fails leaves the agent as it was. Refused: a folder
+    that holds no skill Claude Code would load, and a name the agent already holds — unless it was given before and
+    `again` says that this one takes its place: what somebody changed in the page it replaces is copied beside it first. Returns,
+    for each, its `name`, its `coord`, `left`, the files beside its page, which a tree does not carry, and `kept_beside`."""
+    if not sources:
+        raise ValueError("name the folder of at least one skill to give")
+    refuse_by_hand(gba)
+    before = gba.manifest.read_text(encoding="utf-8")
+    tree = _held_tree(gba)
+    _refuse_missing_sources(gba, tree)
+    home = gba.root.parent / f".{gba.root.name}.src" / GIVEN
+    held, nodes = _held_names(tree), {n.name: n for n in tree.nodes()}
+    if under is not None and not re.search(r"[A-Za-z0-9]", under):
+        raise ValueError(f"cannot give anything under {under!r}: a node's name needs a letter or a digit")
+    under = slugify(under) if under else None
+    made: dict[str, tuple[dict[str, bytes], Skill, str, list[str]]] = {}
+    for source in map(Path, sources):
+        if not (source / "SKILL.md").is_file():
+            raise FileNotFoundError(f"{source} is no skill's folder: it holds no SKILL.md")
+        skill = Skill.read(source)
+        if not loads(skill):
+            raise ValueError(f"the skill in {source} would not load: its frontmatter gives no name and description")
+        name = slugify(skill.name)
+        if name in made:
+            raise ValueError(f"two of the skills given are called {name!r}, and two nodes of one name would be one folder")
+        given = name in nodes and nodes[name].skill_src and Path(nodes[name].skill_src).parent == home
+        if name == under or name in held and not (given and again):
+            raise ValueError(f"cannot give the skill {name!r}: the agent already has a node of that name"
+                             + (", given before; `again` puts this one in its place" if given else
+                                ", and two nodes of one name would be one folder"))
+        kind = {"skillchain": "sc", "cor": "cor", "ac": "ac"}.get(skill_kind(source), "skill")
+        pages = {file: (source / file).read_bytes() for file in PAGE if (source / file).is_file()}
+        made[name] = (pages, skill, kind, sorted(p.name for p in source.iterdir() if p.name not in (*PAGE, WROTE)))
+
+    homes = {name: _Given(home / name) for name in made}
+    try:
+        parent = tree.root
+        if under:
+            parent = nodes.get(under)
+            if parent is None:
+                parent = TreeNode(under, "skill", description=f"{under}: what this agent can choose from")
+                tree.root.children.append(parent)
+        for name, (pages, skill, kind, _) in made.items():
+            homes[name].put(pages)
+            if name in nodes:
+                nodes[name].description, nodes[name].kind = skill.description, kind
+            else:
+                parent.children.append(TreeNode(name, kind, description=skill.description, skill_src=str(home / name)))
+        viol, n, lords = _apply_tree(gba, tree)
+        if viol:
+            raise ValueError(f"the agent's tree could not be walked with what is given: {viol} violation(s)")
+    except BaseException:
+        for held_page in homes.values():
+            held_page.back()
+        if home.is_dir() and not any(home.iterdir()):
+            home.rmdir()
+        _apply_tree(gba, _tree_of(json.loads(before), gba.root))
+        raise
+    gba.report.update({"indexed_skills": n, "lords": lords})
+    where = {place.node.name: place.node.coord for place in placed(tree, gba.root)}
+    return [{"name": name, "coord": where[name], "left": beside,
+             "kept_beside": [str(copy) for copy in homes[name].copies]} for name, (_, _, _, beside) in made.items()]
 
 
 def seat_persona(gba: GBA, persona):
@@ -866,12 +1136,16 @@ def search(gba: GBA, query: str, *, scope_coord: str | None = None, limit: int =
     return hits
 
 
-def rebuild_gba(root: str | Path) -> tuple[int, int, int]:
+def rebuild_gba(root: str | Path, *, mine_beside: bool = False) -> tuple[int, int, int]:
     """Write a GBA again from its own manifest, its sources beside it — the one path every tree change takes
     (`_apply_tree`), here with the tree it already holds, so a generator's change or a new release reaches what it wrote.
-    Returns (violations, indexed_skills, lords)."""
+    What a person changed by hand is refused, or, with `mine_beside`, copied beside itself first (`keep_beside`). Returns (violations, indexed_skills, lords)."""
     g = load_gba(root)
-    return _apply_tree(g, _resolved(json.loads(g.manifest.read_text()), g.root))
+    if mine_beside:
+        keep_beside(g.root / name for name in by_hand(g))
+    else:
+        refuse_by_hand(g)
+    return _apply_tree(g, _held_tree(g))
 
 
 def _manifest(root: Path) -> dict:
@@ -897,53 +1171,39 @@ def loads(skill: Skill) -> bool:
     return isinstance(fm, dict) and isinstance(fm.get("name"), str) and isinstance(fm.get("description"), str)
 
 
-def _shape(node: dict) -> tuple:
-    """A tree node's name, kind and children, in order — what the manifest and the materialized tree must agree on."""
-    return (node.get("name"), node.get("kind"), tuple(_shape(c) for c in node.get("children", [])))
-
-
-def _materialized_dirs(node: dict, node_dir: Path, out: set) -> bool:
-    """Where `materialize` puts each node's `SKILL.md`: `<node dir>/.claude/skills/<coord>-<name>/`, the root's node
-    dir being the GBA root and a child's its parent's node dir plus the child's name. False when a node has no coord."""
-    if "coord" not in node:
-        return False
-    out.add((node_dir / ".claude" / "skills" / f"{node['coord']}-{node['name']}").resolve())
-    return all(_materialized_dirs(c, node_dir / c["name"], out) for c in node.get("children", []))
+def _shape(tree: SkillTree) -> list[tuple]:
+    """Each node's name, kind and depth, in order — what the manifest and the tree on disk must agree on."""
+    return [(p.node.name, p.node.kind, p.depth) for p in placed(tree, "")]
 
 
 def check_gba(root: str | Path) -> dict:
     """Re-check a GBA's closure on disk, after the fact — the gate `closed` names: every body its manifest names is
-    present beside it; its materialized tree (`skilltree.json`) has the manifest's shape and validates with zero
+    present beside it; its materialized tree (`skilltree.json`) has the manifest's shape and can be walked, with zero
     violations; every `SKILL.md` in the folder is a node of that tree or the `bandit-chain-system` copy, so a skill
     written by hand into it is UNLISTED; and every `SKILL.md`, read through SkillTree's skill type, has a frontmatter YAML reads as a
     mapping with a `name` and a `description`. A folder below it holding its own `gba.json` is another agent — it and its `.<name>.src/` beside it
     are checked on their own. The folder is read as an AIOS's walk reads it: no folder no program's source lives in,
-    and no other checkout below it (`sccc.forge.files_below`). Every node's `SKILL.md` is also compared, byte for byte, with what its source
+    and no other checkout below it (`Folder.files_named`). Every node's `SKILL.md` is also compared, byte for byte, with what its source
     materializes to — the manifest's tree written again into a scratch folder — so a body edited by hand inside
-    the tree is EDITED. `make_gba` reports `closed` once, at creation; this reads it again."""
-    import tempfile
+    the tree is EDITED; and every other file the agent was written with, its role and its rules among them, is held to the sum it was
+    left with, so that one changed since is CHANGED BY HAND (`by_hand`). `make_gba` reports `closed` once, at creation; this reads it again."""
     root = Path(root).resolve()
     manifest = _manifest(root)
-    missing = _missing_sources(_resolved(manifest, root))
-    edited: list[str] = []
-    if not missing:                       # with a source missing there is nothing to compare a body with
-        with tempfile.TemporaryDirectory() as scratch:
-            fresh = Path(scratch) / root.name
-            materialize(SkillTree(_node_from(_resolved(manifest, root))), fresh, coords=True)
-            for made in sorted(fresh.rglob("SKILL.md")):
-                rel = made.relative_to(fresh)
-                held = root / rel
-                if held.is_file() and held.read_bytes() != made.read_bytes():
-                    edited.append(rel.as_posix())
-    violations = [str(v) for v in validate(root)]
-    tree_file = root / "skilltree.json"
-    tree = json.loads(tree_file.read_text()).get("skilltree") if tree_file.is_file() else None
-    expected = {(root / ".claude" / "skills" / "bandit-chain-system").resolve()}
-    tree_matches = (tree is not None and _shape(tree) == _shape(manifest)
-                    and _materialized_dirs(tree, root, expected))
-    nested = {d for p in files_below(root, "gba.json") if p.parent.resolve() != root   # another agent and its sources
+    stated = _tree_of(manifest, root)
+    missing = _missing_sources(stated)
+    edited = [] if missing else _edited_pages(root, stated)       # with a source missing there is nothing to compare a body with
+    theirs = [name for name in by_hand(load_gba(root)) if name not in edited]
+    violations = [str(v) for v in walkable(root)]
+    expected = {(Folder(root).skills_root / "bandit-chain-system").resolve()}
+    try:                                                      # the tree on disk, each node where it was written
+        standing = SkillTree.load_written(root / "skilltree.json")
+        expected |= {p.skill_folder.resolve() for p in placed(standing, root)}
+        tree_matches = bool(standing.root.coord) and _shape(standing) == _shape(stated)
+    except (OSError, ManifestError):
+        tree_matches = False
+    nested = {d for p in Folder(root).files_named("gba.json") if p.parent.resolve() != root   # another agent and its sources
               for d in (p.parent.resolve(), p.parent.resolve().parent / f".{p.parent.name}.src")}
-    skills, unparsed, unlisted = files_below(root, "SKILL.md"), [], []
+    skills, unparsed, unlisted = Folder(root).files_named("SKILL.md"), [], []
     for p in skills:
         rel = p.relative_to(root).as_posix()
         if p.parent.resolve() not in expected and not any(n in p.resolve().parents for n in nested):
@@ -952,6 +1212,6 @@ def check_gba(root: str | Path) -> dict:
             unparsed.append(rel)
     return {"root": str(root), "skills": len(skills), "missing_sources": missing, "violations": violations,
             "tree_matches_manifest": tree_matches, "unlisted_skills": unlisted, "unparsed_frontmatter": unparsed,
-            "edited_bodies": edited,
+            "edited_bodies": edited, "changed_by_hand": theirs,
             "closed": bool(skills) and not missing and not violations and tree_matches and not unlisted
-                      and not unparsed and not edited}
+                      and not unparsed and not edited and not theirs}

@@ -28,7 +28,7 @@ def gate(root: Path) -> subprocess.CompletedProcess:
 def tree(tmp_path: Path) -> Path:
     root = tmp_path / "chaincompiler"
     root.mkdir()
-    for name in ("README.md", "run.py", ".mcp.json", "LICENSE", "registry.json"):
+    for name in ("CHANGELOG.md", "run.py", ".mcp.json", "LICENSE", "registry.json"):
         shutil.copy2(REPO / name, root / name)
     for d in ("packages", "skills", ".claude-plugin", "personas", "server"):
         shutil.copytree(REPO / d, root / d, ignore=SKIP, symlinks=True)
@@ -43,7 +43,7 @@ def sub(path: Path, old: str, new: str) -> None:
 
 
 def release(root: Path) -> str:
-    return re.search(r"^### v(\S+)", (root / "README.md").read_text(encoding="utf-8"), re.M).group(1)
+    return re.search(r"^### v(\S+)", (root / "CHANGELOG.md").read_text(encoding="utf-8"), re.M).group(1)
 
 
 def refused(root: Path, *names: str) -> str:
@@ -96,8 +96,8 @@ def test_an_extra_sibling_not_pinned_exactly_is_refused(tree):
 
 
 def test_an_outside_dependency_without_its_lower_bound_is_refused(tree):
-    sub(tree / "packages/market/pyproject.toml", '"agent-skilltree>=1.1.0"', '"agent-skilltree"')
-    refused(tree, "packages/market/pyproject.toml", "lower bound >=1.1.0")
+    sub(tree / "packages/market/pyproject.toml", '"agent-skilltree>=1.7.3"', '"agent-skilltree"')
+    refused(tree, "packages/market/pyproject.toml", "lower bound >=1.7.3")
 
 
 def test_a_build_file_requiring_an_ape_older_than_its_persona_template_is_refused(tree):

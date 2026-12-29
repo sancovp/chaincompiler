@@ -8,9 +8,12 @@ clone and shows every package at work in one run. Its test watches the run and r
 package whose code is never executed.
 
 ```bash
-./install.sh                         # once
-python3 examples/_all/run_all.py     # → 12 stages, every package
+./install.sh
+python3 examples/_all/run_all.py
 ```
+
+- `./install.sh`: once
+- `python3 examples/_all/run_all.py`: → 12 stages, every package
 
 ## The 12 stages
 

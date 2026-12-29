@@ -1,0 +1,40 @@
+# A dinner: who comes, its courses, the dishes of each, and what goes into them.
+#   chaincompiler build dinner.toml
+
+name = "friday-dinner"
+this = """
+For six people (mind: no nuts)
+Course: to begin
+  Leek soup | leeks, potatoes, cream
+Course: the main thing
+  Roast squash | squash, sage
+  Green beans | beans, butter, lemon
+"""
+
+[kind]
+title = "dinner"
+about = "Who comes, what is served, and what has to be in the house."
+order = "guests course+"
+refuses = ["For six people", "Course: to begin\n  Leek soup | leeks", "For two\nCourse: to begin\nLeek soup | leeks"]
+
+[kind.parts]
+guests = "For {number}{note? (mind: {note})}"
+
+[kind.parts.course]
+line = "Course: {called}"
+order = "dish+"
+parts = { dish = "{name} | {needs:, }" }
+
+[kind.writes]
+description = "Help the person cook the dinner {name}, WHEN they shop or cook for it."
+page = """
+# {name}
+
+{guests*For {number}.{note? Mind: {note}.}}
+
+{course*{n}. **{called}**
+{dish*   - {name}: {needs:, }
+}}
+## To buy
+{course*{dish*{needs*- [ ] {it}
+}}}"""

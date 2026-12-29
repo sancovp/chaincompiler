@@ -133,6 +133,15 @@ def test_a_text_with_something_no_arrow_joins_is_compiled_by_no_door(tmp_path):
     assert accc.parse_ac("[A] ⇒ [B]") == (["A", "B"], None)                 # with no held term it is still a chain
 
 
+@pytest.mark.parametrize("bad, says", [("[A] ⇒ |B| ⇒ |C|", "B.*C"), ("{[A] ⇒ [B]} ⇒ |C|", "no word"),
+                                       ("${[A] ⇒ [B]} ⇒ |C|", "no word"), ("[A] ⇒ 📃 ⇒ |C|", "no word")])
+def test_a_second_held_term_and_a_term_that_is_no_word_are_refused(tmp_path, bad, says):
+    """The second held term was dropped without a word, and the parser's own object was written into the skill."""
+    with pytest.raises(ValueError, match=says):
+        accc.package("t", bad, out_dir=str(tmp_path / "out"))
+    assert accc.gate(accc.forge("t", [bad], db=str(tmp_path / "t.db")), bad)[0] and not (tmp_path / "out").exists()
+
+
 def test_a_chain_cut_off_at_its_arrow_is_not_completed_past_an_empty_or_a_comment_line(tmp_path):
     language = accc.forge("t", EXAMPLES, db=str(tmp_path / "t.db"))
     for between in ("\n\n", "\n# next\n"):

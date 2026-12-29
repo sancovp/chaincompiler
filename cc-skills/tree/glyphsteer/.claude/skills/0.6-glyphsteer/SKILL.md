@@ -11,11 +11,11 @@ from the output**. Package: `glyphsteer`, with its `grammar` extra for the synta
 index — a glyph code is a HoneyC chain — and a cousin of Anthropic's Contextual Retrieval (the embedded form differs
 from the displayed form), with a compiled, controlled vocabulary in place of free text.
 
-**Run its Python** in the installed plugin with `python3 "${CLAUDE_PLUGIN_ROOT}/run.py" --with "glyphsteer[grammar]" --with "agent-skilltree>=1.1.0" python3` — write the block to a file in your project and give it that file's path — in a clone of the public repository where `./install.sh` ran, with the clone's `python3`, and in a copy of this skill outside both, with `uv run --no-project --with "glyphsteer[grammar]" --with "agent-skilltree>=1.1.0" python3`.
+**Run its Python** in the installed plugin with `python3 "${CLAUDE_PLUGIN_ROOT}/run.py" --with "glyphsteer[grammar]" --with "agent-skilltree>=1.7.3" python3` — write the block to a file in your project and give it that file's path — in a clone of the public repository where `./install.sh` ran, with the clone's `python3`, and in a copy of this skill outside both, with `uv run --no-project --with "glyphsteer[grammar]" --with "agent-skilltree>=1.7.3" python3`.
 
 **Run `glyphsteer`** in the installed plugin as `python3 "${CLAUDE_PLUGIN_ROOT}/run.py" --with glyphsteer glyphsteer …`, in a clone where `./install.sh` ran, as `glyphsteer …` in the environment it installed into, and in a copy of this skill outside both, as `uvx --from glyphsteer glyphsteer …`.
 
-**Run `skilltree`** from a plugin install as `uvx --from "agent-skilltree>=1.1.0" skilltree …`, and from a clone where `./install.sh` ran, as `skilltree …` in the environment it installed into.
+**Run `skilltree`** from a plugin install as `uvx --from "agent-skilltree>=1.7.3" skilltree …`, and from a clone where `./install.sh` ran, as `skilltree …` in the environment it installed into.
 
 > A `packages/...` path below is in a clone of the public repository: run it from the clone's
 > root (`.../chaincompiler`).

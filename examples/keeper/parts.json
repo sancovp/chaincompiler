@@ -1,0 +1,6 @@
+{
+  "ritualcc": {"about": "compiles a ritual out of a chain", "chains": ["[FindTheCue] ⇒ [WriteTheSteps] ⇒ |SetTheEnd|"]},
+  "led": {"about": "the family: makes compilers of things a person is led through", "chains": ["[FindWhatTheyShare] ⇒ [AskForTheRest] ⇒ |MakeTheCompiler|"]},
+  "keeping": {"about": "the keeper: leads one person through one ritual", "chains": ["[Hear] ⇒ [Choose] ⇒ [Lead] ⇒ |Close|"]},
+  "building": {"about": "the maker: makes what is missing and places it", "chains": ["[HearTheWish] ⇒ [Write] ⇒ [Compile] ⇒ |Place|"]}
+}

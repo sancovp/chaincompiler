@@ -28,7 +28,10 @@ def exchange_build(manifest: Path, repo: Path) -> None:
     """Materialize every member tree and the master from an exchange MANIFEST into REPO."""
     from .exchange import build, load_exchange
     ex = load_exchange(manifest)
-    master = build(ex, repo)
+    try:
+        master = build(ex, repo)
+    except (OSError, ValueError) as exc:                    # something stands there that no exchange of ours wrote
+        raise click.ClickException(str(exc)) from exc
     click.echo(f"built exchange '{ex.name}' — {len(ex.trees)} tree(s) + master at {master}")
 
 
@@ -130,7 +133,10 @@ def usage_cmd(usage_path, tree, as_json) -> None:
 def dashboard_cmd(root: Path, out: Path, usage_path, reports_path) -> None:
     """Write one page showing the skills under ROOT, how often each was used, and the open reports."""
     from .dashboard import build_dashboard
-    click.echo(f"✓ wrote {build_dashboard(root, out, usage=usage_path, reports=reports_path)}")
+    try:
+        click.echo(f"✓ wrote {build_dashboard(root, out, usage=usage_path, reports=reports_path)}")
+    except FileExistsError as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 @main.command(name="check-metadata")

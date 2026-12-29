@@ -365,6 +365,17 @@ def test_the_folder_itself_states_no_replaced_flow_reading():
     assert rc.part_sentences(REPO, []) == []
 
 
+def test_the_boards_order_to_print_a_page_goes_by_and_no_other_cat_does(docs):
+    order = 'open the page with this command, as it stands: `cat "$(git rev-parse --show-toplevel)/.claude/skills/x/SKILL.md"` (an error: stop)\n'
+    board, rule = docs / ".claude" / "rules" / "p_states.md", docs / ".claude" / "rules" / "p.md"
+    board.parent.mkdir(parents=True, exist_ok=True)
+    board.write_text(order + order.replace("(an error", "then `cat .claude/skills/x/SKILL.md` (an error"), encoding="utf-8")
+    rule.write_text(order, encoding="utf-8")
+    commit_all(docs.parents[1])
+    found = [f for f in rc.part_sentences(docs, []) if "/p_states.md" in f or "/p.md" in f]
+    assert found and not [f for f in found if "p_states.md:1:" in f] and [f for f in found if "p_states.md:2:" in f] and [f for f in found if "/p.md:1:" in f], found
+
+
 # ── publish ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 PUBLISHER = REPO.parents[1] / "scalable-publishing"
 needs_home = pytest.mark.skipif(not (PUBLISHER / "bin" / "publish_unit.sh").is_file(),

@@ -1,0 +1,32 @@
+{
+ "files": {
+  ".claude/rules/01-bandit-loop.md": "08428073657360bb",
+  ".claude/rules/02-the-law.md": "ffdd281387cb4803",
+  ".claude/rules/03-kb-reward.md": "6e467e3a88eba2c5",
+  ".claude/rules/04-self-expansion.md": "3bec80dbca0ff784",
+  ".claude/skills/0-adam-curtis-narration-style/SKILL.md": "4a58df6ab01908f8",
+  ".claude/skills/bandit-chain-system/SKILL.md": "50c5ba4dba4c9d7b",
+  "CLAUDE.md": "7990a2b3b3b54ca4",
+  "actor-incentive-map-cor/.claude/skills/0.4-actor-incentive-map-cor/SKILL.md": "8ae479c3be397deb",
+  "actor-incentive-map-cor/CLAUDE.md": "9146bed301ffc125",
+  "actor-incentive-map-cor/actor-incentive-pass/.claude/skills/0.4.1-actor-incentive-pass/SKILL.md": "d34acf633cc5fe95",
+  "adam-curtis-narration-style-loop/.claude/skills/0.2-adam-curtis-narration-style-loop/SKILL.md": "93cda2173de19674",
+  "archive-intake-cor/.claude/skills/0.3-archive-intake-cor/SKILL.md": "71a556a259edbced",
+  "archive-intake-cor/CLAUDE.md": "8f5e3ef5f987fdcb",
+  "archive-intake-cor/archive-intake-pass/.claude/skills/0.3.1-archive-intake-pass/SKILL.md": "2ad9c33dcc840bea",
+  "causal-graph-cor/.claude/skills/0.5-causal-graph-cor/SKILL.md": "09a8f83a44274295",
+  "causal-graph-cor/CLAUDE.md": "862e6c80ad736a99",
+  "causal-graph-cor/causal-graph-pass/.claude/skills/0.5.1-causal-graph-pass/SKILL.md": "89f8b7db0a427ae8",
+  "epistemic-audit-cor/.claude/skills/0.7-epistemic-audit-cor/SKILL.md": "ae5858f72500001c",
+  "epistemic-audit-cor/CLAUDE.md": "9a7f5d297aaf5d99",
+  "epistemic-audit-cor/epistemic-audit-pass/.claude/skills/0.7.1-epistemic-audit-pass/SKILL.md": "e0b9be8a9a19fe9c",
+  "feedback-emergence-cor/.claude/skills/0.6-feedback-emergence-cor/SKILL.md": "ec7c023ba4dbbd92",
+  "feedback-emergence-cor/CLAUDE.md": "3709af02d8da7c5b",
+  "feedback-emergence-cor/feedback-emergence-pass/.claude/skills/0.6.1-feedback-emergence-pass/SKILL.md": "c33fed53fbc7960b",
+  "skilltree.json": "0a8b948c0af000fa",
+  "systemic-archive-narrator/.claude/skills/0.1-systemic-archive-narrator/SKILL.md": "bca2307cf05171f4",
+  "systemic-archive-narrator/curtis-arc/.claude/skills/0.1.2-curtis-arc/SKILL.md": "d8eb4cdf3acea46b",
+  "systemic-archive-narrator/curtis-investigation/.claude/skills/0.1.1-curtis-investigation/SKILL.md": "b67f198e7462a8dc",
+  "systemic-archive-narrator/curtis-register/.claude/skills/0.1.3-curtis-register/SKILL.md": "ce0dce2d8b65fc1c"
+ }
+}

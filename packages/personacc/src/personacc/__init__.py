@@ -8,9 +8,9 @@ attention chains) + CORCC (the chains of reasoning). ACCC → CORCC → PersonaC
 """
 from __future__ import annotations
 
-__version__ = "0.8.5"
+__version__ = "0.8.19"
 
-from .notation import Block, PersonaBundle
+from .notation import Block, PersonaBundle, bundle_of
 from .forge import (
     ForgedBundle,
     LANG_GATES,
@@ -29,7 +29,7 @@ from .forge import (
 )
 
 __all__ = [
-    "Block", "PersonaBundle", "ForgedBundle",
+    "Block", "PersonaBundle", "bundle_of", "ForgedBundle",
     "forge_bundle", "lint", "lint_blocks", "uses_them", "package", "seat",
     "render_blocks", "role_block", "register_lang_gate", "LANG_GATES",
     "PersonaBundleSyntax", "RoleBlockSyntax", "TitledBlock", "__version__",

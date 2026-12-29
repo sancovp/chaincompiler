@@ -56,8 +56,8 @@ def test_a_refused_make_clears_an_empty_folder_and_never_one_that_held_something
     empty.mkdir()
     full.mkdir()
     (full / "mine.txt").write_text("kept")
-    for folder in (empty, full):
-        with pytest.raises(ValueError):
+    for folder, why in ((empty, ValueError), (full, FileExistsError)):
+        with pytest.raises(why):
             make_gba("triage", folder, atoms=["not a chain"])
     assert empty.is_dir() and list(empty.iterdir()) == []
     assert (full / "mine.txt").read_text() == "kept"
@@ -300,7 +300,7 @@ def test_an_agent_made_again_in_a_run_is_in_its_report(tmp_path, monkeypatch):
     fake.write_text(fake.read_text().replace('"root": "%s/made"}', '"root": "%s/made", "at": "\'"$(date +%s)$$"\'"}'))
     assert call_agent("make one", project=tmp / "project")["agents_made"] == [str(made)]
     assert call_agent("make it again", project=tmp / "project")["agents_made"] == [str(made)]
-    fake.write_text(f"#!/bin/sh\nprintf '{{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"done\"}}\\n'\n")
+    fake.write_text(f"#!/bin/sh\n[ \"$1\" != --version ] || exec echo 2.1.358\nprintf '{{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"done\"}}\\n'\n")
     assert call_agent("make nothing", project=tmp / "project")["agents_made"] == []
 
 
@@ -319,8 +319,10 @@ def test_a_call_and_the_launcher_say_when_the_users_record_could_not_take_the_ag
 def a_waiting_agent(tmp: Path, folder: Path, body: str) -> Path:
     """The stand-in `claude` as a program that says it has begun, then waits; `body` is what it does when asked to end."""
     ready = tmp / "ready"
+    (tmp / "project").mkdir()
     (tmp / "bin" / "claude").write_text(f"""#!{sys.executable}
 import json, os, signal, sys, time
+if "--version" in sys.argv: print("2.1.358 (Claude Code)"); raise SystemExit
 def ended(number, frame):
     open({str(tmp / 'heard')!r}, "a").write(signal.Signals(number).name + "\\n")
     {body}
@@ -355,7 +357,7 @@ def test_a_request_to_end_sent_to_the_launcher_alone_reaches_the_agent_and_its_m
     folder, user, tmp = seated(tmp_path, monkeypatch)
     ready = a_waiting_agent(tmp, folder, "sys.exit(7)")
     p = subprocess.Popen([str(folder.parent / "run-maker")], start_new_session=True, stdin=subprocess.DEVNULL,
-                         env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp)})
+                         env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp / "project")})
     until(ready.exists)
     p.send_signal(getattr(signal, sent))                          # the launcher alone, not its group
     assert p.wait(timeout=30) == 7, "the agent's own exit"
@@ -367,7 +369,7 @@ def test_the_launcher_waits_on_for_an_agent_that_finishes_what_it_was_doing(tmp_
     folder, user, tmp = seated(tmp_path, monkeypatch)
     ready = a_waiting_agent(tmp, folder, "time.sleep(1.5); open(%r, 'w').write(''); sys.exit(0)" % str(tmp / "finished"))
     p = subprocess.Popen([str(folder.parent / "run-maker")], start_new_session=True, stdin=subprocess.DEVNULL,
-                         env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp)})
+                         env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp / "project")})
     until(ready.exists)
     p.send_signal(signal.SIGTERM)
     assert p.wait(timeout=30) == 0 and (tmp / "finished").exists()
@@ -375,13 +377,14 @@ def test_the_launcher_waits_on_for_an_agent_that_finishes_what_it_was_doing(tmp_
 
 def test_the_agent_is_handed_what_the_launcher_is_given_to_read(tmp_path, monkeypatch):
     folder, user, tmp = seated(tmp_path, monkeypatch)
-    (tmp / "bin" / "claude").write_text(f"#!{sys.executable}\nopen({str(tmp / 'got')!r}, 'w').write(input())\n")
+    (tmp / "project").mkdir()
+    (tmp / "bin" / "claude").write_text(f"#!{sys.executable}\nimport sys\nif \"--version\" in sys.argv: print(\"2.1.358 (Claude Code)\"); raise SystemExit\nopen({str(tmp / 'got')!r}, 'w').write(input())\n")
     subprocess.run([str(folder.parent / "run-maker")], input="piped\n", text=True, timeout=40,
-                   env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp)})
+                   env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp / "project")})
     assert (tmp / "got").read_text() == "piped"
-    (tmp / "bin" / "claude").write_text(f"#!{sys.executable}\nimport sys\nopen({str(tmp / 'got')!r}, 'w').write(repr(sys.stdin.read()))\n")
+    (tmp / "bin" / "claude").write_text(f"#!{sys.executable}\nimport sys\nif \"--version\" in sys.argv: print(\"2.1.358 (Claude Code)\"); raise SystemExit\nopen({str(tmp / 'got')!r}, 'w').write(repr(sys.stdin.read()))\n")
     closed = subprocess.run(["/bin/sh", "-c", '"$0" <&-', str(folder.parent / "run-maker")], capture_output=True, text=True,
-                            timeout=40, env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp)})
+                            timeout=40, env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp / "project")})
     assert closed.returncode == 0 and (tmp / "got").read_text() == "''", closed.stderr
 
 
@@ -389,9 +392,11 @@ def test_the_agent_is_handed_what_the_launcher_is_given_to_read(tmp_path, monkey
 def test_at_a_terminal_the_agent_hears_what_is_typed_and_its_makes_reach_the_record(tmp_path, monkeypatch, heeds_an_interrupt,
                                                                                     keys, heard):
     folder, user, tmp = seated(tmp_path, monkeypatch)
+    (tmp / "project").mkdir()
     row = json.dumps([{"name": "made", "root": str(tmp / "prepared" / "made")}])
     (tmp / "bin" / "claude").write_text(f"""#!{sys.executable}
 import os, sys
+if "--version" in sys.argv: print("2.1.358 (Claude Code)"); raise SystemExit
 open(os.environ["CHAINCOMPILER_AIOS_RECORD"], "w").write({row!r})
 open({str(tmp / 'ready')!r}, "w").write("")
 try: got = input() if sys.stdin.isatty() else "no terminal"
@@ -401,7 +406,7 @@ open({str(tmp / 'got')!r}, "w").write(got)
     ours, theirs = os.openpty()
     own = "import fcntl, os, sys, termios; os.setsid(); fcntl.ioctl(0, termios.TIOCSCTTY, 0); os.execv(sys.argv[1], sys.argv[1:])"
     p = subprocess.Popen([sys.executable, "-c", own, str(folder.parent / "run-maker")], stdin=theirs, stdout=theirs,
-                         stderr=theirs, env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp)})
+                         stderr=theirs, env={**os.environ, "CHAINCOMPILER_PROJECT": str(tmp / "project")})
     os.close(theirs)
 
     def screen():                                       # a terminal nobody reads holds back whoever writes to it

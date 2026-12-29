@@ -20,12 +20,15 @@ from .registry import search as _search
 def publish(registry: str | Path, name: str, path: str | Path, *, kind: str = "skill", public: bool = False,
             version: str = "0.1.0", tags: list[str] | None = None, repo: str | None = None, by: str = "author",
             notify: Callable[[dict], None] | None = None, now: str | None = None,
-            registry_name: str | None = None) -> dict:
+            registry_name: str | None = None, kinds: tuple[str, ...] = KINDS) -> dict:
     """Add (or update, by name) an entry in the registry at `registry`, making the document when it is absent. A
     republished entry keeps the trust it had: only `promote` raises it. It keeps its `repo` too, unless that was no
-    more than the path it was published at: then it moves with the new path. Fires `notify` when the entry is public."""
-    if kind not in KINDS:
-        raise ValueError(f"kind must be one of {KINDS}, got {kind!r}")
+    more than the path it was published at: then it moves with the new path. Fires `notify` when the entry is public.
+    `kinds` are the kinds an entry may be of, ChainCompiler's own unless a layer gives its own."""
+    if kind not in kinds:
+        raise ValueError(f"kind must be one of {tuple(kinds)}, got {kind!r}")
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("an entry needs a name")
     registry = Path(registry)
     at = now or _dt.datetime.now().isoformat(timespec="seconds")
     with one_writer(registry):

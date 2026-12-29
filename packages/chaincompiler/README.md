@@ -26,6 +26,8 @@ is about syntax and structure; it never judges whether a thought is good.
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install chaincompiler
 ```
 
@@ -43,8 +45,8 @@ all fifteen packages editable.
 ```python
 from chaincompiler import forge, gate_language
 
-lang = forge("ac", "triage", ["[Symptom] ⇒ [Scope] ⇒ |Severity|", "[Repro] ⇒ [Localize] ⇒ |Cause|"], db="cc.db")
-violations, suggestions = gate_language(lang, "[Symptom] ⇒ [Scope] ⇒ |Severity|")
+lang = forge("ac", "triage", ["[NameTheSymptom] ⇒ [AskWhoIsHit] ⇒ |SetTheSeverity|", "[ReproduceIt] ⇒ [LocateTheFault] ⇒ |NameTheCause|"], db="cc.db")
+violations, suggestions = gate_language(lang, "[NameTheSymptom] ⇒ [AskWhoIsHit] ⇒ |SetTheSeverity|")
 print(lang.scope, violations)        # ac:triage []
 ```
 

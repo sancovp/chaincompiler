@@ -17,6 +17,8 @@ result as readable text, triples, Prolog, Cypher, JSON or a `SKILL.md` an agent 
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install chaincompiler-archetype
 ```
 

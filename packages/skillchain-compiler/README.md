@@ -15,6 +15,8 @@ that, when invoked, executes the chain in order.
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install skillchain-compiler
 ```
 
@@ -28,11 +30,14 @@ is one of the fifteen packages of [ChainCompiler](https://github.com/sancovp/cha
 Write a chain in the `.chain` format below as `my_chain.chain`, then:
 
 ```bash
-skillchain list                              # list indexed skills
+skillchain list
 skillchain validate my_chain.chain
 skillchain compile  my_chain.chain --out dist
-skillchain compile  my_chain.chain --install   # -> ~/.claude/skills
+skillchain compile  my_chain.chain --install
 ```
+
+- `skillchain list`: list indexed skills
+- `skillchain compile my_chain.chain --install`: -> ~/.claude/skills
 `--install` writes the compiled package straight into `~/.claude/skills/<name>/` so it becomes
 an invokable skill (after a reload). Otherwise it lands in `./dist/<name>/`.
 

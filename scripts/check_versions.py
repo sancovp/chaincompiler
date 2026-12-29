@@ -3,7 +3,7 @@
 
     python3 scripts/check_versions.py [--root DIR]
 
-The release version is the newest README changelog entry. Refused, each named with its place:
+The release version is the newest changelog entry (`CHANGELOG.md`, else the README's). Refused, each named with its place:
   - a package's `version` or a `__version__` it defines that differs from it;
   - a plugin manifest version (`plugin.json`, `marketplace.json`) that differs;
   - a dependency among the fifteen, an optional extra's included, not pinned `==` to it;
@@ -43,10 +43,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from update_site import parse_changelog  # noqa: E402
+from update_site import changelog_file, parse_changelog  # noqa: E402
 from uvline import server_launch  # noqa: E402
 
-LOWER = {"agent-prompt-engineering": "0.3.0", "agent-skilltree": "1.1.0"}
+LOWER = {"agent-prompt-engineering": "0.3.0", "agent-skilltree": "1.7.3"}
 LICENSE = "MIT"         # the repository's LICENSE, as every package's metadata states it
 SETUPTOOLS = 77         # the first setuptools that reads `license = "MIT"` (an SPDX expression)
 
@@ -75,9 +75,10 @@ class Report:
 
 
 def release(root: Path) -> str:
-    entries = parse_changelog((root / "README.md").read_text(encoding="utf-8"))
+    file = changelog_file(root)
+    entries = parse_changelog(file.read_text(encoding="utf-8"))
     if not entries:
-        raise SystemExit("README.md has no `## Changelog` entry to read the release version from")
+        raise SystemExit(f"{file.name} has no changelog entry to read the release version from")
     return entries[0]["version"].lstrip("v")
 
 

@@ -22,7 +22,8 @@ As an image, on a machine that runs containers:
 
 ```bash
 cd packages/glyphsteer/serve
-docker compose up --build -d           # builds image, pre-caches model, serves :8088
+docker compose up --build -d           # builds image, pre-caches model, serves :8088 to this machine alone
+                                       # (for another machine to reach it, drop `127.0.0.1:` in docker-compose.yml)
 ```
 
 Either way:

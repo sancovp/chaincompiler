@@ -6,7 +6,11 @@ tree or master becomes a runnable MCP — that's "make trees and masters into MC
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
+
+from chaincompiler import refuse_others
+from chaincompiler.standing import place_texts
 
 from . import runtime
 
@@ -64,18 +68,22 @@ if __name__ == "__main__":
 '''
 
 
+def launcher_here(root_dir: str | Path, root_name: str, out: str | Path, *, name: str) -> str:
+    """The text of a launcher at `out` that finds the tree from where its own file sits."""
+    rel = os.path.relpath(Path(root_dir).resolve(), Path(out).resolve().parent)
+    return _LAUNCHER_HERE.format(rel=rel, root=root_name, name=name)
+
+
 def tree_to_mcp(root_dir: str | Path, root_name: str, out_path: str | Path,
                 *, name: str | None = None, relative: bool = False) -> Path:
     """Write a runnable MCP launcher that serves this tree/master. Returns its path. With `relative`, the launcher
-    finds the tree from where its own file sits, so the folder holding both can be moved or cloned."""
+    finds the tree from where its own file sits, so the folder holding both can be moved or cloned. One that
+    stands there and was changed by hand is refused."""
     out = Path(out_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
+    refuse_others([out], lambda file: "build_tree_server(" in file.read_text(encoding="utf-8", errors="replace"),
+                  instead="Name another file")
     label = name or f"skilltree:{root_name}"
-    if relative:
-        import os
-        rel = os.path.relpath(Path(root_dir).resolve(), out.resolve().parent)
-        out.write_text(_LAUNCHER_HERE.format(rel=rel, root=root_name, name=label), encoding="utf-8")
-    else:
-        out.write_text(_LAUNCHER.format(root_dir=str(Path(root_dir).resolve()), root=root_name, name=label),
-                       encoding="utf-8")
+    text = launcher_here(root_dir, root_name, out, name=label) if relative else _LAUNCHER.format(
+        root_dir=str(Path(root_dir).resolve()), root=root_name, name=label)
+    place_texts(out.parent, {out.name: text}, by=out.name.lstrip("."))
     return out

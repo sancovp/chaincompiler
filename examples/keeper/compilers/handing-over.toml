@@ -1,0 +1,25 @@
+# A handing-over, from the family's form: only what it has of its own. How it is read, the family says.
+#   chaincompiler compiler new handing-over.toml --family <the family> --out <a folder>
+name = "handingovercc"
+kind = "handover"
+title = "handing-over"
+about = "This is a **handing-over**: what is given into other hands, what is told, one thing after another, and what is so when it is theirs."
+refuses = [
+    "[StateTheGoal] ⇒ [ListTheConstraints] ⇒ [WeighTheEvidence] ⇒ |ChooseThePlan|",
+    "[when:A key changes hands] ⇒ |It is theirs|",
+]
+
+[writes]
+description = "Hand over {name} with the person, beginning when: {cue}. It is done when: {end}."
+block = """
+# Handing over — {name}
+It begins when: {cue}
+{steps*
+{n}. {it}}
+
+It is theirs when: {end}
+
+Tell one thing at a time, and have it said back before the next."""
+
+[examples]
+work = ["[when:Somebody takes over the shop for a week] ⇒ [do:Say what must happen every day] ⇒ [do:Say whom to call] ⇒ |They have opened once alone|"]

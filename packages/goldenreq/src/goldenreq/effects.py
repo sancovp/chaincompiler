@@ -69,7 +69,9 @@ def grant_path(agent_root: Path) -> Path:
 
 
 def _bare(actor: str) -> str:
-    return (actor or "").split(":", 1)[-1].strip().lower()
+    """The name alone, whatever stands before it: `agent:maker`, and the `human:agent:maker` a verdict makes of it, are
+    both `maker`."""
+    return (actor or "").rsplit(":", 1)[-1].strip().lower()
 
 
 def grant_mint(request: dict, *, by: str, **_) -> dict:
@@ -77,8 +79,8 @@ def grant_mint(request: dict, *, by: str, **_) -> dict:
 
     `candidate_id` is the agent's folder, the one holding its `gba.json`, as an absolute path. The grant is a file
     beside that folder naming who accepted it and on which request; chainaios' `spawn_sibling` refuses an agent
-    that has none. A request names who asked, and the one who asked cannot be the one who accepts: an agent never
-    grants itself.
+    that has none. A request names who asked, and neither the one who asked nor the agent it is for can be the one who
+    accepts, whoever filed it: an agent never grants itself.
     """
     import json
     import os
@@ -90,8 +92,10 @@ def grant_mint(request: dict, *, by: str, **_) -> dict:
     asked, accepts = _bare(request.get("requester", "")), _bare(by)
     if not asked or not accepts:
         raise ValueError("a mint grant names who asked for it and who accepts it")
-    if asked == accepts:
+    if accepts == asked:
         raise ValueError("a mint grant cannot be accepted by the one who asked for it")
+    if accepts == _bare(root.name):
+        raise ValueError(f"a mint grant cannot be accepted by the agent it is for, {root.name}")
     grant = grant_path(root)
     part = grant.with_name(grant.name + ".part")
     part.write_text(json.dumps({"agent": root.name, "by": by, "request": request["request_id"]}, indent=2) + "\n",

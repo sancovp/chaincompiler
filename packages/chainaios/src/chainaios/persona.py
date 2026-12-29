@@ -22,7 +22,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import ClassVar, Tuple
 
-from chaincompiler.skillpack import slugify, write_skill
+from chaincompiler.skillpack import refuse_page, slugify, write_skill
+from chaincompiler.standing import refuse_others
 from chaincompiler.syntax import LANGUAGES, Field, Piece, Text, register_language, register_syntax
 from chaincompiler.syntax import Persona as PersonaTemplate   # APE's one persona template; `Persona` below is ours
 
@@ -341,18 +342,21 @@ def lint_pipeline(p: Persona) -> dict | None:
 def compile_persona(text: str, out_dir: str | Path) -> dict:
     """Compile a glyph-persona-program → `<cogid>/SKILL.md` + `legend.json`. Raises `ValueError`, before anything is
     written, for a text that holds none of a persona program's three layers."""
-    from glyphsteer import save_legend
+    from glyphsteer.legend import to_legend
     p = parse_persona(text)
     if not (p.fields or p.steps or vardefs_text(text)):
         raise ValueError("this is no persona program: it holds no `[ROLE]: …` header, no `[VarDefs]: { … }` legend and "
                          "no `⚙️1) …` step")
-    skill_path = write_skill(p.name, p.description, _render_body(p), out_dir=out_dir,
-                             extra={"glyphs": p.legend.code(p.legend.glyphs[:1]) or ""})
-    legend_path = skill_path.parent / "legend.json"
-    save_legend(p.legend, legend_path)
+    folder = Path(out_dir) / slugify(p.name)
+    refuse_page(folder, {"glyphs": ""})
+    if not (folder / "SKILL.md").is_file():                       # with no page of ours there, neither is what goes with it
+        refuse_others([folder / "legend.json", folder / "workflow.json"], instead="Name another folder")
     import json
-    workflow_path = skill_path.parent / "workflow.json"          # the steps `walk_step` walks
-    workflow_path.write_text(json.dumps(p.steps, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    beside = {"legend.json": json.dumps(to_legend(p.legend), indent=2, ensure_ascii=False),
+              "workflow.json": json.dumps(p.steps, ensure_ascii=False, indent=2) + "\n"}          # the steps `walk_step` walks
+    skill_path = write_skill(p.name, p.description, _render_body(p), out_dir=out_dir,
+                             extra={"glyphs": p.legend.code(p.legend.glyphs[:1]) or ""}, also=lambda description: beside)
+    legend_path, workflow_path = (skill_path.parent / name for name in beside)
     return {
         "name": p.name,
         "skill": str(skill_path),

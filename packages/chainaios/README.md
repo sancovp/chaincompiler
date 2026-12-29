@@ -22,6 +22,8 @@ and `cog new|flow`.
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install chainaios
 ```
 
@@ -40,7 +42,7 @@ from corcc.notation import EINSTEIN
 
 bundle = chainaios.construct_language(
     "triage",
-    ac_chain="[Symptom] ⇒ [Scope] ⇒ |Severity|",
+    ac_chain="[NameTheSymptom] ⇒ [AskWhoIsHit] ⇒ |SetTheSeverity|",
     cor_persona=EINSTEIN,
     db=".cc.db", skills_dir="skills", out_dir="dist",
 )

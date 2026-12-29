@@ -140,7 +140,7 @@ def test_a_failed_to_connect_note_fails_the_connection_whatever_else_answered(tm
 
 def test_a_working_session_that_read_the_plugins_own_docs_still_passes(tmp_path, work):
     # the plugin's README and DESIGN name the same words Claude Code's note uses; reading them is no failure
-    readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+    readme = (Path(__file__).resolve().parents[2] / "REFERENCE.md").read_text(encoding="utf-8")
     assert "failed to connect" in TIMED_OUT and "self-interpreter" in readme
     docs = (("README.md", readme), ("notes.md", "the self-interpreter failed to connect once; " + TIMED_OUT[:40]))
     g = graded(tmp_path, work, session(status="pending", search=[{"type": "tool_reference", "tool_name": SERVER_TOOL}],

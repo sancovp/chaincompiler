@@ -5,6 +5,8 @@ with its federation. Part of [ChainCompiler](https://github.com/sancovp/chaincom
 `DESIGN.md` §15.
 
 ```
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install chaincompiler-market
 ```
 

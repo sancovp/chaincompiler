@@ -29,6 +29,6 @@ The build tool, `python -m si.build_server` (the command `si-build-server`), for
 
 ```python
 tree = SkillTree(TreeNode("root", "sc", children=[TreeNode("a", "ac"), TreeNode("b", "cor")]))
-materialize(tree, OUT)
+materialize(tree, OUT, in_place=True)     # OUT: a folder of the tree's own; without in_place all that stands in it is deleted
 result = reachable(OUT, "root")     # the execute arm: walk the tree
 ```

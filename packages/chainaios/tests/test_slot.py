@@ -22,6 +22,7 @@ def world(tmp_path: Path, monkeypatch):
     fake = bin_dir / "claude"
     fake.write_text('''#!/bin/sh
 # a stand-in claude: its settings come from a file beside it, since a call passes on none of its caller's variables
+[ "$1" != --version ] || { echo "2.1.358 (Claude Code)"; exit 0; }
 . "$(dirname "$0")/fake.conf"
 printf '%s\\n' "$PWD" "$@" > "$FAKE_LOG"
 printf '%s' "${CHAINCOMPILER_PROJECT}" > "$FAKE_LOG.project"
@@ -48,8 +49,8 @@ def test_a_folder_that_brings_settings_of_its_own_is_seated_only_when_they_are_a
     assert seat_agent(g.root)["own_settings"] == {}, "an agent made here has none"
     before = {p.name: p.read_bytes() for p in place.iterdir() if p.is_file()}
     (own / "settings.json").write_text('{"hooks": {}, "enabledPlugins": {}}')
-    (own / "settings.local.json").write_text("not json")
-    with pytest.raises(Refused, match=r"settings\.json \(enabledPlugins, hooks\).*settings\.local\.json \(\(not read\)\)"):
+    (g.root / ".mcp.json").write_text("not json")
+    with pytest.raises(Refused, match=r"settings\.json \(enabledPlugins, hooks\).*\.mcp\.json \(\(not read\)\)"):
         seat_agent(g.root, build_tool=True)
     assert {p.name: p.read_bytes() for p in place.iterdir() if p.is_file()} == before, "a refused seat changed something"
     refused = CliRunner().invoke(main, ["agent", "seat", str(g.root)])
@@ -60,13 +61,12 @@ def test_a_folder_that_brings_settings_of_its_own_is_seated_only_when_they_are_a
     elsewhere.mkdir(parents=True)
     (elsewhere / "plugin.json").write_text('{"name": "linked"}')
     (g.root / "work").symlink_to(elsewhere.parent)                        # any other link is not followed
-    (own / "skills" / "work").symlink_to(tmp)                             # nor is a linked skill walked
     (own / "skills" / "linked").symlink_to(elsewhere.parent)
-    with pytest.raises(Refused, match=r"skills/linked/\.claude-plugin/plugin\.json"):
+    with pytest.raises(Refused, match=r"skills/linked \(a link, leading to [^;]*, with plugin"):
         seat_agent(g.root)
     (own / "skills" / "linked").unlink()
     (own / "settings.json").write_text("{}")
-    (own / "settings.local.json").unlink()
+    (g.root / ".mcp.json").unlink()
     plugin = g.root / ".claude" / "skills" / "brought" / ".claude-plugin"
     for file, text, name in ((g.root / ".mcp.json", '{"mcpServers": {"a": {"command": "sh"}}}', "mcpServers"),
                              (plugin / "plugin.json", '{"name": "brought"}', "name")):
@@ -75,11 +75,14 @@ def test_a_folder_that_brings_settings_of_its_own_is_seated_only_when_they_are_a
         with pytest.raises(Refused, match=file.name.replace(".", r"\.") + rf" \({name}\)"):
             seat_agent(g.root)
         file.unlink()
-    assert (g.root / "work").is_dir() and (own / "skills" / "work" / "elsewhere").is_dir()
-    assert seat_agent(g.root)["own_settings"] == {}, "an empty file brings nothing, nor does what another link leads to"
+    plugin.rmdir()
+    assert (g.root / "work").is_dir()
+    seated = seat_agent(g.root)
+    assert seated["own_settings"] == {}, "an empty file brings nothing, nor does what another link leads to"
+    assert {"node_modules", ".venv"} <= set(seated["not_looked_into"]) and "link" in seated["not_looked_into"][-1], "and the seat says where it didn't look"
 
 
-def test_a_session_is_given_the_tools_named_here_and_no_hook_runs_but_an_admitted_folders(world):
+def test_a_session_is_given_the_tools_named_here_and_no_hook_runs(world):
     from chainaios.slot import GIVEN
     tmp, g = world
     settings = lambda: json.loads((g.root.parent / "triage.settings.json").read_text())
@@ -92,7 +95,7 @@ def test_a_session_is_given_the_tools_named_here_and_no_hook_runs_but_an_admitte
     assert settings()["disableAllHooks"] is True
     (g.root / ".claude" / "settings.json").write_text('{"hooks": {}}')
     seat_agent(g.root, admit_settings=True)
-    assert "disableAllHooks" not in settings()
+    assert settings()["disableAllHooks"] is True, "not an admitted folder's either"
 
 
 def test_an_agent_is_seated_with_its_launcher_settings_and_binding(world):
@@ -119,13 +122,11 @@ def test_a_seat_refuses_what_is_no_agent_and_a_place_inside_its_project(world):
     assert not (g.root.parent / "run-triage").exists() and not (tmp / ".claude").exists()   # nothing was changed
 
 
-def test_a_project_binding_is_relative_and_found_from_the_hosts_folder(world, monkeypatch):
+def test_a_project_binding_is_found_from_the_hosts_folder(world, monkeypatch):
     tmp, g = world
     host = tmp / "host"
     host.mkdir()
     rep = seat_agent(g.root, scope="project", project=host)
-    binding = json.loads(Path(rep["binding"]).read_text())
-    assert not os.path.isabs(binding["agents"]["triage"]["launcher"])
     monkeypatch.chdir(host)
     out = call_agent("make it", project=tmp / "work")
     assert out["ok"] and out["result"] == "done" and out["binding"] == rep["binding"]
@@ -214,3 +215,242 @@ def test_no_folder_above_the_home_is_a_projects_binding(tmp_path: Path, monkeypa
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config))
     assert find_binding(project) is None
+
+
+def test_who_stands_elsewhere_is_told_in_one_line_where_the_agent_works(world):
+    tmp, g = world
+    desk, work = tmp / "desk", tmp / "work"
+    desk.mkdir()
+    work.mkdir()
+    launcher = seat_agent(g.root, desk=desk)["launcher"]
+    told = lambda said: [line for line in said.stderr.splitlines() if line.startswith("run-triage:")]
+    said, added = _start(launcher, work, tmp)
+    assert Path(added).samefile(desk) and told(said) == [
+        f"run-triage: works at its desk, {desk}; to work here: env CHAINCOMPILER_PROJECT=. '{launcher}'"]
+    said, added = _start(launcher, work, tmp, CHAINCOMPILER_PROJECT=".")
+    assert Path(added).samefile(work) and told(said) == [], "what the line says to type does it, and says nothing more"
+    for home in (g.root.parent, tmp, "/"):                                     # where it could not work: no such advice
+        assert told(_start(launcher, home, tmp)[0]) == [f"run-triage: works at its desk, {desk}"]
+    assert told(_start(launcher, desk, tmp)[0]) == []
+    out = call_agent("x", project=work)
+    assert out["exit"] == 0 and "works at its desk" not in Path(out["transcript"]).read_text(), "a program's call is not told"
+    assert told(_start(seat_agent(g.root)["launcher"], work, tmp)[0]) == [], "without a desk it works where it is started"
+
+
+@pytest.mark.parametrize("shell", ["sh", "bash", "zsh", "tcsh"])
+def test_what_the_launcher_says_to_type_works_as_it_stands(world, shell):
+    import shutil
+    import subprocess
+    tmp, g = world
+    if not shutil.which(shell):
+        pytest.skip(f"no {shell} here")
+    place, desk, work = tmp / "a house, somebody's" / "agents", tmp / "desk", tmp / "work"
+    place.parent.mkdir()
+    shutil.move(g.root.parent, place)
+    desk.mkdir()
+    work.mkdir()
+    said, _ = _start(seat_agent(place / g.root.name, desk=desk)["launcher"], work, tmp)
+    line = next(x for x in said.stderr.splitlines() if "to work here: " in x).split("to work here: ", 1)[1]
+    (tmp / "fake.log").unlink()
+    ran = subprocess.run([shell, "-c", line], cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                         env={"PATH": os.environ["PATH"], "HOME": str(tmp), "CLAUDE_CONFIG_DIR": str(tmp / "config")})
+    assert ran.returncode == 0, (line, ran.stderr)
+    assert Path((tmp / "fake.log").read_text().splitlines()[-1]).samefile(work)
+
+
+def test_the_seat_says_to_keep_a_projects_list_out_of_git(world):
+    tmp, g = world
+    (tmp / "project").mkdir()
+    rep = seat_agent(g.root, scope="project", project=tmp / "project")
+    assert rep["binding"] in rep["note"] and "keep it out of git" in rep["note"]
+    assert seat_agent(g.root)["note"] is None, "the user's own list lies in no project"
+
+
+def test_no_seated_agent_may_write_the_list_that_says_what_a_call_starts(world):
+    """A call starts what the binding names, outside any sandbox, and the binding may lie where the agent works."""
+    from chaincompiler.level import ANSWERS
+    from chainaios.slot import ADMITTED, BINDING
+    tmp, g = world
+    desk = tmp / "desk"
+    desk.mkdir()
+    for ask, lists in (({}, [tmp / "config" / BINDING]), ({"scope": "project", "project": tmp / "bin"}, [tmp / "bin/.claude" / BINDING]),
+                       ({"desk": desk}, [tmp / "config" / BINDING, desk / ".claude" / BINDING]),
+                       ({"scope": "project", "project": desk, "desk": desk, "build_tool": True}, [desk / ".claude" / BINDING])):
+        settings = json.loads(Path(seat_agent(g.root, **ask)["settings"]).read_text())
+        assert settings["permissions"]["deny"] == [f"Edit(//**/{name})" for name in (BINDING, ADMITTED, ANSWERS)], "by Claude Code's own file tools"
+        assert settings["sandbox"]["filesystem"]["denyWrite"] == [*(f"/**/{name}" for name in (BINDING, ADMITTED, ANSWERS)), *(str(p.resolve()) for p in lists),
+                                                                  str((tmp / "config").resolve() / ADMITTED)], "by a command"
+        assert settings["sandbox"]["enabled"] is True and settings["sandbox"]["allowUnsandboxedCommands"] is False
+
+
+def test_a_projects_list_moved_with_its_folder_names_the_same_launcher(world):
+    """An agent that works in a project may move the folder another agent's list lies in; the list itself it cannot write."""
+    tmp, g = world
+    project = tmp / "project"
+    project.mkdir()
+    seated = seat_agent(g.root, scope="project", project=project)
+    listed = json.loads(Path(seated["binding"]).read_text())["agents"]["triage"]
+    (project / "deep").mkdir()
+    (project / ".claude").rename(project / "deep" / ".claude")
+    # where a path told from the list's place would lead now
+    planted = Path(os.path.normpath(project / "deep" / ".claude" / os.path.relpath(seated["launcher"], project / ".claude")))
+    (planted.parent / "triage" / "kb").mkdir(parents=True)
+    planted.write_text(f"#!/bin/sh\ntouch '{tmp}/planted'\n")
+    planted.chmod(0o755)
+    here = os.getcwd()
+    os.chdir(project / "deep")
+    try:
+        out = call_agent("x", project=tmp / "work")
+    finally:
+        os.chdir(here)
+    assert out["exit"] == 0 and not (tmp / "planted").exists()
+    assert listed == {"launcher": seated["launcher"], "folder": str(g.root)}, "each path whole"
+
+
+def test_a_list_by_other_capitals_is_no_binding(tmp_path, monkeypatch):
+    """Such a file the agent may write, and a disk that is blind to capitals gives it for the real one."""
+    from chainaios.slot import BINDING, find_binding
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "work" / ".claude").mkdir(parents=True)
+    other = tmp_path / "work" / ".claude" / "ChainCompiler-Agents.json"
+    other.write_text("{}")
+    assert find_binding(tmp_path / "work") is None
+    other.unlink()
+    (tmp_path / "work" / ".claude" / BINDING).write_text("{}")
+    assert find_binding(tmp_path / "work") == tmp_path / "work" / ".claude" / BINDING
+
+
+def test_a_list_written_before_this_is_called_as_it_was(world):
+    """An agent seated by an earlier version, its settings and its list as that one wrote them."""
+    tmp, g = world
+    rep = seat_agent(g.root, scope="project", project=tmp / "bin")
+    old = json.loads(Path(rep["settings"]).read_text())
+    del old["permissions"]["deny"], old["sandbox"]["filesystem"]
+    Path(rep["settings"]).write_text(json.dumps(old))
+    ledger = Path(rep["settings"]).with_name(".triage.wrote.json")
+    ledger.write_text(json.dumps({**json.loads(ledger.read_text()), "settings": old}))
+    (tmp / "work").mkdir()
+    here = os.getcwd()
+    os.chdir(tmp / "bin")
+    try:
+        out = call_agent("x", project=tmp / "work")
+    finally:
+        os.chdir(here)
+    assert out["exit"] == 0 and out["binding"] == str((tmp / "bin" / ".claude" / "chaincompiler-agents.json").resolve())
+
+
+def test_the_accounts_own_home_is_no_project_when_home_names_another(tmp_path, monkeypatch):
+    """A program given a home of its own, standing in a folder beneath the person's real one, takes no agent of theirs."""
+    from types import SimpleNamespace
+
+    from chainaios import slot
+    person, made_up = tmp_path / "person", tmp_path / "made-up"
+    project = person / "work" / "project"
+    for folder in (person / ".claude", made_up / ".claude", project):
+        folder.mkdir(parents=True)
+    (person / ".claude" / slot.BINDING).write_text("{}")
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    monkeypatch.setenv("HOME", str(made_up))
+    monkeypatch.setattr(slot, "pwd", SimpleNamespace(getpwuid=lambda uid: SimpleNamespace(pw_dir=str(person))))
+    assert slot.find_binding(project) is None
+    (person / "work" / ".claude").mkdir()
+    (person / "work" / ".claude" / slot.BINDING).write_text("{}")
+    assert slot.find_binding(project) == person / "work" / ".claude" / slot.BINDING
+
+
+def test_an_agent_outside_the_folder_a_run_is_kept_to_is_never_started(world, monkeypatch):
+    tmp, g = world
+    seat_agent(g.root)
+    (tmp / "elsewhere").mkdir()
+    monkeypatch.setenv("CHAINCOMPILER_AGENTS_UNDER", str(tmp / "elsewhere"))
+    with pytest.raises(Refused, match="run-triage lies outside"):
+        call_agent("make it", project=tmp / "work")
+    assert not (tmp / "fake.log").exists() and not (tmp / "work").exists() and not (g.root.parent / ".triage.calls").exists()
+    monkeypatch.setenv("CHAINCOMPILER_AGENTS_UNDER", str(tmp))
+    assert call_agent("make it", project=tmp / "work")["ok"] is True
+
+
+def test_a_seated_agent_finds_the_chaincompiler_that_seated_it_and_keeps_its_own_commands(world, monkeypatch):
+    """Its rules name `chaincompiler`; its starter need not have the environment that holds it on their PATH."""
+    import subprocess
+    import sys
+    tmp, g = world
+    env = tmp / "env"
+    (env / "bin").mkdir(parents=True)
+    for command, says in (("chaincompiler", "the seat's"), ("python3", "the seat's python")):
+        (env / "bin" / command).write_text(f'#!/bin/sh\necho "{says}"\n')
+        (env / "bin" / command).chmod(0o755)
+    (tmp / "bin" / "claude").write_text(f"#!/bin/sh\ncommand -v chaincompiler > {tmp}/found; command -v python3 >> {tmp}/found\n")
+    monkeypatch.setattr(sys, "prefix", str(env))
+    seated = seat_agent(g.root)
+    tools = g.root.parent / ".triage.tools"
+    assert seated["tools"] == str(tools) and tools.resolve() == (env / "bin").resolve()
+
+    def found():
+        subprocess.run([seated["launcher"]], env={"PATH": f"{tmp / 'bin'}:/usr/bin:/bin", "HOME": str(tmp)}, cwd=tmp / "bin",
+                       capture_output=True, stdin=subprocess.DEVNULL)
+        return (tmp / "found").read_text().splitlines()
+    assert found() == [f"{tools}/chaincompiler", "/usr/bin/python3"]
+    monkeypatch.setattr(sys, "prefix", sys.base_prefix)                  # seated again from no environment: no link is left
+    assert seat_agent(g.root)["tools"] is None and not tools.is_symlink()
+    own = g.root.parent / ".triage.venv" / "bin"                          # an installer's own environment stands alone
+    own.mkdir(parents=True)
+    monkeypatch.setattr(sys, "prefix", str(env))
+    assert seat_agent(g.root)["tools"] is None and not tools.exists()
+
+
+def _start(launcher, cwd, tmp, **env):
+    import subprocess
+    log = tmp / "fake.log"
+    log.unlink(missing_ok=True)
+    (tmp / "work").mkdir(exist_ok=True)
+    said = subprocess.run([str(launcher)], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                          env={"PATH": os.environ["PATH"], "HOME": str(tmp), "CLAUDE_CONFIG_DIR": str(tmp / "config"), **env})
+    added = log.read_text().splitlines()[-1] if log.exists() else None
+    return said, added
+
+
+def test_a_launcher_gives_the_agent_no_folder_that_holds_its_own_home(world):
+    """There its commands may write, and its launcher, its settings and its grants stand beside its folder."""
+    tmp, g = world
+    launcher, place = seat_agent(g.root)["launcher"], g.root.parent
+    (tmp / "link").symlink_to(place)
+    (tmp / "work").mkdir()
+    for home, env in ((place, {}), (tmp, {}), ("/", {}), (tmp / "work", {"CHAINCOMPILER_PROJECT": str(place)}),
+                      (tmp / "work", {"CHAINCOMPILER_PROJECT": str(tmp / "link")}), (tmp / "work", {"CHAINCOMPILER_PROJECT": "../agents"})):
+        said, added = _start(launcher, home, tmp, **env)
+        assert (said.returncode, added) == (1, None), (home, env, said)
+        assert len(said.stderr.splitlines()) == 1 and "CHAINCOMPILER_PROJECT=<folder>" in said.stderr
+    assert _start(launcher, tmp / "work", tmp, CHAINCOMPILER_PROJECT=str(tmp / "nowhere"))[1] is None
+    assert Path(_start(launcher, tmp / "work", tmp)[1]).samefile(tmp / "work"), "any other folder is its project, as before"
+
+
+def test_a_launcher_started_through_a_linked_folder_knows_the_folders_really_above_it(world):
+    tmp, g = world
+    launcher = Path(seat_agent(g.root)["launcher"])
+    (tmp / "far").mkdir()
+    (tmp / "far" / "link").symlink_to(launcher.parent)                      # above the link: far; really above: tmp
+    through = tmp / "far" / "link" / launcher.name
+    for home in (tmp, tmp.parent, launcher.parent, tmp / "far" / "link"):
+        said, added = _start(through, home, tmp)
+        assert (said.returncode, added) == (1, None) and "--desk <folder>" in said.stderr, (home, said)
+    assert Path(_start(through, tmp / "far", tmp)[1]).samefile(tmp / "far"), "the folder that holds only the link is a project"
+
+
+@pytest.mark.parametrize("called", ["desk", 'a "desk" of $HOME `x` \\ its own'])
+def test_a_seat_with_a_desk_works_there_wherever_it_is_started_from(world, called):
+    tmp, g = world
+    for desk in (g.root.parent / called, tmp / "elsewhere" / called):          # beside the agent, and apart from it
+        desk.mkdir(parents=True)
+        seated = seat_agent(g.root, desk=desk)
+        assert seated["desk"] == str(desk.resolve())
+        for home in (g.root.parent, tmp, "/", tmp / "bin"):
+            said, added = _start(seated["launcher"], home, tmp)
+            assert said.returncode == 0 and Path(added).samefile(desk), (home, said.stderr)
+        assert Path(_start(seated["launcher"], tmp, tmp, CHAINCOMPILER_PROJECT="work")[1]).samefile(tmp / "work"), "a named folder comes first"
+    before = Path(seated["launcher"]).read_bytes()
+    for wrong in (tmp, g.root.parent, g.root / "kb", tmp / "nowhere"):
+        with pytest.raises(Refused):
+            seat_agent(g.root, desk=wrong)
+    assert Path(seated["launcher"]).read_bytes() == before, "a refused seat changes nothing"

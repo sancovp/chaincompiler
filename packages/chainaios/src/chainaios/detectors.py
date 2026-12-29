@@ -17,7 +17,7 @@ import re
 from contextvars import ContextVar
 from pathlib import Path
 
-from skilltree import Detector, Problem, Skill
+from skilltree import Detector, Problem, Skill, SkillTree
 
 DEVDIRS = (".claude", ".heaven", ".agents", ".cave", ".onionmorph", ".starsystem")   # the one list; aios imports it
 
@@ -54,8 +54,9 @@ def _target(row: dict, node_dir: Path) -> Path:
     p = Path(row.get("skill_path", ""))
     if p.is_absolute():
         return p
-    for holder in sorted((Path(node_dir) / ".claude" / "skills").glob("*")):
-        if holder.is_dir() and (holder / p).exists():
+    from .aios import Folder
+    for holder in Folder(node_dir).skill_folders():
+        if (holder / p).exists():
             return (holder / p).resolve()
     return Path(node_dir) / p
 
@@ -74,23 +75,16 @@ def _kinds_under(folder: Path) -> set[str]:
     """The kinds of chain an AIOS folder holds: what its tree's manifest names, and what each skill folder of its own
     is marked as — never one of an AIOS inside it, which is read on its own."""
     found: set[str] = set()
-
-    def walk(node) -> None:
-        if isinstance(node, dict):
-            k = {"sc": "skillchain", "cor": "cor", "ac": "ac"}.get(node.get("kind"))
-            if k:
-                found.add(k)
-            for c in node.get("children", []):
-                walk(c)
-
+    kinds = {"sc": "skillchain", "cor": "cor", "ac": "ac"}
     for name in ("gba.json", "skilltree.json"):       # a tree's manifest names each node's kind
         f = folder / name
         if f.is_file():
             try:
                 data = json.loads(f.read_text(encoding="utf-8"))
-            except ValueError:
+                nodes = SkillTree.from_manifest(data if "skilltree" in data else {"skilltree": data}).nodes()
+            except (ValueError, KeyError, TypeError, AttributeError):          # a file that states no tree
                 continue
-            walk(data.get("skilltree", data))
+            found |= {kinds[n.kind] for n in nodes if n.kind in kinds}
     from .aios import _folders                         # the AIOS's own folders: a nested AIOS's chains are its own
     own = WALKED.get().get(os.path.normpath(folder))
     for sub in (own if own is not None else _folders(folder)):
@@ -108,20 +102,21 @@ class Aios(Detector):
         super().__init__(kind="aios", heading="AIOSes", columns=("devdirs",), name="chaincompiler")
 
     def detect(self, folder: Path):
+        from .aios import Folder
         dirs = [d for d in DEVDIRS if (folder / d).is_dir()]
         if not dirs:
             return None
-        first = next((l.strip("# ").strip() for l in (folder / "CLAUDE.md").read_text(encoding="utf-8",
-                      errors="replace").splitlines() if l.strip()), "") if (folder / "CLAUDE.md").is_file() else ""
+        first = next((l.strip("# ").strip() for l in Folder(folder).claude_md.read_text(encoding="utf-8",
+                      errors="replace").splitlines() if l.strip()), "") if Folder(folder).claude_md.is_file() else ""
         return {"name": folder.name, "what_for": first.replace("|", "/"), "skill_path": ".", "devdirs": " ".join(dirs)}
 
     def check(self, row: dict, node_dir: Path):
         folder = _own_folder(row, node_dir, lambda f: any((f / d).is_dir() for d in DEVDIRS))
         held = _kinds_under(folder)
         need = (("cor", "no-chain-of-reasoning", "it holds no chain of reasoning",
-                 "`chaincompiler gba new <domain> <dir> -a \"[Focus] ⇒ |Held|\"` seats one over its chains"),
+                 "`chaincompiler gba new <domain> <dir> -a \"[FeelTheSoil] ⇒ |SayWhatItLacks|\"` seats one over its chains"),
                 ("ac", "no-attention-chain", "it holds no attention chain",
-                 "`chaincompiler gba construct <dir> <name> \"[Focus] ⇒ [Focus] ⇒ |Held|\"` mints one into its tree"),
+                 "`chaincompiler gba construct <dir> <name> \"[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ |SayWhatItLacks|\"` mints one into its tree"),
                 ("skillchain", "no-skillchain", "it holds no skillchain",
                  "`chaincompiler gba new` rolls its chains up into one; `forge-skillchain` composes one by hand"))
         return [Problem(kind=k, detail=d, level="warning", why="ChainCompiler's AIOS is a persona reasoning over "

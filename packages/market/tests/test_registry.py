@@ -4,9 +4,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from ccmarket import (
     load_registry,
     promote,
+    publish,
     search_registry,
     validate_contribution,
     validate_registry,
@@ -117,3 +120,30 @@ def test_a_contribution_changes_nothing_of_the_registry_but_its_entries():
     described = {**ROOT, "about": "the author's own words"}                    # what the registry already states stays
     assert validate_contribution(described, {**_add(entry), "about": "the author's own words"}) == []
     assert any("`about`" in e for e in validate_contribution(described, _add(entry)))   # and may not be taken out
+
+
+def test_a_layer_gives_the_kinds_of_its_own_and_is_held_to_them():
+    own = ("chapter", "volume")
+    held = {"name": "m", "parent": None, "entries": [{"name": "x", "kind": "chapter", "repo": "r"}]}
+    assert validate_registry(held, kinds=own) == [] and any("kind" in e for e in validate_registry(held))
+    skill = {**held, "entries": [{"name": "x", "kind": "skill", "repo": "r"}]}
+    assert any("chapter" in e for e in validate_registry(skill, kinds=own))
+    base = {"name": "m", "parent": None, "entries": []}
+    asked = {**held, "entries": [{**held["entries"][0], "provenance": {"by": "somebody"}}]}
+    assert validate_contribution(base, asked, kinds=own) == [] and validate_contribution(base, asked)
+
+
+@pytest.mark.parametrize("name", ["", "  ", None])
+def test_a_registry_and_an_entry_need_a_name_that_says_something(tmp_path, name):
+    assert any("name" in e for e in validate_registry({**ROOT, "name": name}))
+    unnamed = {**ROOT, "entries": [{"name": name, "kind": "skill", "repo": "r"}]}
+    assert any("`name`" in e for e in validate_registry(unnamed))
+    with pytest.raises(ValueError, match="name"):
+        publish(tmp_path / "r.json", name, "x")
+    assert not (tmp_path / "r.json").exists()
+
+
+def test_an_entry_of_a_layers_own_kind_is_published_when_the_layer_gives_it(tmp_path):
+    with pytest.raises(ValueError, match="kind"):
+        publish(tmp_path / "r.json", "one", "x", kind="chapter")
+    assert publish(tmp_path / "r.json", "one", "x", kind="chapter", kinds=("chapter",))["kind"] == "chapter"

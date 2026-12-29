@@ -50,10 +50,10 @@ def test_the_wisdom_world_runs_to_the_end_of_its_own_check():
 
 
 def _home_page() -> tuple[str, str]:
-    """The home page's text, tags left out and whitespace flattened, and the README above its changelog."""
+    """The home page's text, tags left out and whitespace flattened, and the reference, which the README is made from."""
     page = re.sub(r"<!--.*?-->", " ", (REPO / "site" / "index.html").read_text(encoding="utf-8"), flags=re.S)
     page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page))
-    return page, (REPO / "README.md").read_text(encoding="utf-8")
+    return page, (REPO / "REFERENCE.md").read_text(encoding="utf-8")
 
 
 def test_the_home_page_states_the_readmes_count_of_tests():
@@ -91,9 +91,12 @@ def test_every_command_the_home_page_shows_does_as_shown(tmp_path):
     assert shown[-3:] == install and len(shown) == 12
     (tmp_path / "examples").mkdir()
     shutil.copy2(REPO / "packages" / "honeyc" / "examples" / "mbr.rune", tmp_path / "examples")
-    tree = {"name": "root", "kind": "sc", "description": "the root",
-            "children": [{"name": "leaf", "kind": "ac", "description": "the one leaf"}]}
-    (tmp_path / "tree.manifest.json").write_text(json.dumps({"skilltree": tree}))
+    for name in ("root", "leaf"):                       # a tree of skills somebody has, and each way in it said: SkillTree 2 asks for both
+        (tmp_path / "mine" / name).mkdir(parents=True)
+        (tmp_path / "mine" / name / "SKILL.md").write_text(f"---\nname: {name}\ndescription: the {name}\n---\n\nWhat is done at the {name}.\n")
+    leaf = {"name": "leaf", "kind": "ac", "description": "the leaf", "skill_src": "mine/leaf", "relation": "contains", "when": "the leaf is needed"}
+    tree = {"name": "root", "kind": "sc", "description": "the root", "skill_src": "mine/root", "children": [leaf]}
+    (tmp_path / "tree.manifest.json").write_text(json.dumps({"skilltree": tree, "purpose": "one tree with one leaf"}))
     (tmp_path / "examples.txt").write_text("".join(f"[{a}] => [{b}] => |{c}|\n" for a, b, c in ("ABC", "DEF", "GHI", "JKL")))
     (tmp_path / "newtext.txt").write_text("total garbage |||| => =>\n")
     env = dict(os.environ, HOME=str(tmp_path), CHAINCOMPILER_AIOS_RECORD=str(tmp_path / "record.json"),

@@ -37,6 +37,7 @@ def make_env(extra: dict[str, Any] | None = None) -> dict[str, Any]:
         # organize
         "SkillTree": skilltree.SkillTree, "TreeNode": skilltree.TreeNode,
         "materialize": skilltree.materialize, "validate_tree": skilltree.validate,
+        "walkable": skilltree.walkable,          # can the tree be walked; `validate_tree` is all that SkillTree asks of one
         "build_exchange": ccmarket.build_exchange, "load_exchange": ccmarket.load_exchange,
         # execute / search / emit
         "walk": runtime.walk, "reachable": runtime.reachable, "read_skill": runtime.read_skill,

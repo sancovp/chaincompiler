@@ -78,3 +78,16 @@ def test_an_instance_is_registered_with_a_parent_registry_on_disk(tmp_path: Path
     resolve = local_resolver({"child": child})
     assert validate_federation(held, resolve) == []
     assert [e["name"] for e in flatten_federation(held, resolve)] == ["cc-skill-tree"]
+
+
+def test_the_command_stamps_from_an_agents_folder_and_writes_over_nothing(tmp_path: Path, capsys):
+    from chainaios import make_gba
+    from si.scaffold import main
+    make_gba("house", tmp_path / "agent", atoms=["[Said] ⇒ |Begun|"], record=False)
+    assert main(["mine", str(tmp_path / "agent"), "--out", str(tmp_path / "out")]) == 0
+    assert validate_node(tmp_path / "out/mine") == []
+    before = {p: p.read_bytes() for p in (tmp_path / "out").rglob("*") if p.is_file()}
+    assert main(["mine", str(tmp_path / "agent"), "--out", str(tmp_path / "out")]) == 1 and "there already" in capsys.readouterr().err
+    assert {p: p.read_bytes() for p in (tmp_path / "out").rglob("*") if p.is_file()} == before
+    assert main(["other", str(tmp_path / "nowhere.json"), "--out", str(tmp_path / "out")]) == 1
+    assert not (tmp_path / "out/other").exists()

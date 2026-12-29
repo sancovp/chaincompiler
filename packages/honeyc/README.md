@@ -20,6 +20,8 @@ attention-chains / CoRs / skillchains) sit on top.
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install honeyc
 ```
 
@@ -35,9 +37,11 @@ honeyc parse   examples/mbr.rune
 honeyc norm    examples/mbr.rune
 honeyc prolog  examples/mbr.rune
 honeyc cypher  examples/mbr.rune
-honeyc render  examples/mbr.rune --as readable    # also: --as triples | --as prose
+honeyc render  examples/mbr.rune --as readable
 honeyc check   examples/mbr.rune
 ```
+
+- `honeyc render examples/mbr.rune --as readable`: also: --as triples | --as prose
 
 ## Core notation
 
@@ -139,5 +143,7 @@ check.py      AST ⇢ warnings + suggested rewrites
 ## Tests
 
 ```bash
-pytest        # the parser, normalize, the emitters, the lenses, check, this README's notation table, and dietc
+pytest
 ```
+
+- `pytest`: the parser, normalize, the emitters, the lenses, check, this README's notation table, and dietc

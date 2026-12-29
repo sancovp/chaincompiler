@@ -1,0 +1,57 @@
+# accc, as the file that makes it again: what is its own, over what every chain compiler shares.
+name = "accc"
+kind = "ac"
+title = "attention chain"
+about = "This is an **attention chain** — an INNER template for how to think about something (a scaffold for a section or for your thinking). Not necessarily spoken."
+one_word = true
+refuses = [
+    "[ac:look-again] ⇒ [skill:summarize] ⇒ |Answer|",
+    "[Root Cause] ⇒ |Fix|",
+    "[StateTheGoal] ⇒ [ListTheConstraints] ⇒ [WeighTheEvidence]",
+]
+
+[parts]
+foci = ["[*]", "*"]
+held = "|*|"
+
+[writes]
+description = "Attention template (how to think) — attend to {foci}{held? → hold {held}}."
+block = """
+# Attention chain — {name}
+Attend, in order:{foci*
+  {n}. {it}}{held?
+Hold: {held}  ← converge attention here, then act}"""
+prime = """
+# PRIME — attention-chain language "{language}"
+
+Direct your attention using chains of this shape. Every chain you emit is gated against the language; fix violations before continuing.
+
+## Ratified grammar ({rules} rules)
+{grammar}
+
+## Exemplar (compiled to an attention block)
+{block}
+
+## Directive
+Emit attention chains in this language, each term an act that begins with its verb, an order somebody could obey: `[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|`, never `[Soil] ⇒ [Leaves] ⇒ [Place] ⇒ |Diagnosis|`. End on a bounded |Held| focus."""
+
+[examples]
+generic = [
+    "[StateTheGoal] ⇒ [ListTheConstraints] ⇒ [WeighTheEvidence] ⇒ |ChooseThePlan|",
+    "[StateTheGoal] ⇒ [ListTheRisks] ⇒ [WeighTheEvidence] ⇒ |ChooseThePlan|",
+    "[StateTheGoal] ⇒ [ListTheConstraints] ⇒ [CompareTheOptions] ⇒ |ChooseThePlan|",
+]
+debug = [
+    "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ [GuessTheCause] ⇒ |LocateTheFault|",
+    "[NameTheSymptom] ⇒ [ReadTheLogs] ⇒ [GuessTheCause] ⇒ |LocateTheFault|",
+    "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ [ReadTheDiff] ⇒ |LocateTheFault|",
+]
+research = [
+    "[StateTheQuestion] ⇒ [ReadTheSources] ⇒ [ListTheClaims] ⇒ |SayWhatHolds|",
+    "[StateTheQuestion] ⇒ [ReadTheSources] ⇒ [FindTheConflicts] ⇒ |SayWhatHolds|",
+    "[StateTheQuestion] ⇒ [FindTheGaps] ⇒ [ListTheClaims] ⇒ |SayWhatHolds|",
+]
+
+[also]
+parse = "parse_ac"
+block = "attention_block"

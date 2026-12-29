@@ -9,7 +9,7 @@ It refuses to run on a folder with uncommitted changes, or with a `python3` whos
 installed packages, so only a clean tree with its own packages imported is the tip being proven. Run it with the
 `python3` of the editable environment `./install.sh` built from this tree. The parts, each naming every finding:
 
-  generated    in a copy of the tip as committed: `update_site.py`, `build_meta_ape_skills.py`, bigdog's
+  generated    in a copy of the tip as committed: `update_site.py`, `build_readme.py`, `build_meta_ape_skills.py`, bigdog's
                `build_grade_legend()`, every GBA under `personas/` rebuilt through chainaios's `rebuild_gba`, and
                `build_server_tools.py --check` — each output equal to the committed file, a generated file the commit
                lacks named as the public `deploy.yml` names an untracked one, and the count of stub bodies unchanged
@@ -68,7 +68,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PARTS = ("generated", "frontmatter", "sentences", "proofs", "publish", "tee")
-GENERATED = ("site/data.json", "assets/roadmap.svg", ".claude/rules/chaincompiler_states.md")
+GENERATED = ("site/data.json", "assets/roadmap.svg")
 SKILL_ROOTS = ("skills", ".claude/skills", "cc-skills", "personas", "packages")
 IMPORTED = ("chainaios", "chaincompiler", "accc", "corcc", "sccc", "si", "honeyc", "rulecatcher")
 MACHINE = re.compile(r"/Users/[A-Za-z]|/home/[A-Za-z]|/private/(tmp|var)/|/var/folders")
@@ -181,6 +181,8 @@ def part_generated(root: Path, py: str, steps: tuple[str, ...] = ("site", "skill
             r = run([py, "scripts/update_site.py"], copy)
             if r.returncode:
                 found.append(f"update_site.py exited {r.returncode}: {tail(r)}")
+            if (copy / "REFERENCE.md").is_file() and (r := run([py, "scripts/build_readme.py", "--check"], copy)).returncode:
+                found.append(f"README.md is stale: {tail(r)}")
             for rel in GENERATED:
                 if not (committed / rel).is_file():
                     found.append(f"{rel} is not committed — `update_site.py` writes it, and the public deploy.yml fails a "
@@ -321,6 +323,9 @@ def flat_hits(top: Path, sentence: str, paths: list[str]) -> list[tuple[str, int
 CAT_DESCENT = r"(^|[^A-Za-z_`])cat ([^ ]*(SKILL\.md|\.claude/)|\{)"
 """A descent written as a command — a line a program prints or a document gives, `cat` and then a skill's file, a
 `.claude/` folder or a path filled in at run time — which the backticked grep does not see."""
+ORDER = re.compile(r'as it stands: `cat "\$\(git rev-parse --show-toplevel\)/[^"`$]+\.md"`')
+"""The board's order to print the page of a flow, whole, before its first step (`chaincompiler_states.md`): a page of steps, and no way down a tree. It goes by on
+the board alone, and only in these words."""
 
 
 def import_roots(root: Path) -> list[str]:
@@ -390,10 +395,11 @@ def part_sentences(root: Path, replaced: list[str] | None) -> list[str]:
     # each package's import roots named as they are, since git reads a `*` in a path against the whole path and so
     # never matches a file below `packages/*/src`, and a module at a package's own folder lives in no `src/`
     src = [f"{prefix}/{d}" if prefix else d for d in [*import_roots(root), ".claude"]]
+    unordered = lambda p, t: ORDER.sub("", t) if p.endswith("_states.md") else t
     found += [f"{p}:{n}: descends with `cat `, not the Read tool" for p, n, t in grep(top, "`cat ", True, src)
-              if p not in own and "NOT `cat`" not in t and not ("git grep" in t and "'`cat '" in t)]
+              if p not in own and "NOT `cat`" not in t and not ("git grep" in t and "'`cat '" in t) and "`cat " in unordered(p, t)]
     found += [f"{p}:{n}: tells the reader to descend with `cat `, not the Read tool" for p, n, t in grep(top, CAT_DESCENT, False, src)
-              if p not in own]
+              if p not in own and re.search(CAT_DESCENT, unordered(p, t))]
     found += [f"{p}:{n}: names a machine path" for p, n, t in grep(top, MACHINE.pattern, False, [here])
               if p not in own and MACHINE_STATED not in t and not history_line(top, prefix, p, n)]
     found += [f"{p}:{n}: names a `~/<name>` other than `~/.claude`" for p, n, _ in grep(top, HOME_NAME.pattern, False, [here])

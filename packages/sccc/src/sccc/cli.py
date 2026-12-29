@@ -26,6 +26,25 @@ def main() -> None:
     """Skillchain Compiler-Compiler — the highest composite (AC + CoR + skills)."""
 
 
+@main.command("package")
+@click.argument("name")
+@click.argument("sequence")
+@click.option("--skills", "skills_dir", type=click.Path(exists=True, file_okay=False), default=".", show_default=True,
+              help="the folder its steps are found in: a folder of skills, or an agent's folder")
+@click.option("--out", "out_dir", type=click.Path(file_okay=False), default=".", show_default=True,
+              help="the folder the skill's folder is made in")
+@click.option("--description", default=None, help="the skill's description, in place of the one its steps give")
+def package_cmd(name: str, sequence: str, skills_dir: str, out_dir: str, description: str | None) -> None:
+    """Compile SEQUENCE to one skill NAME: `[ac:x] ⇒ [cor:y] ⇒ [skill:z] ⇒ [choice:node] ⇒ |Result|`, every step found on
+    disk; nothing is written while one is missing."""
+    try:
+        click.echo(str(package(name, sequence, out_dir=out_dir, skills_dir=skills_dir, description=description)))
+    except ValueError as exc:
+        raise click.UsageError(str(exc))
+    except OSError as exc:
+        raise click.ClickException(str(exc))
+
+
 @main.command()
 def demo() -> None:
     """Forge AC + CoR + a regular skill, chain them into one SKILL.md rollup."""
@@ -39,9 +58,9 @@ def demo() -> None:
         out_dir = str(Path(tmp) / "dist")
 
         click.echo("══ 1. FORGE + PACKAGE the parts (each a SKILL.md) ══")
-        accc.forge("debug-attention", ["[Symptom] ⇒ [Repro] ⇒ [Hypothesis] ⇒ |Localize|"], db=db)
+        accc.forge("debug-attention", ["[NameTheSymptom] ⇒ [ReproduceIt] ⇒ [GuessTheCause] ⇒ |LocateTheFault|"], db=db)
         ac_path = accc.package("debug-attention",
-                               "[Symptom] ⇒ [Repro] ⇒ [Hypothesis] ⇒ |Localize|", out_dir=skills_dir)
+                               "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ [GuessTheCause] ⇒ |LocateTheFault|", out_dir=skills_dir)
         persona = corcc.forge_persona(EINSTEIN, db=db)
         cor_path = corcc.package(persona, out_dir=skills_dir)
         skill_path = Path(skills_dir) / "summarize" / "SKILL.md"

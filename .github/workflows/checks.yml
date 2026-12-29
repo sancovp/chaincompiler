@@ -50,6 +50,8 @@ jobs:
 
       - name: The nutrition agent
         run: python3 -m pytest examples/nutrition -q
+      - name: The keeper, a trial piece
+        run: python3 -m pytest examples/keeper -q
 
       - name: The import contract
         run: lint-imports

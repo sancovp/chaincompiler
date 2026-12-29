@@ -62,10 +62,10 @@ def _by_name(data: dict) -> dict[str, dict]:
     return {e["name"]: e for e in data.get("entries", [])}
 
 
-def validate_registry(data: dict) -> list[str]:
-    """Schema check on a registry document."""
+def validate_registry(data: dict, *, kinds: tuple[str, ...] = KINDS) -> list[str]:
+    """Schema check on a registry document. `kinds` are the kinds an entry may be of: a layer that lists its own gives them."""
     errs: list[str] = []
-    if not isinstance(data.get("name"), str):
+    if not isinstance(data.get("name"), str) or not data["name"].strip():
         errs.append("registry: missing string `name`")
     if "parent" not in data:
         errs.append("registry: missing `parent` (use null at the root)")
@@ -76,10 +76,10 @@ def validate_registry(data: dict) -> list[str]:
     for i, e in enumerate(data["entries"]):
         tag = e.get("name", f"#{i}")
         for f in _REQUIRED:
-            if not e.get(f):
+            if not e.get(f) or isinstance(e[f], str) and not e[f].strip():
                 errs.append(f"entry {tag}: missing `{f}`")
-        if e.get("kind") not in KINDS:
-            errs.append(f"entry {tag}: kind must be one of {KINDS}")
+        if e.get("kind") not in kinds:
+            errs.append(f"entry {tag}: kind must be one of {tuple(kinds)}")
         if e.get("trust", "unverified") not in TRUST:
             errs.append(f"entry {tag}: trust must be one of {TRUST}")
         if e.get("name") in seen:
@@ -104,9 +104,11 @@ def secrets_in(value: Any) -> list[str]:
     return [what for what, shape in SECRETS.items() if re.search(shape, str(value))]
 
 
-def validate_contribution(base: dict, head: dict, *, actor: str | None = None) -> list[str]:
-    """Gate a PR's registry change. Empty list = a valid (queued, unverified) contribution."""
-    errs = validate_registry(head)
+def validate_contribution(base: dict, head: dict, *, actor: str | None = None,
+                          kinds: tuple[str, ...] = KINDS) -> list[str]:
+    """Gate a PR's registry change. Empty list = a valid (queued, unverified) contribution. `kinds` as `validate_registry`
+    takes them."""
+    errs = validate_registry(head, kinds=kinds)
     if errs:
         return errs
     if head.get("name") != base.get("name"):

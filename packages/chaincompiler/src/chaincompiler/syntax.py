@@ -22,7 +22,7 @@ from prompt_engineering.cognition import AttentionChain, ChainOfReasoning, chain
 from prompt_engineering.languages import LANGUAGES, gate_body, grade, register_language
 # `Field` is the one APE's template declares a defaulted section with, taken from it, so a syntax declared here
 # declares its sections as the template does and no package above names the model library under it
-from prompt_engineering.persona_syntax import (MODE_INSTRUCTION, SYNTAXES, Field, KindedBlock, Legend, Persona, Piece,
+from prompt_engineering.persona_syntax import (MODE_INSTRUCTION, SYNTAXES, Field, KindedBlock, Legend, Modes, Persona, Piece,
                                                Pieces, read_persona, register_syntax, render_persona)
 
 # the rune chain's notation, each mark with what it means: the legend every rune persona carries
@@ -50,7 +50,7 @@ def is_persona_text(text: str) -> bool:
     return opening in text and closing in text
 
 
-__all__ = ["Persona", "Field", "KindedBlock", "Legend", "Piece", "Pieces", "Text", "AttentionChain", "ChainOfReasoning",
+__all__ = ["Persona", "Field", "KindedBlock", "Legend", "Modes", "Piece", "Pieces", "Text", "AttentionChain", "ChainOfReasoning",
            "MODE_INSTRUCTION", "LANGUAGES", "SYNTAXES", "register_syntax", "render_persona", "read_persona",
            "register_language", "grade", "gate_body", "parse_chain", "chain_notation", "RUNE_LEGEND", "rune_legend",
            "declared", "is_persona_text", "register_block"]

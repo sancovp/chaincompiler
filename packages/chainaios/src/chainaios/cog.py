@@ -17,17 +17,20 @@ dirs and it works via skills + the Read breadcrumbs. (That is why there is no `r
 from __future__ import annotations
 
 import json
-import shutil
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Tuple
 
-from skilltree import Skill, SkillTree, TreeNode, materialize, validate
+from accc import IN_A_LINE
+from skilltree import Skill, SkillTree, TreeNode, materialize, walkable
 
+from .aios import Folder
+from .bandit import domain_bandit
 from .gba import GBA, check_chains, leaves_nothing, make_gba
 from .record import read_manifest
-from chaincompiler import skill_markdown, slugify   # the CC base
-from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, register_syntax, rune_legend
+from chaincompiler import refuse_taken, skill_markdown, slugify   # the CC base
+from chaincompiler.syntax import Field, Legend, Modes, Persona, Piece, Text, register_syntax, rune_legend
 
 SEATS = ("C", "O", "G")
 
@@ -45,7 +48,7 @@ PATTERNS: dict[str, set[str]] = {
 
 
 @dataclass
-class COG:
+class COG(Folder):
     """A COG AIOS: a domain dir whose default workflow is the C→G→O flow, over three role-AIOS seats."""
     domain: str
     root: Path
@@ -55,17 +58,11 @@ class COG:
     closed: bool = True
 
     @property
-    def claude_md(self) -> Path: return self.root / "CLAUDE.md"
-    @property
-    def skills_root(self) -> Path: return self.root / ".claude" / "skills"
-    @property
-    def rules_dir(self) -> Path: return self.root / ".claude" / "rules"
-    @property
     def workspace(self) -> Path: return self.root / "workspace"
     @property
     def flow(self) -> Path | None:
         """The default-workflow skillchain skill (coord-addressed in the COG's tree)."""
-        return next(iter(sorted(self.skills_root.glob("*-cog/SKILL.md"))), None)
+        return next((f / "SKILL.md" for f in self.skill_folders() if f.name.endswith("-cog") and (f / "SKILL.md").exists()), None)
 
 
 # ── the COG role (CLAUDE.md) — who you are when you enter the COG dir ────────
@@ -82,8 +79,10 @@ class CogRoleSyntax(Persona):
     legend: Legend = Field(default_factory=rune_legend)
 
 
-def _cog_role(domain: str) -> str:
+def _cog_role(domain: str, hba_seats: set[str] = frozenset()) -> str:
+    named = lambda seat, part: f"{f'{part.capitalize()}HBA' if seat in hba_seats else domain_bandit(part).name} (`{seat}/CLAUDE.md`)"
     return CogRoleSyntax(
+        modes=Modes(others=[named("C", f"{domain}-challenge"), named("G", f"{domain}-generate"), named("O", f"{domain}-observe")]),
         identity=Text(text="\n".join([
             f"# {domain.capitalize()}COG",
             "",
@@ -121,7 +120,8 @@ def _cog_flow(domain: str) -> str:
         "",
         "1. **C — Challenger.** Read `./C/CLAUDE.md` and become it. Frame the task; ask the questions this "
         "work needs. MINT the attention/reasoning frames the Generator will need and PLACE them in G's tree:",
-        "   `chaincompiler gba construct ./G <name> \"[Focus] ⇒ [Focus] ⇒ |Converge|\"` (gated + coord-addressed).",
+        "   `chaincompiler gba construct ./G <name> \"[Focus] ⇒ [Focus] ⇒ |Converge|\"` (gated + coord-addressed), "
+        f"{IN_A_LINE}.",
         "2. **G — Generator.** Read `./G/CLAUDE.md` and become it. USE the frames C just placed to produce, "
         "until the deliverable/state is reached. Put the deliverable in `./workspace/`.",
         "3. **Loop C→G** until finished.",
@@ -147,11 +147,12 @@ def make_cog(domain: str, root: str | Path, *, atoms: list[str],
     """Emit a COG AIOS: the C→G→O **flow skill** (shape-guaranteed in the tree) + three role-AIOS seats
     (`C/`, `G/`, `O/`) + a shared `workspace/`. No runtime engine — the COG is a flow the agent walks.
     `seats` = which of {'C','O','G'} are HBAs (delegating seats); the rest are GBAs (the variant lattice).
-    `atoms` are the Generator's chains; one it could not be made with is refused before anything is written, and a make
-    that fails leaves nothing where nothing stood."""
+    `atoms` are the Generator's chains; one it could not be made with is refused before anything is written, and so
+    is a folder that holds anything, a COG among it; a make that fails leaves nothing where nothing stood."""
     root = Path(root).resolve()
     check_chains(f"{domain}-generate", atoms)
-    with leaves_nothing(root, root.parent / f".{root.name}.cogsrc"):
+    refuse_taken(root, "A COG is made in a folder of its own: name another")
+    with leaves_nothing(root):
         return _make(domain, root, atoms, set(seats or ()))
 
 
@@ -160,21 +161,18 @@ def _make(domain: str, root: Path, atoms: list[str], hba_seats: set[str]) -> COG
     root.mkdir(parents=True, exist_ok=True)
 
     # 1. the default-workflow FLOW, written as a skill and SHAPE-GUARANTEED in the COG's tree
-    #    (coord-addressed + validated). materialize rmtree's root, so this runs FIRST (root is empty),
-    #    then the seat subdirs are added after and survive.
-    src = root.parent / f".{root.name}.cogsrc"
-    src.mkdir(parents=True, exist_ok=True)
-    Skill.parse(skill_markdown(f"{domain}-cog", f"the {domain} COG — walk the C→G→O flow",
-                               _cog_flow(domain))).write(src)
-    tree = SkillTree(TreeNode(slugify(f"{domain}-cog"), "sc",
-                              description=f"the {domain} COG default workflow", skill_src=str(src)))
-    materialize(tree, root, coords=True)
-    viol = validate(root)                                  # shape guarantee: the flow resolves in the tree
-    shutil.rmtree(src, ignore_errors=True)
+    #    (coord-addressed + validated), in place: nothing that stands at root is taken away.
+    with tempfile.TemporaryDirectory() as src:
+        Skill.parse(skill_markdown(f"{domain}-cog", f"the {domain} COG — walk the C→G→O flow",
+                                   _cog_flow(domain))).write(src)
+        tree = SkillTree(TreeNode(slugify(f"{domain}-cog"), "sc",
+                                  description=f"the {domain} COG default workflow", skill_src=src))
+        materialize(tree, root, coords=True, in_place=True)
+        viol = walkable(root)                              # shape guarantee: the flow resolves in the tree
 
     # 2. the COG role (CLAUDE.md) + rules + manifest
-    root.joinpath("CLAUDE.md").write_text(_cog_role(domain))
-    rules = root / ".claude" / "rules"
+    Folder(root).claude_md.write_text(_cog_role(domain, hba_seats))
+    rules = Folder(root).rules_dir
     rules.mkdir(parents=True, exist_ok=True)
     for fn, body in _cog_rules(domain).items():
         (rules / fn).write_text(body)
@@ -182,8 +180,8 @@ def _make(domain: str, root: Path, atoms: list[str], hba_seats: set[str]) -> COG
 
     # 3. the three role-AIOS dirs (each a GBA or HBA), added AFTER materialize so they persist
     G = _make_seat(f"{domain}-generate", root / "G", atoms, "G" in hba_seats)
-    C = _make_seat(f"{domain}-challenge", root / "C", ["[Task] ⇒ [Question] ⇒ |Frame|"], "C" in hba_seats)
-    O = _make_seat(f"{domain}-observe", root / "O", ["[Run] ⇒ [Result] ⇒ |Observe|"], "O" in hba_seats)
+    C = _make_seat(f"{domain}-challenge", root / "C", ["[ReadTheTask] ⇒ [AskWhatItNeeds] ⇒ |FrameIt|"], "C" in hba_seats)
+    O = _make_seat(f"{domain}-observe", root / "O", ["[ReadTheRun] ⇒ [HoldItAgainstTheTask] ⇒ |WriteWhatYouSaw|"], "O" in hba_seats)
 
     # 4. the shared workspace (where the deliverable accumulates across C→G cycles)
     (root / "workspace").mkdir(exist_ok=True)

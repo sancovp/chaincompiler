@@ -14,6 +14,7 @@ injected as names — `forge_ac`, `forge_cor`, `forge_sc`, `construct_language`,
   `si_reachable`, `si_read_skill`, `si_search` and `si_aioses`, run by the console command `si-server`.
 - `si.build_server` is the build tool, for the maker agent's own sessions, with the tools `si_interpret`,
   `si_tree_to_mcp` and `si_scaffold_repo`, run by the console command `si-build-server`.
+  A person stamps an instance with `si-stamp <name> <a tree's folder or an agent's> --out <folder>`.
 
 **`si_interpret` executes arbitrary Python with the permissions of the process running the server.** It is an execution
 surface: run only programs you trust.
@@ -21,6 +22,8 @@ surface: run only programs you trust.
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install chaincompiler-si
 ```
 

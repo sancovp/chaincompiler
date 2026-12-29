@@ -1,0 +1,31 @@
+# A review: what is asked of a thing, one question after another, and the verdict it ends on.
+#   chaincompiler compiler new review.toml --out <a folder>
+name = "reviewcc"
+kind = "review"
+title = "review"
+about = "This is a **review**: what is asked of a thing, one question after another, and the verdict it ends on."
+one_word = true
+refuses = [
+    "[ac:look-again] ⇒ [skill:summarize] ⇒ |Answer|",
+    "[ReadThePromise] ⇒ [FindTheEvidence] ⇒ [NameTheGap]",
+]
+
+[parts]
+foci = ["[*]", "*"]
+held = "|*|"
+
+[writes]
+description = "Review a thing before it is called done: {foci: → }, then {held}."
+block = """
+# Review — {name}
+Ask of the thing in front of you, and answer each from what you see there, never from what you were told:
+{foci*
+{n}. {it}}
+
+End on {held}, in one line, with what it rests on."""
+
+[examples]
+work = [
+    "[ReadThePromise] ⇒ [FindTheEvidence] ⇒ [NameTheGap] ⇒ |GiveTheVerdict|",
+    "[ReadThePromise] ⇒ [AskWhoUsesIt] ⇒ [SayWhatBreaks] ⇒ |GiveTheVerdict|",
+]

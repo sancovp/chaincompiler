@@ -449,13 +449,16 @@
     {
       "id": "P24",
       "title": "The persona checked against its spec",
-      "status": "planned",
+      "status": "in_progress",
       "blurb": "Every persona ChainCompiler makes validated against the PAIA builder's persona spec, and naming the agent's other personas.",
       "items": [
         "Every persona validated against the PAIA builder's spec before it is seated",
         "The mode section names the agent's other personas"
       ],
-      "version": "0.9.0"
+      "version": "0.9.0",
+      "shown": {
+        "in_progress": "../../packages/chainaios/tests/test_other_personas.py#test_a_root_names_its_lords_and_an_agent_without_any_names_nobody"
+      }
     },
     {
       "id": "P25",
@@ -484,81 +487,6 @@
         "in_progress": "../../scripts/tests/test_run.py#test_our_packages_are_the_plugins_own_and_only_their_libraries_are_asked_for",
         "done": "../../scripts/tests/test_run.py#test_every_shipped_line_and_the_server_start_what_the_plugin_carries"
       }
-    }
-  ],
-  "versions": [
-    {
-      "version": "0.4.0",
-      "released": "../../workspace/releases/on-pypi.md#0.4.0 — 15 of 15"
-    },
-    {
-      "version": "0.4.1",
-      "released": "../../workspace/releases/on-pypi.md#0.4.1 — 15 of 15"
-    },
-    {
-      "version": "0.4.2",
-      "released": "../../workspace/releases/on-pypi.md#0.4.2 — 15 of 15"
-    },
-    {
-      "version": "0.5.0",
-      "released": "../../workspace/releases/on-pypi.md#0.5.0 — 15 of 15"
-    },
-    {
-      "version": "0.5.1",
-      "released": "../../workspace/releases/on-pypi.md#0.5.1 — 15 of 15"
-    },
-    {
-      "version": "0.6.0",
-      "released": "../../workspace/releases/on-pypi.md#0.6.0 — 15 of 15"
-    },
-    {
-      "version": "0.6.1",
-      "released": "../../workspace/releases/on-pypi.md#0.6.1 — 15 of 15"
-    },
-    {
-      "version": "0.7.0",
-      "released": "../../workspace/releases/on-pypi.md#0.7.0 — 15 of 15"
-    },
-    {
-      "version": "0.7.1",
-      "released": "../../workspace/releases/on-pypi.md#0.7.1 — 15 of 15"
-    },
-    {
-      "version": "0.7.2",
-      "released": "../../workspace/releases/on-pypi.md#0.7.2 — 15 of 15"
-    },
-    {
-      "version": "0.7.3",
-      "released": "../../workspace/releases/on-pypi.md#0.7.3 — 15 of 15"
-    },
-    {
-      "version": "0.7.4",
-      "released": "../../workspace/releases/on-pypi.md#0.7.4 — 15 of 15"
-    },
-    {
-      "version": "0.8.0",
-      "released": "../../workspace/releases/on-pypi.md#0.8.0 — 15 of 15"
-    },
-    {
-      "version": "0.8.1"
-    },
-    {
-      "version": "0.8.2"
-    },
-    {
-      "version": "0.8.3"
-    },
-    {
-      "version": "0.8.4"
-    },
-    {
-      "version": "0.8.5"
-    },
-    {
-      "version": "0.9.0"
-    },
-    {
-      "version": "0.10.0"
     }
   ]
 }

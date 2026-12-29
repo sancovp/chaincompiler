@@ -22,19 +22,23 @@ detector of its own, and `check` runs it.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+from array import array
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from ccmarket.onewriter import write_text_whole
 
 from .record import read_manifest
 from skilltree import Problem, Skill
 from skilltree.detect import check_row, detect_found
 
-from chaincompiler import slugify
+from chaincompiler import slugify, stands
 
-from sccc.forge import SKIP, other_checkout    # the folders no walk of an AIOS enters: one rule, the compiler's
+from sccc.forge import SKIP, files_below, other_checkout    # the folders no walk of an AIOS enters: one rule, the compiler's
 
 from . import detectors as _detectors
 from .detectors import DEVDIRS
@@ -64,130 +68,204 @@ def _rel(path: Path, root: Path) -> str:
         return str(path.resolve())
 
 
-def _carries_devdir(folder: Path) -> bool:
-    return any((folder / d).is_dir() for d in DEVDIRS)
+OWN, OTHER, LEFT, NESTED = "own", "other", "left", "nested"
+_ASKED = frozenset(("SKILL.md", ".git", *MANIFESTS, *DEVDIRS))        # every name a walk asks a folder for
+
+
+def _listing(folder: str) -> tuple[list[str], frozenset]:
+    """The folders in `folder`, sorted, and which of the names a walk asks for (`_ASKED`) it holds. A folder that cannot
+    be listed is asked for each of those names, since a file in it may still be read by its path."""
+    folders, held = [], []
+    try:
+        with os.scandir(folder) as entries:
+            for e in entries:
+                if e.name in _ASKED:
+                    held.append(e.name)
+                try:
+                    if e.is_dir():
+                        folders.append(e.name)
+                except OSError:
+                    pass
+    except OSError:
+        return [], frozenset(n for n in _ASKED if os.path.exists(os.path.join(folder, n)))
+    return sorted(folders), frozenset(held)
+
+
+def _walk(root: str | Path, nested: bool = False, leave_out: tuple = (), passed: tuple | None = None):
+    """The one walk of an AIOS's folder, `root` first: `(folder, which, held)` for each folder it meets, in the order
+    `os.walk` meets them, `held` the names of `_ASKED` that lie in it. `which` is
+
+      - `OWN`: one of the AIOS's own folders;
+      - `OTHER`: a folder a name the AIOS gives resolves against and its own skills do not: one inside it that carries a
+        devdir, which is another AIOS, read on its own, and every folder below that one — save a folder inside a tree
+        the AIOS holds (under a `skilltree.json` or `gba.json` of its own), whose nodes each carry `.claude` and are the
+        tree's;
+      - `LEFT`: a folder it does not enter: one no program's source lives in (`SKIP`), another checkout below it (its own
+        `.git`), an AIOS made inside it (its own `aios.json` or `gba.json`), and a path the caller names in `leave_out`;
+      - `NESTED`: the place in the order where what lies below an `OTHER` folder comes. It is entered there with `nested`;
+        without it the walk goes on past it, `held` then the folders in it, and `_walk(folder, True, leave_out, held)`
+        gives what it passed.
+
+    Each folder is listed once, and nothing is kept of a listing but the names asked for."""
+    root = os.fspath(root)
+    if passed is None:
+        folders, held = _listing(root)
+        yield root, OWN, held
+        ahead = [(root, folders, _holds(root, held, TREE_MANIFEST, GBA_MANIFEST), True, True)]
+    else:
+        ahead = [(root, passed, False, False, True)]
+    while ahead:
+        here, folders, tree, own, entered = ahead.pop()
+        if not entered:
+            yield here, NESTED, tuple(folders)
+            continue
+        below = []
+        for name in folders:
+            sub = os.path.join(here, name)
+            if name in SKIP or sub in leave_out:
+                yield sub, LEFT, frozenset()
+                continue
+            inside, held = _listing(sub)
+            if (".git" in held and other_checkout(Path(sub))) or _holds(sub, held, MANIFEST, GBA_MANIFEST):
+                yield sub, LEFT, held
+                continue
+            of_tree = tree or _holds(sub, held, TREE_MANIFEST)
+            sub_own = own and (of_tree or not any(os.path.isdir(os.path.join(sub, d)) for d in DEVDIRS if d in held))
+            yield sub, OWN if sub_own else OTHER, held
+            if not inside or os.path.islink(sub):     # a link to a folder is read as the folder, and not entered
+                continue
+            below.append((sub, inside, of_tree, sub_own, nested or sub_own or not own))
+        ahead += reversed(below)
+
+
+def _holds(folder: str, held, *names: str) -> bool:
+    """Whether one of `names` that a folder's listing gave is a file in it."""
+    return any(n in held and os.path.isfile(os.path.join(folder, n)) for n in names)
 
 
 def _folders(root: Path, names: bool = False):
-    """Every folder of the AIOS at `root`, `root` first: the folders under it, leaving out the folders no program's
-    source lives in, another checkout below it (a folder holding its own `.git`), an AIOS made inside it (its own `aios.json` or `gba.json`) and any other folder inside it that
-    carries a devdir — each of those is another AIOS, read on its own — save a folder inside a tree the AIOS holds
-    (under a `skilltree.json` or `gba.json` of its own), whose nodes each carry `.claude` and are the tree's.
-
-    With `names`, the folders a name the AIOS gives resolves against — its starting and development skillchains: the
-    same walk, through every folder that carries a devdir as well, since a name the AIOS's own `CLAUDE.md` or manifest
-    gives refers to the skill wherever it lies under the folder; an AIOS made inside it, and another checkout below it,
-    are still left out."""
-    root = Path(root)
-    yield root
-    in_tree = {os.path.normpath(root): (root / TREE_MANIFEST).is_file() or (root / GBA_MANIFEST).is_file()}
-    for dirpath, dirnames, _ in os.walk(root):
-        here = Path(dirpath)
-        tree = in_tree.get(os.path.normpath(dirpath), False)      # one spelling for a folder, whatever root was given
-        keep = []
-        for d in sorted(dirnames):
-            sub = here / d
-            if d in SKIP or other_checkout(sub) or (sub / MANIFEST).is_file() or (sub / GBA_MANIFEST).is_file():
-                continue
-            starts_tree = (sub / TREE_MANIFEST).is_file()
-            if not names and not tree and not starts_tree and _carries_devdir(sub):
-                continue
-            in_tree[os.path.normpath(sub)] = tree or starts_tree
-            keep.append(d)
-            yield sub
-        dirnames[:] = keep
+    """Every folder of the AIOS at `root` (`_walk`'s `OWN`), `root` first. With `names`, the folders a name the AIOS
+    gives resolves against — its starting and development skillchains: every `OTHER` folder as well."""
+    for folder, which, _ in _walk(root, names):
+        if which is OWN or (names and which is OTHER):
+            yield Path(folder)
 
 
-def _walk(root: Path, pruned: list | None = None, files: dict | None = None):
-    """The one walk an AIOS is measured by: every folder `_folders(root, names=True)` yields, in its order, each with
-    whether it is one of the AIOS's own (`_folders(root)` yields it) — so its own skills and kinds and every name it
-    gives are read from one walk of its folder. Each folder it leaves out is appended to `pruned`, when given, and the
-    names of the files each folder it enters holds go into `files`, by its normalized path, when given — complete once
-    the walk is consumed, so a reader asks the listing the walk already made instead of the filesystem again."""
-    root = Path(root)
-    yield root, True
-    state = {os.path.normpath(root): ((root / TREE_MANIFEST).is_file() or (root / GBA_MANIFEST).is_file(), True)}
-    for dirpath, dirnames, filenames in os.walk(root):
-        if files is not None:
-            files[os.path.normpath(dirpath)] = set(filenames)
-        here = Path(dirpath)
-        tree, own = state.get(os.path.normpath(dirpath), (False, False))
-        keep = []
-        for d in sorted(dirnames):
-            sub = here / d
-            if d in SKIP or other_checkout(sub) or (sub / MANIFEST).is_file() or (sub / GBA_MANIFEST).is_file():
-                if pruned is not None:
-                    pruned.append(sub)
-                continue
-            starts_tree = (sub / TREE_MANIFEST).is_file()
-            sub_own = own and (tree or starts_tree or not _carries_devdir(sub))
-            state[os.path.normpath(sub)] = (tree or starts_tree, sub_own)
-            keep.append(d)
-            yield sub, sub_own
-        dirnames[:] = keep
-
-
-def _stamp(paths) -> tuple:
-    """Each path's modification time, or None for a path that is gone."""
-    out = []
+def _stamp(paths) -> array:
+    """Each path's modification time, or -1 for a path that is gone."""
+    out = array("q")
     for p in paths:
         try:
             out.append(os.stat(p).st_mtime_ns)
         except OSError:
-            out.append(None)
-    return tuple(out)
+            out.append(-1)
+    return out
+
+
+class _Part:
+    """What one walk met, kept as little as its readers need: the skill folders in the walk's order, and the stamp — the
+    modification time of every folder the walk met, entered or left out, of every `SKILL.md` in them and of every manifest
+    the walk reads (`MANIFESTS`) — that tells whether a folder changed since (`current`): a skill, a folder, a manifest or
+    a `.git` added or removed changes a folder's time, an edit a `SKILL.md`'s or a manifest's, an edit made in place
+    leaving its folder's time as it was."""
+    def __init__(self, walk):
+        self.own: list[str] = []
+        self.places: list = []                        # a skill folder `(folder, whether its own)`, or a `_Passed`
+        self._met: list[str] = []
+        for folder, which, held in walk:
+            if which is NESTED:
+                self.places.append(_Passed(folder, held))
+                continue
+            self._met.append(folder)
+            if which is LEFT:
+                continue
+            if which is OWN:
+                self.own.append(folder)
+            if _holds(folder, held, "SKILL.md"):
+                self.places.append((folder, which is OWN))
+                self._met.append(os.path.join(folder, "SKILL.md"))
+            self._met += [os.path.join(folder, m) for m in MANIFESTS if _holds(folder, held, m)]
+        self._stamp = _stamp(self._met)
+
+    def current(self) -> bool:
+        return _stamp(self._met) == self._stamp
+
+
+class _Passed:
+    """A folder inside an AIOS that carries a devdir, its folders below not walked until a name is looked for there."""
+    def __init__(self, folder: str, inside: tuple):
+        self.folder, self.inside, self.part = folder, inside, None
 
 
 class _Measure:
-    """One walk of an AIOS's folder, and each `SKILL.md` in it read at most once by the AIOS's own readers: what
-    `skills`, `read_kinds` and `find_skill` read, so a viewer that adopts an AIOS and checks it walks its folder once.
-    The detectors read a skill's kind through SkillTree, on their own. Its stamp — the modification time of every
-    folder the walk entered or left out, of every `SKILL.md` in it and of every manifest the walk reads in it
-    (`MANIFESTS`) — tells whether the folder changed since the walk (`current`): a skill, a folder, a manifest or a
-    `.git` added or removed changes a folder's time, an edit a `SKILL.md`'s or a manifest's, an edit made in place
-    leaving its folder's time as it was."""
-    def __init__(self, root: Path):
-        pruned: list[Path] = []
-        listed: dict[str, set] = {}
-        walked = list(_walk(root, pruned, listed))
-        # a name the walk's own listing holds is asked of the filesystem only then, so a folder holding neither a
-        # skill nor a manifest costs no call beyond the walk itself; a folder the walk entered and never listed — a
-        # link to a folder, which os.walk names and does not descend into — is asked of the filesystem, through the link
-        def held(f: Path, name: str) -> bool:
-            names = listed.get(os.path.normpath(f))
-            return (name in names if names is not None else True) and (f / name).is_file()
-        self.entries = [(f, own, held(f, "SKILL.md")) for f, own in walked]
-        self._paths = ([f for f, _, _ in self.entries] + pruned
-                       + [f / "SKILL.md" for f, _, has in self.entries if has]
-                       + [f / m for f, _, _ in self.entries for m in MANIFESTS if held(f, m)])
-        self.stamp = _stamp(self._paths)
-        self._read: dict[Path, Skill] = {}
+    """One walk of an AIOS's own folders, and each `SKILL.md` read at most once by the AIOS's own readers: what `skills`,
+    `read_kinds` and `find_skill` read, so a viewer that adopts an AIOS and checks it walks its folder once. The detectors
+    read a skill's kind through SkillTree, on their own. What lies below a folder inside it that carries a devdir is
+    walked the first time a name is looked for and none of the folders before it carries the name, and kept with the rest;
+    `current` tells whether anything walked so far changed since."""
+    def __init__(self, root: Path, leave_out: tuple = ()):
+        self._leave_out = tuple(os.path.join(root, p) for p in leave_out)
+        self._part = _Part(_walk(root, False, self._leave_out))
+        self._read: dict[str, Skill | None] = {}
+        self._names: dict[str, str | None] = {}
 
     def current(self) -> bool:
-        return _stamp(self._paths) == self.stamp
-
-    def skill(self, folder: Path) -> Skill:
-        if folder not in self._read:
-            self._read[folder] = Skill.read(folder, errors="replace")
-        return self._read[folder]
+        return all(part.current() for part in (self._part, *(p.part for p in self._part.places
+                                                             if isinstance(p, _Passed) and p.part)))
 
     def own(self) -> list[Path]:
-        return [f for f, own, _ in self.entries if own]
+        return [Path(f) for f in self._part.own]
 
     def skills(self) -> list[Skill]:
-        return [self.skill(f) for f, own, has in self.entries if own and has]
+        found = (self._skill(p[0]) for p in self._part.places if not isinstance(p, _Passed) and p[1])
+        return [s for s in found if s is not None]
+
+    def _skill(self, folder: str) -> Skill | None:
+        """The skill in a folder the walk met; None when its `SKILL.md` was removed since: it is no skill any more."""
+        if folder not in self._read:
+            try:
+                self._read[folder] = Skill.read(Path(folder), errors="replace")
+            except FileNotFoundError:
+                self._read[folder] = None
+        return self._read[folder]
+
+    def _name(self, folder: str, own: bool) -> str | None:
+        """The name in a skill's frontmatter; of a skill that is not the AIOS's own nothing else is kept."""
+        if folder not in self._names:
+            skill = self._skill(folder)
+            self._names[folder] = skill.name if skill else None
+            if not own:
+                del self._read[folder]
+        return self._names[folder]
+
+    def _places(self):
+        for place in self._part.places:
+            if isinstance(place, _Passed):
+                if place.part is None:
+                    place.part = _Part(_walk(place.folder, True, self._leave_out, place.inside))
+                yield from place.part.places
+            else:
+                yield place
 
     def find(self, name: str) -> Path | None:
         """The first folder, in the walk's order, whose skill carries `name` as its folder's name, that name after a
         coordinate prefix, or its frontmatter name — the folder's names are read before its file, which is read only
         when they do not match."""
-        for folder, _, has in self.entries:
-            if not has:
-                continue
-            bare = folder.name.split("-", 1)[1] if re.match(r"^\d+(\.\d+)*-", folder.name) else folder.name
-            if name in (folder.name, bare) or self.skill(folder).name == name:
-                return folder
+        for folder, own in self._places():
+            base = os.path.basename(folder)
+            bare = base.split("-", 1)[1] if re.match(r"^\d+(\.\d+)*-", base) else base
+            if name in (base, bare) or self._name(folder, own) == name:
+                return Path(folder)
         return None
+
+
+def _left_out(folders) -> tuple:
+    """The folders a caller names, each spelled as a path below the AIOS's own; one that is not below it is refused."""
+    out = tuple(os.path.normpath(os.fspath(f)) for f in folders)
+    for f in out:
+        if os.path.isabs(f) or f.split(os.sep)[0] in ("..", "."):
+            raise Refused(f"{f} is no folder below the AIOS's own: name what no walk is to enter by its path in it")
+    return out
 
 
 def _within(path: Path, base: Path) -> bool:
@@ -195,8 +273,97 @@ def _within(path: Path, base: Path) -> bool:
     return path == base or base in path.parents
 
 
+NOT_LOOKED_IN = frozenset({".git", "node_modules", "__pycache__", ".venv"})
+"""The folders in which nobody looks for what Claude Code takes from a folder, nor for what a call changed: the one list, told to whoever starts an agent
+(`slot.seat`). Fewer than what holds no program's source (`SKIP`): a plugin may lie in what somebody built."""
+
+
+def is_named(name: str, *known: str) -> bool:
+    """Whether a file or a folder has one of these names, whatever its capitals: a disk that takes both for one, as a Mac's does, gives Claude Code either."""
+    return name.lower() in known
+
+
+class Folder:
+    """An agent's folder, or any folder a session of one is started in or works in: where its parts lie, and every way it is
+    listed. Every agent shape of this package is one (`Aios`, `GBA`, `HBA`, `COG`), and no module of the package finds what lies in
+    such a folder by itself: two walks that differ by one folder are a thing one of them never sees."""
+
+    def __init__(self, root: str | Path):
+        self.root = Path(root)
+
+    @property
+    def claude_md(self) -> Path: return self.root / "CLAUDE.md"
+    @property
+    def devdir(self) -> Path: return self.root / ".claude"
+    @property
+    def skills_root(self) -> Path: return self.devdir / "skills"
+    @property
+    def rules_dir(self) -> Path: return self.devdir / "rules"
+    @property
+    def agents_dir(self) -> Path: return self.devdir / "agents"
+    @property
+    def settings(self) -> Path: return self.devdir / "settings.json"
+    @property
+    def local_settings(self) -> Path: return self.devdir / "settings.local.json"
+    @property
+    def servers(self) -> Path: return self.root / ".mcp.json"
+
+    def entries(self) -> list[Path]:
+        """What lies in the folder itself, sorted, hidden things and links among it."""
+        return sorted(self.root.iterdir())
+
+    def skill_folders(self) -> list[Path]:
+        """The folders in its `.claude/skills`, sorted."""
+        return [p for p in sorted(self.skills_root.glob("*")) if p.is_dir()]
+
+    def seats(self) -> list[str]:
+        """The names of the helpers defined in its `.claude/agents`, sorted."""
+        return [p.stem for p in sorted(self.agents_dir.glob("*.md"))]
+
+    def every_file(self):
+        """`(folder, its files)` for the folder and every folder below it, whatever its name, linked folders followed, none twice."""
+        seen = set()
+        for at, folders, files in os.walk(self.root, followlinks=True):
+            real = os.path.realpath(at)
+            if real in seen:
+                folders[:] = []
+                continue
+            seen.add(real)
+            folders.sort()
+            yield Path(at), sorted(files)
+
+    def devdirs(self, skip=frozenset()):
+        """`(folder, devdirs)` for the folder and every folder below it that holds something Claude Code takes from a folder:
+        `devdirs` which of `.claude` and `.claude-plugin`, by whatever capitals they have. Another AIOS and another checkout are entered too, since Claude Code asks
+        for no manifest, unlike the walk of what is the AIOS's own (`_walk`); no folder named in `skip` is, and none that a link leads to; a link
+        that is itself a `.claude` is named like any other."""
+        for at, folders, _ in os.walk(self.root):
+            folders[:] = sorted(d for d in folders if d not in skip)
+            held = {d for d in folders if is_named(d, ".claude", ".claude-plugin")}
+            if held:
+                yield Path(at), held
+
+    def sums(self, skip=frozenset()) -> dict[str, str]:
+        """The sum of every file in the folder and below it, by its path there; no folder named in `skip` is entered."""
+        out = {}
+        for at, folders, files in os.walk(self.root):
+            folders[:] = [d for d in folders if d not in skip]
+            for name in files:
+                file = Path(at) / name
+                try:
+                    out[str(file.relative_to(self.root))] = hashlib.sha256(file.read_bytes()).hexdigest()
+                except OSError:
+                    pass
+        return out
+
+    def files_named(self, name: str) -> list[Path]:
+        """Every file of that name in the folder and below it, sorted, a nested AIOS's among them, by the compiler's bounded read
+        (`sccc.forge.files_below`)."""
+        return files_below(self.root, name)
+
+
 @dataclass
-class Aios:
+class Aios(Folder):
     """One AIOS: its folder and its manifest. `case` is `made`, `adopted` or `gba`."""
     root: Path
     manifest: dict
@@ -208,13 +375,15 @@ class Aios:
     # again with each new measure, so a check judges the steps it holds when it runs
     _follow_chain: bool = field(default=False, repr=False, compare=False)
     _chain_choices: "list[str] | None" = field(default=None, repr=False, compare=False)
+    # the folders the caller asked not to have entered, each a path below the AIOS's own; never written into a manifest
+    leave_out: tuple = field(default=(), repr=False, compare=False)
 
     def _measure(self) -> "_Measure":
         """The one walk of this AIOS's folder, made the first time any reader needs it and kept until `refresh`, or
         until `check` finds the folder changed since it was taken: `adopt`, `check`, `skills`, `read_kinds` and
         `find_skill` all read it, as `check` reads the kinds `adopt` found."""
         if self._measured is None:
-            self._measured = _Measure(self.root)
+            self._measured = _Measure(self.root, self.leave_out)
         return self._measured
 
     def refresh(self) -> None:
@@ -279,8 +448,10 @@ class Aios:
         skillchains), its `.claude/rules`, `.claude/skills` and `.claude/agents`, its workspace and `kb/`, and its
         manifest. Refuses a folder that already holds anything — that one is adopted, never made over."""
         root = Path(folder).expanduser().resolve()
-        if root.exists() and any(root.iterdir()):
-            raise Refused(f"{root} already holds files: adopt it (`Aios.adopt`), which writes only its manifest")
+        held = stands(root)
+        if held:
+            raise Refused(f"{root} already holds files ({', '.join(held[:6])}): adopt it (`Aios.adopt`, `chaincompiler aios "
+                          "adopt`), which writes only its manifest, or name another folder")
         name = name or root.name
         manifest = {"aios": VERSION, "case": "made", "name": name, "domain": domain, "main": main, "dev": dev,
                     "choices": list(choices), "workspace": workspace, "dev_space": dev_space, "kb": "kb"}
@@ -299,7 +470,7 @@ class Aios:
             (ws / "CLAUDE.md").write_text(f"# {workspace}\n\nWhat {name}'s work made, sorted by kind.\n",
                                           encoding="utf-8")
         manifest["wrote"] = wrote
-        (root / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        write_text_whole(root / MANIFEST, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
         made = cls(root=root, manifest=manifest, case="made")
         if record:
             made._record()
@@ -309,13 +480,14 @@ class Aios:
     def adopt(cls, folder: str | Path, *, name: str | None = None, domain: str = "", main: str | None = None,
               dev: str | None = None, choices: tuple[str, ...] | list[str] | None = None,
               workspace: str | None = None, dev_space: str | None = None, write: bool = True,
-              record: bool = True) -> "Aios":
+              record: bool = True, leave_out: tuple[str, ...] | list[str] = ()) -> "Aios":
         """Take an AIOS that already exists as it stands. Its skills are read through SkillTree's skill type and its
         kinds through the installed detectors; its starting and development skillchains are the ones its `CLAUDE.md`
         names on a line holding those words and the skill's name in backticks, unless given; its choice points are the
         choice steps of its starting skillchain's `chain.json`, unless given; its workspace is its `workspace/` when it
         has one. With `write`, only `aios.json` is written and the folder is recorded; without, nothing is written and
-        nothing recorded — the AIOS is returned as adopt would record it. Refuses a folder that carries no devdir, and
+        nothing recorded — the AIOS is returned as adopt would record it. `leave_out` names folders below the AIOS's own
+        (`devspace`) that no walk of it enters while this object is held; the manifest does not carry them. Refuses a folder that carries no devdir, and
         one a GBA owns (it is loaded, never adopted)."""
         root = Path(folder).expanduser().resolve()
         if not root.is_dir():
@@ -327,10 +499,13 @@ class Aios:
             raise Refused(f"{root} carries no devdir (`.claude` and the rest): it is no AIOS to adopt")
         if (root / MANIFEST).is_file():
             kept = read_manifest(root / MANIFEST)
+            if "aios" not in kept:
+                raise Refused(f"{root / MANIFEST} is no manifest of ours, and the one adopting writes would take its place: "
+                              "give that file another name first. Nothing was written")
         else:
             kept = {}
-        claude = (root / "CLAUDE.md").read_text(encoding="utf-8", errors="replace") \
-            if (root / "CLAUDE.md").is_file() else ""
+        page = Folder(root).claude_md
+        claude = page.read_text(encoding="utf-8", errors="replace") if page.is_file() else ""
         m_main, m_dev = _STARTING.search(claude), _DEVELOPMENT.search(claude)
         manifest = {"aios": VERSION, "case": "adopted", "name": name or kept.get("name") or root.name,
                     "domain": domain or kept.get("domain", ""),
@@ -341,7 +516,8 @@ class Aios:
                                                                          else "."),
                     "dev_space": dev_space or kept.get("dev_space"),
                     "kb": kept.get("kb", "kb"), "wrote": [MANIFEST]}
-        adopted = cls(root=root, manifest=manifest, case="adopted", written=write)
+        adopted = cls(root=root, manifest=manifest, case="adopted", written=write,
+                      leave_out=_left_out(leave_out))
         adopted.kinds = adopted.read_kinds()
         # choice points given, or kept in `aios.json` as given, are the AIOS's own; ones read from `chain.json` are
         # written with `choices_from`, so a later adopt or load of the manifest follows that file too
@@ -354,20 +530,21 @@ class Aios:
             manifest["choices"] = adopted.choices
             manifest["choices_from"] = CHAIN_MANIFEST
         if write:
-            (root / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-                                         encoding="utf-8")
+            write_text_whole(root / MANIFEST, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
             if record:
                 adopted._record()
         return adopted
 
     @classmethod
-    def load(cls, folder: str | Path) -> "Aios":
+    def load(cls, folder: str | Path, *, leave_out: tuple[str, ...] | list[str] = ()) -> "Aios":
         """Open an AIOS by its manifest: `aios.json`, or a GBA's `gba.json` — the case whose two places are its one
-        folder, whose starting skillchain is its loop and whose one choice point is its tree's root."""
+        folder, whose starting skillchain is its loop and whose one choice point is its tree's root. `leave_out` as `adopt`
+        takes it."""
         root = Path(folder).expanduser().resolve()
         if (root / MANIFEST).is_file():
             manifest = read_manifest(root / MANIFEST)
-            loaded = cls(root=root, manifest=manifest, case=manifest.get("case", "adopted"))
+            loaded = cls(root=root, manifest=manifest, case=manifest.get("case", "adopted"),
+                         leave_out=_left_out(leave_out))
             loaded._follow_chain = manifest.get("choices_from") == CHAIN_MANIFEST
             return loaded
         if (root / GBA_MANIFEST).is_file():
@@ -377,7 +554,7 @@ class Aios:
             manifest = {"aios": VERSION, "case": "gba", "name": root.name, "domain": domain, "main": loop,
                         "dev": loop, "choices": [gba.get("name") or slugify(domain)], "workspace": ".",
                         "dev_space": ".", "kb": "kb", "wrote": "the GBA's own tree (`gba.json`)"}
-            return cls(root=root, manifest=manifest, case="gba")
+            return cls(root=root, manifest=manifest, case="gba", leave_out=_left_out(leave_out))
         raise FileNotFoundError(f"{root} holds no AIOS manifest ({MANIFEST} or {GBA_MANIFEST}): make it "
                                 f"(`Aios.make`) or adopt it (`Aios.adopt`)")
 
@@ -409,9 +586,10 @@ class Aios:
     def find_skill(self, name: str) -> Path | None:
         """The folder of the skill named `name` — by its frontmatter name, its folder's name, or its folder's name
         after a coordinate prefix — anywhere under the AIOS's folder, a folder carrying a devdir included, short of an
-        AIOS made inside it (its own manifest), which is checked on its own (`_folders` with `names`); a skill found
+        AIOS made inside it (its own manifest), which is checked on its own (`_walk`'s `OTHER`); a skill found
         under a folder carrying a devdir counts among no `skills()` of the AIOS. Every name resolves against the one
-        walk of the folder the AIOS keeps (`_measure`), each `SKILL.md` read at most once."""
+        walk of the folder the AIOS keeps (`_measure`), a folder carrying a devdir entered only when no folder before it in
+        the walk's order carries the name, each `SKILL.md` read at most once."""
         return self._measure().find(name)
 
     def _choice_steps(self) -> list[str]:
@@ -464,7 +642,7 @@ class Aios:
         unlike `find_skill`'s walk, leaves out no folder a manifest marks; like every walk of an AIOS it reads no folder
         in `SKIP`; what the AIOS holds as its own is `skills()`."""
         from sccc import choice_node
-        hit = choice_node(node, self.root, exclude=(self.kb,))
+        hit = choice_node(node, self.root, exclude=(self.kb, *(self.root / p for p in self.leave_out)))
         return hit["options"] if hit else []
 
     def _note(self, node: str, option: str) -> Path:

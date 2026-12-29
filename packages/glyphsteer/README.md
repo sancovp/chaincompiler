@@ -55,10 +55,16 @@ carries two markers:
 ## Install & use
 
 ```bash
-pip install glyphsteer              # lexical regime, zero heavy deps
-pip install "glyphsteer[dense]"     # adds fastembed (local ONNX, no torch) for the dense regime; [st] adds sentence-transformers
-pip install "glyphsteer[grammar]"   # adds the syntax gate's engine (chaincompiler + rulecatcher) for GlyphGrammar
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
+pip install glyphsteer
+pip install "glyphsteer[dense]"
+pip install "glyphsteer[grammar]"
 ```
+
+- `pip install glyphsteer`: lexical regime, zero heavy deps
+- `pip install "glyphsteer[dense]"`: adds fastembed (local ONNX, no torch) for the dense regime; [st] adds sentence-transformers
+- `pip install "glyphsteer[grammar]"`: adds the syntax gate's engine (chaincompiler + rulecatcher) for GlyphGrammar
 
 It installs the `glyphsteer` command. It is one of the fifteen packages of
 [ChainCompiler](https://github.com/sancovp/chaincompiler); to work on it, clone the repository and run `./install.sh`,
@@ -108,11 +114,15 @@ says how it answers other machines, and that it asks nobody who they are. Swappi
 env var — which is exactly what made the emoji-collapse finding below discoverable.
 
 ```bash
-pip install "glyphsteer[dense]"                      # from a clone: pip install -e "packages/glyphsteer[dense]"
+pip install "glyphsteer[dense]"
 export GLYPHSTEER_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
-python experiments/emoji_collapse_check.py          # gate: is the model emoji-blind?
-python experiments/magnitude_probe.py               # Q1–Q3
+python experiments/emoji_collapse_check.py
+python experiments/magnitude_probe.py
 ```
+
+- `pip install "glyphsteer[dense]"`: in a clone, `pip install -e "packages/glyphsteer[dense]"`
+- `python experiments/emoji_collapse_check.py`: gate: is the model emoji-blind?
+- `python experiments/magnitude_probe.py`: Q1–Q3
 
 ## Results (measured via the sidecar, 2026-06-16)
 

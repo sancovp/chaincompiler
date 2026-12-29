@@ -84,8 +84,8 @@ def alone(tmp_path: Path) -> Path:
 
 def test_without_the_folder_they_are_asked_of_pypi_at_the_plugins_version(run, tmp_path):
     starter = alone(tmp_path)
-    _, log = run("--with", "chainaios", "--with", "agent-skilltree>=1.1.0", "python3", "block.py", starter=starter)
-    assert brought(log[-1]["argv"]) == [f"chainaios=={RELEASE}", "agent-skilltree>=1.1.0"]
+    _, log = run("--with", "chainaios", "--with", "agent-skilltree>=1.7.3", "python3", "block.py", starter=starter)
+    assert brought(log[-1]["argv"]) == [f"chainaios=={RELEASE}", "agent-skilltree>=1.7.3"]
     _, log = run("--with", "chaincompiler-market", "ccmarket", "reports", starter=starter)
     assert log[-1]["argv"][-4:] == ["--from", f"chaincompiler-market=={RELEASE}", "ccmarket", "reports"]
 

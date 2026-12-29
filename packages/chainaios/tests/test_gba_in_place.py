@@ -48,6 +48,23 @@ def test_a_branch_folder_is_the_same_folder_after_a_rebuild(tmp_path):
     assert check_gba(g.root)["closed"] is True
 
 
+def test_a_branch_taken_out_takes_what_was_written_for_it_and_leaves_what_a_person_wrote(tmp_path):
+    from chainaios.gba import _apply_tree, _held_tree, seat_persona
+    from corcc.notation import FEYNMAN
+    g = make_gba("triage", tmp_path / "triage", atoms=ATOMS, rule_blocks={"01-mine.md": "one", "02-other.md": "two"})
+    seat_persona(g, FEYNMAN)
+    (lord,) = [p for p in g.root.rglob("CLAUDE.md") if p.parent != g.root]
+    (g.rules_dir / "a-persons-own.md").write_text("mine")
+    (g.root / "a-persons-note.md").write_text("mine")
+    tree = _held_tree(g)
+    assert tree.root.children.pop().extra["_lord"]["name"] == FEYNMAN.name
+    tree.root.extra["_profile"]["rules"] = {"01-mine.md": "one, again"}
+    _apply_tree(g, tree)
+    assert not lord.parent.exists() and check_gba(g.root)["closed"] is True
+    assert {p.name: p.read_text() for p in g.rules_dir.iterdir()} == {"01-mine.md": "one, again", "a-persons-own.md": "mine"}
+    assert (g.root / "a-persons-note.md").read_text() == "mine"
+
+
 def test_a_seat_that_cannot_be_seated_is_refused_before_anything_is_written(tmp_path):
     import pytest
     from corcc.notation import Move, PersonaSpec

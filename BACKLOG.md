@@ -4,7 +4,7 @@ The living task list. The phases live in [`roadmap.json`](roadmap.json), drawn o
 the board; this is the concrete, checkable to-do under them.
 
 > Convention: `[ ]` todo · `[~]` in progress · `[x]` done. Keep it current — every
-> PR that finishes an item checks it here and adds a changelog entry in the README.
+> PR that finishes an item checks it here and adds an entry in `CHANGELOG.md`.
 
 ---
 
@@ -14,8 +14,51 @@ An AIOS is a reflective folder, and that is part of how it works in this layer, 
 
 - [ ] `Aios` a specialization of the PAIA builder's base class `AIOS`: waits on that project's base classes (its board's PA11) and on their package
 - [ ] `GBA`, `HBA` and `COG` specializations of `Aios`: each is a dataclass of its own with free functions over it (`chainaios/gba.py` `GBA` · `make_gba` · `check_gba`; `hba.py` `HBA`; `cog.py` `COG`), and none is an `Aios`
-- [ ] every read, write and check of an AIOS's folder in this layer through the class, the two walks of one law among them (`chainaios/aios.py` `_folders` · `_walk`), and no one-off function that finds an AIOS's files beside it
+- [x] every read, write and check of an AIOS's folder in this layer through the class, the two walks among them (`chainaios/aios.py` `Folder`, `_walk`), and no one-off function that finds an AIOS's files beside it — version 0.8.14
 - [ ] an agent's `kb/` in one format, where three are written today (the rule block `03-kb-reward.md`'s graded notes, `aios.py`'s `kb/<node>/<option>.md` marks, `bandit.py`'s `glyphs:` header), joined with how OnionMorph makes an agent — the author's call, talked through before its design is written
+
+## Who calls names the model (v0.8.11, `DESIGN.md` §20 · §21)
+
+- [x] the model, its address and its key named by who calls, and told in the answer
+- [x] how a call stands, in words a program can hold: `chaincompiler agent state`, and `state` and `wants` in the answer
+
+## A thing of a kind nobody has coded (v0.8.10, `DESIGN.md` §5 · §21)
+
+- [x] a kind told in a file, and a thing of it made and given to an agent by one command: `chaincompiler build`
+- [x] no page made here holds what Claude Code acts on by itself as it loads
+- [x] no call and no launcher sends a person's login or key to an address it does not belong to, and none starts an agent whose own settings nobody admitted (§20)
+
+## No agent says what the next call starts (v0.8.9, `DESIGN.md` §20 · §21)
+
+- [x] the binding denied to every seated agent, by its file tools and its commands, and found by its very name alone
+- [x] how a term of a chain is written, once in `accc.acts` and carried to every place where one is written; every example a reader copies in acts; a word of advice on a chain of topics
+- [x] `gba new`, `gba hba` and `cog new` refuse a folder where an agent stands
+- [x] no command and no call writes over a file it did not make, or deletes one: one question before the first write, `chaincompiler.standing`, and every tree written in place; nor over one of its own that a person changed since: `gba keep` takes their words in, or they are kept beside
+- [x] the public skill `make-agent`, to which every page on a chain, a language or a persona leads; a skill packaged is described by WHEN it is wanted
+- [x] the library's persona for an offer under a name of its own, OfferAegis, as its source has it
+
+## What any compiler makes, any agent can hold (v0.8.8, `DESIGN.md` §5 · §8 · §21)
+
+- [x] a skill made elsewhere given to an agent: `give_skill`, `chaincompiler gba give`, under a node a skill chain chooses from
+- [x] a made compiler a skill's folder, used from its page: `chaincompiler compiler use`
+- [x] `gba new` with a persona, a role and rules; `personacc role` and `package`; `sccc package`; `chaincompiler parts`; `si-stamp`
+- [x] a trial piece, `examples/keeper`, each floor by one command
+- [x] who asks for the mint grant known under every prefix, so it cannot accept its own request
+- [x] the registry's check with a layer's own kinds, and an empty name refused
+
+## The deep compilers (v0.8.7, `DESIGN.md` §5 · §10 · §21)
+
+- [x] compile a compiler: `chaincompiler compiler new <file>`, a chain compiler from one file, tried before it is written
+- [x] compile a metacompiler: `chaincompiler compiler family <name> <compilers>`, what they share and what each fills in, and `compiler new --family`
+- [x] accc made again from its file, from a family it is of and from one it is not, by its own tests
+- [x] accc refusing a second held term and a term that is no word
+- [x] no tree code of ChainCompiler's own: every write, merge, walk and read of a tree through SkillTree
+- [x] a call passing over the account's own home, and a run kept to one folder's agents
+
+## An AIOS measured without the AIOSes inside it (v0.8.6, `DESIGN.md` §8 · §21)
+
+- [x] the walk passing by what lies below a folder that carries a devdir until a name is looked for there; no file's name kept, and no text of a skill that is not the AIOS's own; every answer the same
+- [x] `leave_out`: folders a caller names that no walk of the AIOS enters, a choice point's search among them
 
 ## P26 — The plugin runs the packages it carries (v0.8.5, `DESIGN.md` §16 · §21)
 
@@ -27,9 +70,9 @@ An AIOS is a reflective folder, and that is part of how it works in this layer, 
 - [ ] **The persona checked against the PAIA builder's spec** — version 0.9.0 (`DESIGN.md` §21, its line): every
   persona ChainCompiler makes validates against the PAIA builder's persona spec before it is seated, once the PAIA
   builder publishes the package that holds it
-- [ ] **The mode section names the agent's other personas** — version 0.9.0 (`DESIGN.md` §21, its line; §6): each
+- [x] **The mode section names the agent's other personas** — version 0.8.13 (`DESIGN.md` §21, its line; §6): each
   persona text's `modes` section names, after APE's mode instruction, the other personas the agent carries (APE's
-  `Modes.others`) — a GBA's root its branch lords; every agent made again
+  `Modes.others`), each with its page — a GBA's root its branch lords, a lord those below it, a COG its three seats
 
 ## P23 — What reading the code against the design found (v0.8.4, `DESIGN.md` §6 · §7 · §9 · §12 · §15 · §16 · §17 · §21)
 
@@ -154,7 +197,7 @@ passage is now rewritten to state the design alone, and its fence is gone.
 - [x] §3, rulecatcher and the strict gate — no token rule pinning a focus is adopted from any corpus under `packages/accc/examples`, from a language of one chain or from the two style corpora; no chain is refused by the language forged from it, and a held-out line of two of the five corpora is refused by a strict language of several chains; a merged snapshot leaves each rule at its latest decision, an undated decision read as the oldest and an undated snapshot imported twice recorded once; rulecatcher has no dependencies, its own command line and README
 - [x] §5, a step resolves to its package — SCCC reads a skills folder as its packages alone, leaving out every `SKILL.md` under a folder holding a `skilltree.json`, and a folder that is itself a tree's root gives its nodes
 - [x] §6, personacc — `lint`, `uses_them`, `package` and `seat`, every CoR of a bundle seated by `make_gba` as a branch of its own
-- [x] §6, personapack — `PACK` holds ten entries: three `seed`, five `proven-in-forge` (Aegis, SdnaSynth, HormoziAegis, FrameBudgetGuardian, ParamitaReader), two `tested-with-receipt` (Bodhisattva, SamayaReviewer); `proven-in-forge` is checked by the package's own test, `packages/personapack/tests/test_personapack.py`, which seats every entry through `make_gba`; the evidence for the two is in `packages/personapack/evidence/` (`siddhi-test/`, `geom-test/`)
+- [x] §6, personapack — `PACK` holds ten entries: three `seed`, five `proven-in-forge` (Aegis, SdnaSynth, OfferAegis, FrameBudgetGuardian, ParamitaReader), two `tested-with-receipt` (Bodhisattva, SamayaReviewer); `proven-in-forge` is checked by the package's own test, `packages/personapack/tests/test_personapack.py`, which seats every entry through `make_gba`; the evidence for the two is in `packages/personapack/evidence/` (`siddhi-test/`, `geom-test/`)
 - [x] §8, the agent shapes — all four stages built: the GBA (`gba.py`), the COG (`cog.py`), the HBA (`hba.py`) and the lattice (`make_cog(seats=)`)
 - [x] §8, stage 1, the GBA — `make_gba`, `construct_into`, `search`, `_apply_tree` keeping the folders in place, `seats=`, `default_rule_blocks` and `check_gba` as the passage states them — `check_gba` finding every body the manifest names present, the materialized tree of the manifest's shape and validating, every `SKILL.md` a node or the `bandit-chain-system` copy, every frontmatter parsing and every node equal to what its source materializes to, and exiting non-zero when any fails
 - [x] §8, the worked agents — `personas/chainforge` and `personas/systemic-archive-narrator` with their `personas/.<name>.src/`, and `examples/nutrition` with `DIETC-AIOS-REBUILD.md`
@@ -319,9 +362,7 @@ passage is now rewritten to state the design alone, and its fence is gone.
 - [x] (v0.4.0) Bring the marketplace's code here from SkillTree, into a package of its own (`registry.py`, `federation.py`, `marketplace.py`), with the two faults found in it fixed as it lands: one registry, not a second local list beside it; the parent checked by name.
 - [x] (v0.4.0) An instance publishes what it makes to its own marketplace by itself.
 
-
 ## P5 — Federation  `✓`  (aspirational tail)
-
 
 ## Cross-cutting / loose ends
 

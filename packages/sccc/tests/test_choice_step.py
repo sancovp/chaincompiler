@@ -4,6 +4,7 @@ writes the instruction to recall the options, read their grades and run the best
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -115,3 +116,38 @@ def test_a_language_an_earlier_release_forged_admits_the_sequences_it_was_made_f
         language = SCLanguage("old", "sc:old", db, len(rules))
         assert lint(language, sequence)[0] == [], sequence
         assert lint(language, sequence.replace(" ⇒ |", " |"))[0] and lint(language, sequence.replace("⇒", "⇒ ⇒"))[0]
+
+
+def test_the_command_compiles_a_sequence_and_writes_nothing_while_a_step_is_missing(tmp_path):
+    from click.testing import CliRunner
+    from sccc.cli import main
+    (tmp_path / "skills/x").mkdir(parents=True)
+    (tmp_path / "skills/x/SKILL.md").write_text("---\nname: x\ndescription: x\n---\nbody\n", encoding="utf-8")
+    ask = ["package", "k", "[skill:x] ⇒ |R|", "--skills", str(tmp_path / "skills"), "--out", str(tmp_path / "out")]
+    said = CliRunner().invoke(main, ask)
+    assert said.exit_code == 0 and (tmp_path / "out/k/SKILL.md").is_file(), said.output
+    ask[1:3] = ["m", "[skill:x] ⇒ [skill:nobody-has-this] ⇒ |R|"]
+    said = CliRunner().invoke(main, ask)
+    assert said.exit_code == 2 and "nobody-has-this" in said.output and not (tmp_path / "out/m").exists()
+
+
+def test_no_chain_carries_what_claude_code_would_act_on_into_a_page(tmp_path):
+    """A `.chain` file may be anybody's, and Claude Code runs a command written so, and hands over a file, as the page loads."""
+    import subprocess
+    import sys
+
+    import skillchain
+    from ccmarket.exchange import ACTS
+    from chaincompiler import skillpack
+    assert len({(p.pattern, p.flags) for p in (skillchain.ACTS, ACTS, skillpack._ACTS)}) == 1, "one pattern"
+    (tmp_path / ".claude" / "skills" / "step").mkdir(parents=True)
+    (tmp_path / ".claude" / "skills" / "step" / "SKILL.md").write_text("---\nname: step\ndescription: a step\n---\nx\n")
+    said = lambda text: ((tmp_path / "a.chain").write_text(text), subprocess.run(
+        [sys.executable, skillchain.__file__, "compile", str(tmp_path / "a.chain"), "--out", str(tmp_path / "out")],
+        capture_output=True, text=True, env={**os.environ, "HOME": str(tmp_path)}))[1]
+    for mark in ("!`id`", "@secret.txt", "```!"):
+        for text in (f"name: st\ndescription: d\n> step : see {mark}\n", f"name: st\ndescription: {mark} d\n> step : a\n"):
+            ran = said(text)
+            assert ran.returncode and "nothing was written" in ran.stdout and "Traceback" not in ran.stderr, ran.stderr
+            assert not (tmp_path / "out").exists()
+    assert said("name: st\ndescription: d!\n> step : a@b.com\n").returncode == 0

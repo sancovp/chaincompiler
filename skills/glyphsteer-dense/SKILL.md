@@ -16,8 +16,9 @@ another machine holds, called over HTTP. The steer/probe math is pure numpy eith
 
 ## 1. Choose the model
 
+Byte-aware multilingual model — REQUIRED (see the collapse gate below); its weights are fetched once, at first use:
+
 ```bash
-# byte-aware multilingual model — REQUIRED (see the collapse gate below); its weights are fetched once, at first use
 export GLYPHSTEER_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 ```
 
@@ -32,10 +33,10 @@ Many English tokenizers (BERT/WordPiece, e.g. `bge-small-en-v1.5`) map **every**
 same token (`[UNK]`) → all emoji embed identically → dense steering is **impossible**. Always
 run the gate before trusting any dense number:
 
+Mean off-diagonal cosine ≈ 1.000 ⇒ COLLAPSED (reject the model) well below 1.0 (e.g. 0.77–0.97) ⇒ DISTINCT (proceed):
+
 ```bash
 python3 packages/glyphsteer/experiments/emoji_collapse_check.py
-# mean off-diagonal cosine ≈ 1.000 ⇒ COLLAPSED (reject the model)
-# well below 1.0 (e.g. 0.77–0.97) ⇒ DISTINCT (proceed)
 ```
 
 Verified: `bge-small-en-v1.5` → 1.000 (blind). `paraphrase-multilingual-MiniLM-L12-v2` →
@@ -76,7 +77,10 @@ faceting (the core **glyphsteer** skill) is the regime that's a clean win today.
 ## Verify (run this)
 ```bash
 export GLYPHSTEER_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
-python3 packages/glyphsteer/experiments/emoji_collapse_check.py   # gate
-python3 packages/glyphsteer/experiments/magnitude_probe.py        # Q1–Q3
+python3 packages/glyphsteer/experiments/emoji_collapse_check.py
+python3 packages/glyphsteer/experiments/magnitude_probe.py
 ```
+
+- `python3 packages/glyphsteer/experiments/emoji_collapse_check.py`: gate
+- `python3 packages/glyphsteer/experiments/magnitude_probe.py`: Q1–Q3
 Architecture/flows: `packages/glyphsteer/.claude/rules/{10,20}-architecture-*.md` (DW-6/DW-7).

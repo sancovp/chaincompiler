@@ -29,7 +29,7 @@ Spec formats — see README.md. JSON is canonical; `.chain` is a light text DSL:
     ~ Given {research}, extract the 3 strongest claims and the gaps, then write an outline brief.   # '~' = CoR bridge
     > academic-paper : write the paper from the outline brief
 """
-import argparse, json, os, re, sys, pathlib
+import argparse, hashlib, json, os, re, sys, pathlib
 
 from skilltree import Skill
 
@@ -145,7 +145,17 @@ def validate(spec, idx):
 
 
 # ----------------------------------------------------------------------------- compile
-def compile_package(spec, idx, out_dir):
+def _sum(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def _chain_json(spec, page):
+    """What stands beside a compiled page: its spec, and the sums of both, by which the next compile tells whether they were changed."""
+    held = {k: v for k, v in spec.items() if k != "wrote"}
+    return json.dumps({**held, "wrote": {"SKILL.md": _sum(page), "chain.json": _sum(json.dumps(held))}}, indent=2)
+
+
+def compile_package(spec, idx, out_dir, keep_mine_beside=False):
     name = spec["name"]
     desc = spec.get("description", "") or f"Compiled skillchain: {name}"
     steps = spec.get("steps", [])
@@ -207,9 +217,47 @@ def compile_package(spec, idx, out_dir):
     body.append("Return the final step's output as the result of this chain.\n")
 
     pkg = pathlib.Path(out_dir) / name
-    Skill.new(name, desc, "\n".join(body)).write(pkg)      # written through SkillTree's skill type
-    (pkg / "chain.json").write_text(json.dumps(spec, indent=2), encoding="utf-8")
+    skill = Skill.new(name, desc, "\n".join(body))         # written through SkillTree's skill type
+    for words in (desc, skill.text()):
+        found = ACTS.search(words)
+        if found:
+            line = words[words.rfind("\n", 0, found.start()) + 1:].split("\n", 1)[0].strip()
+            raise ValueError(f"nothing was written: {line[:120]!r} holds what Claude Code acts on by itself as a skill's page loads, before "
+                             "anybody reads it: a command in backquotes after `!`, a fence opened with `!`, or a file named after an `@` that "
+                             "begins a line or stands after a space")
+    stood = {f: (pkg / f).read_text(encoding="utf-8", errors="replace") for f in ("SKILL.md", "chain.json") if os.path.lexists(pkg / f)}
+    same = stood.get("SKILL.md") == skill.text() and _without_sums(stood.get("chain.json", "")) == _without_sums(_chain_json(spec, ""))
+    if stood and not same and not _as_compiled(stood):
+        if not keep_mine_beside:
+            raise FileExistsError(f"{pkg} holds {' and '.join(stood)} already, not as this compiled them: somebody's own, changed since, "
+                                  f"or an earlier version's, which left no sign. Nothing was written. Give the chain another name, or "
+                                  f"copy what stands there beside itself first: --keep-mine-beside")
+        for f in stood:
+            copy = next(c for n in range(1, 10**6) if not os.path.lexists(c := pkg / f"{f}.mine{'' if n == 1 else f'-{n}'}"))
+            copy.write_bytes((pkg / f).read_bytes())
+            print(f"{pkg / f} is kept beside, as {copy.name}")
+    skill.write(pkg)
+    (pkg / "chain.json").write_text(_chain_json(spec, skill.text()), encoding="utf-8")
     return pkg, deps
+
+
+# What Claude Code acts on by itself in a skill's page. This package stands beneath `chaincompiler`, whose `skillpack` asks every page
+# made there for the same; `packages/sccc/tests/test_choice_step.py` holds the two to one pattern.
+ACTS = re.compile(r"(?P<run>(?:^|(?<=[\s\ufeff]))!`|```!)|(?P<file>(?:^|(?<=[\s\ufeff]))@(?=\S))", re.M)
+
+
+def _without_sums(chain_json):
+    try:
+        held = json.loads(chain_json)
+    except ValueError:
+        return chain_json
+    return {k: v for k, v in held.items() if k != "wrote"} if isinstance(held, dict) else held
+
+
+def _as_compiled(stood):
+    """Whether a page and its chain.json stand exactly as they were compiled."""
+    held = _without_sums(stood.get("chain.json", ""))
+    return "SKILL.md" in stood and isinstance(held, dict) and stood["chain.json"] == _chain_json(held, stood["SKILL.md"])
 
 
 # ----------------------------------------------------------------------------- cli
@@ -234,6 +282,7 @@ def main():
     c.add_argument("spec")
     c.add_argument("--out", default="dist", help="output dir (default: ./dist)")
     c.add_argument("--install", action="store_true", help="emit into ~/.claude/skills instead of --out")
+    c.add_argument("--keep-mine-beside", action="store_true", help="copy a chain of that name that stands there beside itself first")
     a = ap.parse_args()
 
     idx = index_skills()
@@ -262,7 +311,11 @@ def main():
         print(f"✗ refusing to compile — {len(missing)} missing/bad: {', '.join(missing)}")
         return 1
     out = (HOME / ".claude" / "skills") if a.install else pathlib.Path(a.out)
-    pkg, deps = compile_package(spec, idx, out)
+    try:
+        pkg, deps = compile_package(spec, idx, out, a.keep_mine_beside)
+    except (FileExistsError, ValueError) as exc:           # somebody's page stands there, or a word Claude Code would act on
+        print(f"✗ {exc}")
+        return 1
     print(f"✓ compiled → {pkg}/SKILL.md  (+ chain.json)")
     print(f"  deps: {', '.join(deps) if deps else 'none'}")
     if a.install:

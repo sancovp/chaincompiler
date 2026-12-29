@@ -7,7 +7,7 @@ Writes the version into every package's `pyproject.toml` `version` and every `__
 plugin's version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, the
 self-interpreter's version in its stored answer `server/initialize.json` (the release is the server's version) and in
 its entry of `registry.json`; it pins every dependency among the fifteen, an optional extra's included, with
-`==`. The skills and `.mcp.json` name no version (§16). It edits text in place and touches nothing else: the README changelog entry is the author's, and the GBAs under
+`==`. The skills and `.mcp.json` name no version (§16). It edits text in place and touches nothing else: the changelog entry is the author's, and the GBAs under
 `personas/` are re-applied by the release flow so each carries the same bytes. `check_versions.py` is its gate.
 """
 from __future__ import annotations

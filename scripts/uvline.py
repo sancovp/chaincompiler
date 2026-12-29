@@ -9,7 +9,7 @@ directly. The skill generators (`build_meta_ape_skills.py`, `skills/bigdog/build
 skills carry the same sentence, and `check_versions.py` parses the commands inside it.
 
     python_line(["chaincompiler-accc"])
-    command_line("agent-skilltree>=1.1.0", "skilltree")
+    command_line("agent-skilltree>=1.7.3", "skilltree")
 """
 from __future__ import annotations
 

@@ -14,6 +14,8 @@ request; promotion happens only on an accepted verdict.**
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install goldenreq
 ```
 
@@ -55,9 +57,14 @@ field-by-field mapping is documented at the top of `verdict.py`.
 
 ## CLI
 
+```bash
+goldenreq file <kind> <candidate> --requester <who> [--evidence <receipt>]
+goldenreq list
+goldenreq accept <id> --by human:alice
+goldenreq reject <id> --by human:alice --reason "…"
 ```
-goldenreq file <kind> <candidate> --requester <who> [--evidence <receipt>]   # all a gauge may do
-goldenreq list                          # the handler's inbox (pending requests)
-goldenreq accept <id> --by human:alice  # rule accept → fire the effect
-goldenreq reject <id> --by human:alice --reason "…"   # rule reject (reason required)
-```
+
+- `goldenreq file <kind> <candidate> --requester <who> …`: all a gauge may do
+- `goldenreq list`: the handler's inbox (pending requests)
+- `goldenreq accept <id> --by human:alice`: rule accept → fire the effect
+- `goldenreq reject <id> --by human:alice --reason "…"`: rule reject (reason required)

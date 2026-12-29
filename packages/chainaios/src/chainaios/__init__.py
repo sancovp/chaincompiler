@@ -10,14 +10,14 @@ The `chaincompiler` console command lives here (entry `chainaios.cli:main`), so 
 """
 from __future__ import annotations
 
-__version__ = "0.8.5"
+__version__ = "0.8.19"
 
 from .construct import construct_language, LanguageBundle
 from .bandit import (
     domain_bandit, BanditChainSystem, roll_up_algebra, SelfView, hierarchicalize, COMPONENTS,
 )
-from .gba import (GBA, make_gba, construct_into, seat_persona, search, load_gba, check_gba, default_rule_blocks,
-                  rebuild_gba, role_texts)
+from .gba import (GBA, make_gba, construct_into, give_skill, seat_persona, search, load_gba, check_gba,
+                  default_rule_blocks, rebuild_gba, keep_by_hand, role_texts)
 from .tree import build_tree
 from .hba import HBA, make_hba
 from .cog import COG, make_cog, load_cog, PATTERNS, SEATS
@@ -29,8 +29,8 @@ from .done import read_check, run_check, set_check
 __all__ = [
     "construct_language", "LanguageBundle",
     "domain_bandit", "BanditChainSystem", "roll_up_algebra", "SelfView", "hierarchicalize", "COMPONENTS",
-    "GBA", "make_gba", "construct_into", "seat_persona", "search", "load_gba", "check_gba", "default_rule_blocks",
-    "rebuild_gba", "role_texts", "build_tree",
+    "GBA", "make_gba", "construct_into", "give_skill", "seat_persona", "search", "load_gba", "check_gba",
+    "default_rule_blocks", "rebuild_gba", "keep_by_hand", "role_texts", "build_tree",
     "HBA", "make_hba",
     "COG", "make_cog", "load_cog", "PATTERNS", "SEATS",
     "Aios", "list_aioses", "record_aios", "seat_agent", "call_agent", "Refused", "set_check", "read_check", "run_check",

@@ -34,7 +34,7 @@ def main() -> int:
     print("══ 1. roll up the algebra for a domain → a closed bandit chain system ══")
     sys = chainaios.roll_up_algebra(
         "triage",
-        ["[Symptom] ⇒ [Scope] ⇒ |Severity|", "[Repro] ⇒ [Localize] ⇒ |Cause|"],
+        ["[NameTheSymptom] ⇒ [AskWhoIsHit] ⇒ |SetTheSeverity|", "[ReproduceIt] ⇒ [LocateTheFault] ⇒ |NameTheCause|"],
         db=str(work / "cc.db"), skills_dir=str(work / "skills"),
         out_dir=str(work / "dist"), persona_root=str(work / "personas"),
     )

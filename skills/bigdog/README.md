@@ -24,8 +24,10 @@ From a clone of the public repository where `./install.sh` ran:
 
 ```bash
 cd .../chaincompiler
-python3 skills/bigdog/build.py        # forges, proves the gate, packages SKILL.md, writes vocab + rules
+python3 skills/bigdog/build.py
 ```
+
+- `python3 skills/bigdog/build.py`: forges, proves the gate, packages SKILL.md, writes vocab + rules
 
 Proof the gate runs (from the build + lint checks):
 

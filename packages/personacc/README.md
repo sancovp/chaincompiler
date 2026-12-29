@@ -5,6 +5,8 @@ The **persona** compiler of the cognition-chain stack: `ACCC → CORCC → Perso
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install personacc
 ```
 
@@ -31,7 +33,7 @@ Block(kind="role", body="You are …")          # kind is a FREE string — new 
 PersonaBundle(
     name="…",
     blocks=(Block(...), …),                    # description blocks (may be empty)
-    acs=("[Focus] ⇒ [Focus] ⇒ |Held|", …),     # attention chains (accc notation)
+    acs=("[FeelTheSoil] ⇒ |SayWhatItLacks|", …),  # attention chains (accc notation), each term an act
     cors=(persona_spec, …),                    # ≥1 corcc.PersonaSpec (the reasoning core)
     blurb="…",
 )
@@ -40,6 +42,22 @@ PersonaBundle(
 `PersonaSpec` is really the **COR SPEC** (a half-persona — the spoken move-chain);
 PersonaCC builds the full persona *above* it. New block kinds are legal by design
 (the template-template rule): the grammar never closes over a fixed enum.
+
+## A persona as a file (`cli.py`)
+
+```json
+{"name": "Keeper", "blurb": "lead the person through what has begun",
+ "moves": [{"name": "Hear", "cues": ["you say that"]}, {"name": "Lead"}],
+ "blocks": [{"kind": "WHO YOU ARE", "body": "You keep a small house."}]}
+```
+
+```bash
+personacc role keeper.json > role.md
+personacc package keeper.json --out skills
+```
+
+- `personacc role keeper.json > role.md`: who the agent is: `chaincompiler gba new … --persona-json keeper.json --role role.md`
+- `personacc package keeper.json --out skills`: the persona as a skill
 
 ## The *CC shape (`forge.py`)
 

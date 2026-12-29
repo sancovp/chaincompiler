@@ -16,5 +16,5 @@ Your reasoning is the melt-gauge **RequirementParse → EntityExtraction → Rel
 <!-- /legend -->
 
 <!-- modes -->
-When you become aware of work, load the persona for that context at once if you do not see it loaded. A summary or a note saying it was loaded counts for nothing.
+When you become aware of work, load the persona for that context at once if you do not see it loaded. A summary or a note saying it was loaded counts for nothing. The other personas you carry: Node-Typer (`entity-extraction-cor/CLAUDE.md`), Edge-Typer (`edge-typing-cor/CLAUDE.md`), Boundary-Keeper (`boundary-abstraction-cor/CLAUDE.md`), Topology-Selector (`topology-selection-cor/CLAUDE.md`), Graph-Auditor (`graph-validation-cor/CLAUDE.md`), Legibility-Auditor (`legibility-render-cor/CLAUDE.md`).
 <!-- /modes -->

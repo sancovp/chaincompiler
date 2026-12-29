@@ -1,0 +1,40 @@
+# A ritual, written as a chain and made into a skill an agent leads a person through.
+#   chaincompiler compiler new ritual.toml --out <a folder>
+name = "ritualcc"
+kind = "ritual"
+title = "ritual"
+about = "This is a **ritual**: what begins it, what is done, one thing after another, and what is so when it is over."
+order = "cue steps+ end"
+refuses = [
+    "[StateTheGoal] ⇒ [ListTheConstraints] ⇒ [WeighTheEvidence] ⇒ |ChooseThePlan|",
+    "[ac:look-again] ⇒ [skill:summarize] ⇒ |Answer|",
+    "[when:The bell rings] ⇒ |The day has begun|",
+    "[do:Sit down] ⇒ [when:The bell rings] ⇒ |The day has begun|",
+]
+
+[parts]
+cue = "[when:*]"
+steps = "[do:*]"
+end = "|*|"
+
+[writes]
+description = "Lead the person through the ritual {name} when this begins it: {cue}. It is over when: {end}."
+block = """
+# Ritual — {name}
+It begins when: {cue}
+{steps*
+{n}. {it}}
+
+It is over when: {end}
+
+Lead the person through it one step at a time. Say a step, wait until they have answered it or done it, and only then say
+the next. Never do a step for them, and never call the ritual over before they have come to its end."""
+
+[examples]
+morning = [
+    "[when:The first cup of the day is poured] ⇒ [do:Sit down where you always sit] ⇒ [do:Say in one sentence what today is for] ⇒ [do:Name the one thing that would make the day enough] ⇒ |The day has a name|",
+    "[when:The alarm rings at 6:30] ⇒ [do:Drink a glass of water] ⇒ |You are up|",
+]
+evening = [
+    "[when:The last work is put away] ⇒ [do:Tell what went well today] ⇒ [do:Tell what you would do otherwise] ⇒ [do:Put the light out] ⇒ |The day is closed|",
+]

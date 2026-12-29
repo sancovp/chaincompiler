@@ -10,9 +10,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-from skilltree import Skill
+from skilltree import Skill, crumbs
 
-_CRUMB = re.compile(r"`([^`]+/SKILL\.md)`")     # the backticked SKILL.md path, verb-agnostic
 _COORD = re.compile(r"^0(?:\.\d+)*-")            # a coordinate-addressed folder, `0.1-<name>`: coordinates start at 0
 
 
@@ -41,12 +40,7 @@ def _walk_md(md: Path) -> dict:
     if not md.is_file():
         node["error"] = "missing"
         return node
-    node_dir = md.parents[3]          # <node>/.claude/skills/<name>/SKILL.md → <node>
-    for p in _CRUMB.findall(md.read_text(encoding="utf-8")):
-        child = Path(p)
-        if not child.is_absolute():       # a portable crumb is relative to the node's folder
-            child = node_dir / child      # (SkillTree ≥0.4.0); a localized one is absolute
-        node["children"].append(_walk_md(child))
+    node["children"] = [_walk_md(c.path) for c in crumbs(md.parent)]
     return node
 
 

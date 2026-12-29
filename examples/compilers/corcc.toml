@@ -1,0 +1,89 @@
+# corcc, as far as a file says it: a persona's chain, and its skill where no move has a cue phrase of its own. The phrases a
+# move is known by stand in the persona and in no chain, so what compiles them is corcc's code.
+name = "corcc"
+kind = "ac"
+title = "chain of reasoning"
+about = "This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order."
+one_word = true
+refuses = [
+    "[ac:look-again] ⇒ [skill:summarize] ⇒ |Answer|",
+    "[Task] ⇒ [Recall] ⇒ [Decide]",
+]
+
+[parts]
+foci = ["[*]", "*"]
+held = "|*|"
+
+[writes]
+description = "Chain-of-reasoning — spoken reasoning that ends in a decision."
+block = """
+# Attention chain — {name}
+Attend, in order:{foci*
+  {n}. {it}}{held?
+Hold: {held}  ← converge attention here, then act}"""
+body = """
+<!-- intro -->
+{about}
+<!-- /intro -->
+
+<!-- cor -->
+## CoR (custom syntax)
+```rune
+{chain}
+```
+
+## Say it as a paragraph, in order
+State your reasoning as ONE paragraph that performs, in order, {count} moves: {foci}, and finally converges on {held}.
+{foci*[{it}: …{it}…] → }[{held}: …{held}…]
+
+## Inner attention chain (use silently to generate the above)
+{block}
+<!-- /cor -->
+
+<!-- legend -->
+## Legend
+- **[Focus]**: a move, attended to in the order the chain gives
+- **⇒**: then: the next move follows the one before it
+- **|Held|**: the held move, where the chain converges
+<!-- /legend -->
+
+<!-- modes -->
+When you become aware of work, load the persona for that context at once if you do not see it loaded. A summary or a note saying it was loaded counts for nothing.
+<!-- /modes -->"""
+prime = """
+<!-- head -->
+# PRIME — persona "{language}"
+<!-- /head -->
+
+<!-- cor -->
+## Inner attention chain (use silently; a template for this section / your thinking)
+{block}
+
+## Outer chain-of-reasoning (you MUST say this, as a paragraph ending in a decision)
+State your reasoning as ONE paragraph that performs, in order, {count} moves: {foci}, and finally converges on {held}.
+{foci*[{it}: …{it}…] → }[{held}: …{held}…]
+<!-- /cor -->
+
+<!-- syntax -->
+## Syntax
+Write the CoR in the chain notation above; it is linted — if it is malformed, fix it before continuing (a malformed CoR = the persona is melting).
+<!-- /syntax -->
+
+<!-- legend -->
+## Legend
+- **[Focus]**: a move, attended to in the order the chain gives
+- **⇒**: then: the next move follows the one before it
+- **|Held|**: the held move, where the chain converges
+<!-- /legend -->
+
+<!-- modes -->
+When you become aware of work, load the persona for that context at once if you do not see it loaded. A summary or a note saying it was loaded counts for nothing.
+<!-- /modes -->"""
+
+[examples]
+bandit = ["[Task] ⇒ [Recall] ⇒ [Decide] ⇒ [Execute] ⇒ |Reward|"]
+einstein = ["[Invariants] ⇒ [ThoughtExperiment] ⇒ [Simplicity] ⇒ |Reframe|"]
+feynman = ["[Plainly] ⇒ [ConcreteExample] ⇒ [WhereItBreaks] ⇒ |ExplainSimply|"]
+
+[also]
+gate = "lint"

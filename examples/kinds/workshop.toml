@@ -1,0 +1,34 @@
+# A workshop: what is mended there, and by which crafts, one after another. Change the lines under `this`, then type
+#   chaincompiler build workshop.toml --give <the folder of an agent that has these crafts>
+
+name = "bicycle-workshop"
+this = """
+Flat tyre: find the hole, then patch the tube
+Squeaking brake: clean the rim
+"""
+
+
+# What a workshop is. Leave this as it stands, or change what your workshop's page says.
+
+[kind]
+title = "workshop"
+about = "What is mended here, and by which crafts."
+order = "repair+"
+held = ["repair.crafts"]
+refuses = ["Flat tyre", "find the hole, then patch the tube", "Flat tyre: find the hole, then "]
+
+[kind.parts]
+repair = "{name}: {crafts:, then }"
+
+[kind.writes]
+description = "Say how a thing is mended in this workshop, WHEN somebody brings one in or asks what is mended here: {repair*{name}: {crafts:, then }. }"
+page = """
+# {name}
+
+{about}
+
+{repair*## {name}
+{crafts*{n}. {it}
+}
+}When somebody brings a thing in, find its repair above and do its crafts in this order. What is not here is not mended here: say so,
+and add none. Each of these is a craft of yours: find its page with `chaincompiler gba search . "<the craft>"` and work as it says."""

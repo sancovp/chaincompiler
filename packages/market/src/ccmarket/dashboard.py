@@ -7,9 +7,12 @@ files it; the report then appears on the next build.
 """
 from __future__ import annotations
 
+import hashlib
 import html
-import json
 from pathlib import Path
+
+from skilltree import SkillTree, placed
+from skilltree.model import ManifestError
 
 from .reports import DEFAULT_REPORTS, list_reports, summary
 from .usage import _bare, never_used, skills_under, usage_counts
@@ -22,19 +25,11 @@ def _tree_rows(root: Path) -> list[tuple[int, str]]:
     seen: set[str] = set()
     for manifest in sorted(root.rglob("skilltree.json")):
         try:
-            tree = json.loads(manifest.read_text(encoding="utf-8")).get("skilltree")
-        except ValueError:
+            places = placed(SkillTree.load(manifest), manifest.parent)
+        except ManifestError:
             continue
-        if not isinstance(tree, dict):
-            continue
-
-        def walk(node: dict, depth: int) -> None:
-            rows.append((depth, str(node.get("name"))))
-            seen.add(str(node.get("name")))
-            for child in node.get("children", []):
-                walk(child, depth + 1)
-
-        walk(tree, 0)
+        rows += [(p.depth, p.node.name) for p in places]
+        seen |= {p.node.name for p in places}
     rows += [(0, s) for s in skills_under(root) if s not in seen]
     return rows
 
@@ -109,6 +104,18 @@ def build_dashboard(root: str | Path, out: str | Path, *, usage: str | Path | No
                     reports: str | Path | None = None) -> Path:
     """Write the dashboard of the skills under `root` to `out`. Returns `out`."""
     out = Path(out)
+    page = _summed(render_dashboard(dashboard_data(root, usage=usage, reports=reports)))
+    if out.exists():
+        stood = out.read_text(encoding="utf-8", errors="replace")
+        if stood != page and stood != _summed(stood.rpartition("<!-- ")[0]):
+            raise FileExistsError(f"{out} stands there already and is no dashboard as this wrote it: somebody's own file, one changed "
+                                  f"since, or an earlier version's, which left no sign. Nothing was written. Name another file, or move "
+                                  f"it away first")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render_dashboard(dashboard_data(root, usage=usage, reports=reports)), encoding="utf-8")
+    out.write_text(page, encoding="utf-8")
     return out
+
+
+def _summed(page: str) -> str:
+    """A dashboard with the sum of its own text on its last line, by which the next one tells whether somebody changed it."""
+    return f"{page}<!-- {hashlib.sha256(page.encode('utf-8')).hexdigest()[:16]} -->\n"

@@ -13,6 +13,7 @@ from pathlib import Path
 import accc
 import corcc
 import sccc
+from chaincompiler.skillpack import refuse_page, slugify
 from corcc.notation import PersonaSpec
 
 
@@ -43,7 +44,10 @@ def construct_language(
     selector that decides exploit (reuse a chain) vs explore (construct one)."""
     cor_persona = cor_persona or corcc.BANDIT
     ac_name = f"{domain}-attention"
-    from .bandit import _forge_gated
+    from .bandit import _forge_gated, refuse_chain
+    refuse_page(Path(skills_dir) / slugify(ac_name), {"kind": "attention-chain"})            # asked before the first write
+    refuse_page(Path(skills_dir) / slugify(cor_persona.name), {"kind": "chain-of-reasoning"})
+    refuse_chain(Path(out_dir) / slugify(domain))
     _forge_gated(ac_name, ac_chain, db=db, strict=strict)      # vocabulary pinned, and the chain gated against it
     ac = accc.package(ac_name, ac_chain, out_dir=skills_dir)
 

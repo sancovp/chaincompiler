@@ -38,7 +38,7 @@ from rulecatcher.db import connect
 import honeyc
 import glyphsteer as gs
 from glyphsteer import SENTIMENT, Chunk, RuleAnnotator
-from skilltree import SkillTree, TreeNode, materialize, validate, build_index, search
+from skilltree import SkillTree, TreeNode, materialize, walkable, build_index, search
 import si
 import archetype
 import ccmarket
@@ -106,7 +106,7 @@ def main() -> int:
     section(4, "construct_language — mint reviewer AC + CoR + SC; the DEFAULT CoR is the bandit")
     bundle = chainaios.construct_language(
         "reviewer",
-        ac_chain="[Claim] ⇒ [Evidence] ⇒ |Grade|",
+        ac_chain="[StateTheClaim] ⇒ [WeighTheEvidence] ⇒ |GradeIt|",
         db=db, skills_dir=str(skills), out_dir=str(dist),
     )
     paths = {"ac": Path(bundle.ac), "cor": Path(bundle.cor), "sc": Path(bundle.sc)}
@@ -115,8 +115,8 @@ def main() -> int:
     check("default persona = BanditChain (the selector)", "bandit" in paths["cor"].parent.name.lower(),
           f"CoR is {paths['cor'].parent.name} (select↔construct, not a flavor)")
 
-    # ── 5. skilltree — organize into a breadcrumb tree, validate ─────────
-    section(5, "SkillTree — organize the cognition into a breadcrumb tree, materialize + validate")
+    # ── 5. skilltree — organize into a breadcrumb tree, walkable ─────────
+    section(5, "SkillTree — organize the cognition into a breadcrumb tree, materialize + ask whether it can be walked")
     tree = SkillTree(TreeNode("reviewer", "sc", description="review & grade a claim", children=[
         TreeNode("evidence", "cor", description="weigh the evidence for a claim", children=[
             TreeNode("claim-attn", "ac", description="attend to the claim under review"),
@@ -127,8 +127,8 @@ def main() -> int:
     ]))
     tree_root = work / "reviewer_tree"
     materialize(tree, tree_root)
-    viol = validate(tree_root)
-    check("tree validates", len(viol) == 0, f"{len(viol)} violations")
+    viol = walkable(tree_root)
+    check("tree can be walked", len(viol) == 0, f"{len(viol)} violations")
 
     con = build_index(tree_root)
     hits = search(con, "rubric")

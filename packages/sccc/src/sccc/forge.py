@@ -12,13 +12,18 @@ import json
 import os
 from pathlib import Path
 import re
+import tempfile
 
 import skillchain as sc
 
 from chaincompiler import slugify, learn   # made FROM CC (CC re-exports APE's slugify/learn)
-from chaincompiler import Language, gate_language
+from chaincompiler import Language, gate_language, refuse_others
+from chaincompiler.level import Level, chained
+from chaincompiler.skillpack import place_page
 from chaincompiler.forge import laid_out, one_chain
 from rulecatcher.db import connect
+from skilltree import Skill, SkillTree
+from skilltree.model import ManifestError
 
 _STEP_RE = re.compile(r"\[(ac|cor|skill|choice):([^\[\]⇒\n]+)\]")       # a name never holds a bracket or the arrow
 _HELD_RE = re.compile(r"\|([^|]+)\|")
@@ -136,9 +141,9 @@ def other_checkout(folder: Path) -> bool:
     return (Path(folder) / ".git").exists()
 
 
-def _below(root: Path):
+def _below(root: Path, left: tuple = ()):
     """Every folder under `root`, `root` left out, entering none no program's source lives in (`SKIP`) and no other
-    checkout (`other_checkout`), and every `skilltree.json` in `root` and in the folders entered."""
+    checkout (`other_checkout`) nor one of `left`, and every `skilltree.json` in `root` and in the folders entered."""
     folders, manifests = [], []
     for dirpath, dirnames, filenames in os.walk(root):
         if "skilltree.json" in filenames:
@@ -146,7 +151,7 @@ def _below(root: Path):
         keep = []
         for d in dirnames:
             sub = Path(dirpath) / d
-            if d in SKIP or other_checkout(sub):
+            if d in SKIP or sub in left or other_checkout(sub):
                 continue
             keep.append(d)
             folders.append(sub)
@@ -183,19 +188,16 @@ def choice_node(node: str, root: str | Path | None, *, exclude: tuple = ()) -> d
     skip = [Path(x).resolve() for x in exclude]
     def kept(p: Path) -> bool:
         return not any(s == p.resolve() or s in p.resolve().parents for s in skip)
-    below, found = _below(root)
+    below, found = _below(root, tuple(Path(x) for x in exclude))
     for manifest in sorted(m for m in found if kept(m)):
         try:
-            tree = json.loads(manifest.read_text(encoding="utf-8")).get("skilltree")
-        except (ValueError, OSError):
+            nodes = SkillTree.load(manifest).nodes()
+        except (ManifestError, OSError):
             continue
-        stack = [tree] if isinstance(tree, dict) else []
-        while stack:
-            n = stack.pop()
-            if n.get("name") == node and n.get("children"):
-                return {"node": node, "coord": n.get("coord"), "folder": str(manifest.parent),
-                        "options": [{"name": c["name"], "coord": c.get("coord")} for c in n["children"]]}
-            stack.extend(n.get("children", []))
+        for n in nodes:
+            if n.name == node and n.children:
+                return {"node": node, "coord": n.coord, "folder": str(manifest.parent),
+                        "options": [{"name": c.name, "coord": c.coord} for c in n.children]}
     for folder in sorted(p for p in below if kept(p)):
         if _bare(folder.name) != node:
             continue
@@ -234,6 +236,25 @@ def resolve_steps(sequence: str, *, skills_dir: str | None = None) -> tuple[list
             rows.append((i, step.kind, step.ref, "MISSING", ""))
             missing.append(f"{step.kind}:{step.ref}")
     return rows, missing
+
+
+def _with_level(text: str, whole: Level, levels: list[Level]) -> str:
+    """A chain's page with what the chain requires and makes, worked out from its steps, and how it is kept while it runs; the page as it
+    was where no step says either."""
+    if not whole.says():
+        return text
+    skill = Skill.parse(text)
+    for word, parts in whole.says().items():
+        skill.set(word, parts)
+    lines = ["## What it requires and what it makes", "",
+             *(f"{i}. `{lv.name}` requires {', '.join(lv.requires) or 'nothing'} and makes {', '.join(lv.makes) or 'nothing'}." for i, lv in enumerate(levels, 1)), "",
+             f"From outside comes: {', '.join(whole.requires) or 'nothing'}. **You never give that yourself**: somebody else does, and you stop until it is there.", "",
+             "Before every step ask how the chain stands: `chaincompiler chain stand <this skill's folder>`. It names the step that is next, or what is",
+             "asked for and of whom. When a step has made its part, say so with the part, all that the step makes at once:",
+             "`chaincompiler chain make <this skill's folder> <the step> --part <its name>=<words> --by agent:<your name>`, or `--file <its name>=<a file>`.",
+             "Where a step breaks, say that instead, `--broke \"<why>\"`, and go no further. When you are waiting for somebody, end, and say for whom and for what.", ""]
+    skill.body = skill.body.replace("## Done", "\n".join(lines) + "\n## Done", 1)
+    return skill.text()
 
 
 def package(name: str, sequence: str, *, out_dir: str, skills_dir: str | None = None,
@@ -279,5 +300,16 @@ def package(name: str, sequence: str, *, out_dir: str, skills_dir: str | None = 
     ok, _rows, missing = sc.validate(spec, idx)
     if not ok:
         raise ValueError(f"cannot compile SC '{name}': unresolved steps {missing}")
-    pkg, _deps = sc.compile_package(spec, idx, out_dir)
-    return pkg / "SKILL.md"
+    levels = [Level(s.ref) if s.kind == "choice" else Level.of((sc.resolve(s.slug, idx) or sc.resolve(s.ref, idx))["path"]) for s in steps]
+    if any(level.says() for level in levels):                    # a choice among the steps is asked, and not gone past
+        levels = [Level.told(s.ref, (), (f"{slugify(s.ref)}-choice",)) if s.kind == "choice" else level for s, level in zip(steps, levels)]
+    whole = chained(spec["name"], levels)
+    for step, level in zip(spec["steps"], levels):
+        step.update({word: list(parts) for word, parts in (("requires", level.requires), ("makes", level.makes)) if parts})
+    folder = Path(out_dir) / spec["name"]
+    refuse_others([folder / "SKILL.md", folder / "chain.json"], lambda file: (folder / "SKILL.md").is_file() and (folder / "chain.json").is_file(),
+                  instead="Give the chain another name, or name another folder")
+    with tempfile.TemporaryDirectory() as aside:
+        made, _deps = sc.compile_package(spec, idx, aside)
+        text = _with_level((made / "SKILL.md").read_text(encoding="utf-8"), whole, levels)
+    return place_page(folder, text, lambda said: {"chain.json": json.dumps({**spec, "description": said}, indent=2)})

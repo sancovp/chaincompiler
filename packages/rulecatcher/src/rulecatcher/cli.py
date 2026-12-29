@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from sqlite3 import Connection
@@ -393,7 +394,12 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stdout.write(rendered)
                 sys.stdout.write("\n")
                 return 0
-            Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+            text = _summed(payload)
+            if Path(args.output).exists() and not _as_written(Path(args.output), text):
+                parser.error(f"{args.output} stands there already and is no scope as this exported it: somebody's own file, one changed "
+                             f"since, or an earlier version's, which left no sign. Nothing was written: name another file, or move it "
+                             f"away first")
+            Path(args.output).write_text(text, encoding="utf-8")
             print(f"exported {args.scope} to {args.output}")
             return 0
 
@@ -750,6 +756,23 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if events[-1]["violation_count"] == 0 else 1
 
     return 0
+
+
+def _summed(payload: dict) -> str:
+    """An exported scope's file: the snapshot, and the sum of its own text, by which the next export tells whether it was changed."""
+    held = {k: v for k, v in payload.items() if k != "sum"}
+    text = json.dumps(held, indent=2, sort_keys=True)
+    return json.dumps({**held, "sum": hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]}, indent=2, sort_keys=True) + "\n"
+
+
+def _as_written(file: Path, text: str) -> bool:
+    """Whether a file already says `text`, or is an export exactly as it was written."""
+    try:
+        stood = file.read_text(encoding="utf-8")
+        held = json.loads(stood)
+    except (OSError, ValueError):
+        return False
+    return stood == text or isinstance(held, dict) and stood == _summed(held)
 
 
 def _run_compare_command(connection: Connection | None, args: argparse.Namespace) -> int:

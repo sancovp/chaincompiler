@@ -50,6 +50,29 @@ def test_the_one_who_asked_cannot_accept_its_own_grant(tmp_path):
     assert grant_file(g.root).parent == g.root.parent and g.root not in grant_file(g.root).parents
 
 
+@pytest.mark.parametrize("asker, itself", [("agent:maker", "agent:maker"), ("agent:maker", "maker"),
+                                           ("maker", "human:agent:maker"), ("agent:Maker", " maker ")])
+def test_who_asks_is_known_under_every_prefix_its_name_is_written_with(tmp_path, asker, itself):
+    g = make_gba("maker", tmp_path / "maker", atoms=ATOMS)
+    q = tmp_path / "q.jsonl"
+    rid = goldenreq.file_request("mint-grant", str(g.root), [], "mint", asker, queue_path=q)
+    with pytest.raises(ValueError, match="asked for it"):
+        goldenreq.accept(rid, itself, queue_path=q)
+    assert may_mint(g) is False and goldenreq.list_pending(q)
+    goldenreq.accept(rid, "human:somebody", queue_path=q)
+    assert may_mint(g) is True
+
+
+@pytest.mark.parametrize("itself", ["agent:maker", "maker", "human:agent:Maker"])
+def test_the_agent_a_grant_is_for_cannot_accept_it_whoever_asked(tmp_path, itself):
+    g = make_gba("workshop", tmp_path / "maker", atoms=ATOMS)
+    q = tmp_path / "q.jsonl"
+    rid = goldenreq.file_request("mint-grant", str(g.root), [], "mint", "somebody", queue_path=q)
+    with pytest.raises(ValueError, match="agent it is for"):
+        goldenreq.accept(rid, itself, queue_path=q)
+    assert may_mint(g) is False and goldenreq.list_pending(q)
+
+
 def test_a_grant_survives_every_rebuild_of_the_agent(tmp_path):
     g = _granted(tmp_path)
     construct_into(g, "paging", ["page=[Alert] ⇒ |Owner|"])

@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Regenerate everything downstream of roadmap.json + the README changelog.
+"""Regenerate everything downstream of roadmap.json + the changelog.
 
   roadmap.json  ─┐
-  README.md      ├─►  assets/roadmap.svg   (the cool roadmap image)
+  CHANGELOG.md   ├─►  assets/roadmap.svg   (the cool roadmap image)
   (## Changelog) ─┘    site/data.json       (what the website renders dynamically)
-                       .claude/rules/chaincompiler_states.md  (the board: a row per phase and per version,
-                       each cell what shows its step)
 
-Run after editing roadmap.json or the README changelog:
+Run after editing roadmap.json or CHANGELOG.md:
 
     python3 scripts/update_site.py
 """
@@ -19,10 +17,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent
 ROADMAP = ROOT / "roadmap.json"
-README = ROOT / "README.md"
 SVG_OUT = ROOT / "assets" / "roadmap.svg"
 DATA_OUT = ROOT / "site" / "data.json"
-BOARD_OUT = ROOT / ".claude" / "rules" / "chaincompiler_states.md"
 
 STATUS = {
     "done":        {"label": "✓ done",        "fill": "#e9f7ef", "stroke": "#16a34a", "pill": "#16a34a"},
@@ -31,19 +27,38 @@ STATUS = {
 }
 
 
+def changelog_file(root: Path) -> Path:
+    """Where the history is read: `CHANGELOG.md`, or the README, which holds it too, where that file is another's: the publisher writes a
+    `CHANGELOG.md` of its own into the public repository, with no version in it."""
+    own = root / "CHANGELOG.md"
+    return own if own.is_file() and parse_changelog(own.read_text(encoding="utf-8")) else root / "README.md"
+
+
 def parse_changelog(readme_text: str) -> list[dict]:
-    """Parse the `## Changelog` section: `### vX — date` + `- ` bullets."""
-    m = re.search(r"^##\s+Changelog\s*$(.*?)(?=^##\s|\Z)", readme_text, re.M | re.S)
+    """Parse `CHANGELOG.md`, or the README's `## Changelog` section: `### vX — date` + `- ` bullets, each whole, with the lines it goes on in; a block of code
+    in it is left out."""
+    m = re.search(r"^##?\s+Changelog\s*$(.*?)(?=^##\s|\Z)", readme_text, re.M | re.S)
     if not m:
         return []
-    body, entries, cur = m.group(1), [], None
+    body, entries, cur, code, open_ = m.group(1), [], None, False, False
     for line in body.splitlines():
+        if line.strip().startswith("```"):
+            code = not code
+            continue
+        if code:
+            continue
         h = re.match(r"^###\s+(\S+)\s*(?:—|-)\s*(.+?)\s*$", line)
         if h:
             cur = {"version": h.group(1), "date": h.group(2), "changes": []}
             entries.append(cur)
+            open_ = False
         elif cur is not None and re.match(r"^\s*-\s+", line):
             cur["changes"].append(re.sub(r"^\s*-\s+", "", line).strip())
+            open_ = True
+        elif open_ and re.match(r"^\s+\S", line):
+            cur["changes"][-1] += " " + line.strip()
+        elif line.strip():
+            open_ = False
     return entries
 
 
@@ -100,101 +115,37 @@ def render_svg(data: dict) -> str:
     return "\n".join(P) + "\n"
 
 
-PLUGIN = ROOT / ".claude-plugin" / "plugin.json"
 STEPS = {"planned": (), "in_progress": ("in_progress",), "done": ("in_progress", "done")}
 
 
-def _numbers(version: str) -> tuple[int, ...]:
-    return tuple(int(n) for n in re.findall(r"\d+", version))
-
-
-def _row(*cells: str) -> str:
-    return "| " + " | ".join(cells) + " |"
-
-
-def _shown(evidence: str) -> str:
-    return f"`{evidence}`" if evidence else ""
-
-
-def phase_row(phase: dict) -> str:
-    """One phase as a row of the board: its id, what shows each step it has reached, and the version that ships it.
-
-    `status` is what the image and the site draw and `shown` is what the board shows for it, so a phase whose two
-    disagree is refused by its id, with what to write."""
+def phase_drift(phase: dict) -> str | None:
+    """Why a phase of `roadmap.json` cannot be drawn as it stands: `status` is what the image and the site draw and
+    `shown` holds what shows each step it has reached, so the two agree, or the line says which phase and what to write."""
     shown, owed = phase.get("shown", {}), STEPS[phase["status"]]
-    if tuple(shown) != owed or not all(shown.values()):
-        raise SystemExit(f"✗ roadmap.json: {phase['id']} is `{phase['status']}`, so its `shown` holds "
-                         f"{list(owed) or 'nothing'} in that order, each with what shows the step; it holds {shown}")
-    version = f" · V{phase['version']}" if phase.get("version") else ""
-    return _row(phase["id"], "`../../roadmap.json`", _shown(shown.get("in_progress", "")),
-                _shown(shown.get("done", "")), f"RELEASE{version}")
-
-
-def version_row(version: dict, made: str) -> str:
-    """One version as a row of the board's top: made once the plugin's own version, `made`, has reached it."""
-    number = version["version"]
-    reached = _numbers(made) >= _numbers(number)
-    return _row(f"V{number}", _shown("../../.claude-plugin/plugin.json" if reached else ""),
-                _shown(version.get("released", "")))
-
-
-def render_board(data: dict, made: str) -> str:
-    """The board the host AIOS's state law asks for, generated so it never drifts from roadmap.json: one table per
-    flow, a row per id, each cell what shows its step, `made` the version the plugin states."""
-    return "\n".join([
-        f"# {data['project'].lower()} — the board",
-        "",
-        '<docsys kind="states" role="instance"/>',
-        "",
-        f"TRIGGER:[work on {data['project']} · a phase or a version moved] · generated by `scripts/update_site.py` from",
-        "`roadmap.json` — edit `roadmap.json` and regenerate, never this file · one table per flow, a row per id, each",
-        "step's cell empty or what shows the step · what an id names is in `../../design/ids.md`, a phase's tasks in",
-        "`../../BACKLOG.md`.",
-        "",
-        "```mermaid",
-        "flowchart BT",
-        '  T0["THE PHASES"] --> T1["THE VERSIONS"]',
-        "```",
-        "",
-        "## THE PHASES",
-        "",
-        "A phase of the roadmap. Phases (`22-seq-the-phases.md`): PLANNED (`roadmap.json` names it) → IN PROGRESS (a task",
-        "of it is done) → DONE (every task of it is done, on the default branch).",
-        "",
-        "| id | PLANNED | IN PROGRESS | DONE | NEXT |",
-        "|---|:-:|:-:|:-:|---|",
-        *[phase_row(phase) for phase in data["phases"]],
-        "",
-        "## THE VERSIONS",
-        "",
-        "A version `../../DESIGN.md` §21 names; the board's one top. Phases (`22-seq-chaincompiler-release.md`): MADE (the",
-        "plugin's version has reached it) → RELEASED (PyPI holds its fifteen packages).",
-        "",
-        "| id | MADE | RELEASED |",
-        "|---|:-:|:-:|",
-        *[version_row(version, made) for version in data["versions"]],
-    ]) + "\n"
+    if tuple(shown) == owed and all(shown.values()):
+        return None
+    return (f"✗ roadmap.json: {phase['id']} is `{phase['status']}`, so its `shown` holds {list(owed) or 'nothing'} in that "
+            f"order, each with what shows the step; it holds {shown}")
 
 
 def main() -> int:
     data = json.loads(ROADMAP.read_text(encoding="utf-8"))
-    changelog = parse_changelog(README.read_text(encoding="utf-8")) if README.exists() else []
+    drift = [line for line in map(phase_drift, data["phases"]) if line]
+    if drift:
+        raise SystemExit("\n".join(drift))
+    history = changelog_file(ROOT)
+    changelog = parse_changelog(history.read_text(encoding="utf-8")) if history.exists() else []
 
     SVG_OUT.parent.mkdir(parents=True, exist_ok=True)
     SVG_OUT.write_text(render_svg(data), encoding="utf-8")
 
     phases = [{k: v for k, v in phase.items() if k not in ("shown", "version")} for phase in data["phases"]]
-    site_data = {**{k: v for k, v in data.items() if k != "versions"}, "phases": phases, "changelog": changelog}
+    site_data = {**data, "phases": phases, "changelog": changelog}
     DATA_OUT.parent.mkdir(parents=True, exist_ok=True)
     DATA_OUT.write_text(json.dumps(site_data, indent=2), encoding="utf-8")
 
-    BOARD_OUT.parent.mkdir(parents=True, exist_ok=True)
-    made = json.loads(PLUGIN.read_text(encoding="utf-8"))["version"]
-    BOARD_OUT.write_text(render_board(data, made), encoding="utf-8")
-
     print(f"✓ wrote {SVG_OUT.relative_to(ROOT)} ({len(data['phases'])} phases)")
     print(f"✓ wrote {DATA_OUT.relative_to(ROOT)} ({len(changelog)} changelog entries)")
-    print(f"✓ wrote {BOARD_OUT.relative_to(ROOT)} ({len(data['phases']) + len(data['versions'])} rows)")
     return 0
 
 

@@ -1,0 +1,35 @@
+# A rehearsal: a hard talk, practised before it is held.
+#   chaincompiler compiler new rehearsal.toml --out <a folder>
+name = "rehearsalcc"
+kind = "rehearsal"
+title = "rehearsal"
+about = "This is a **rehearsal**: what is practised for, what is practised, one thing after another, and what is so when it is enough."
+order = "cue steps+ end"
+refuses = [
+    "[StateTheGoal] ⇒ [ListTheConstraints] ⇒ [WeighTheEvidence] ⇒ |ChooseThePlan|",
+    "[ac:look-again] ⇒ [skill:summarize] ⇒ |Answer|",
+]
+
+[parts]
+cue = "[when:*]"
+steps = "[do:*]"
+end = "|*|"
+
+[writes]
+description = "Rehearse {name} with the person before this: {cue}. It is enough when: {end}."
+block = """
+# Rehearsal — {name}
+It is for: {cue}
+{steps*
+{n}. {it}}
+
+It is enough when: {end}
+
+Play the other side. Take one step at a time and wait for the person's words. After each, say in one line what was heard,
+and let them say it again if they want to."""
+
+[examples]
+talks = [
+    "[when:Asking for more money] ⇒ [do:Say the number first] ⇒ [do:Stop talking] ⇒ |The number was said without an excuse|",
+    "[when:Saying no to a friend] ⇒ [do:Say no in one sentence] ⇒ |No was heard as no|",
+]

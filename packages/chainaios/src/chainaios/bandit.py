@@ -20,6 +20,7 @@ the chaincompiler base never imports it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
 from pathlib import Path
 from typing import ClassVar, Tuple
 
@@ -28,7 +29,11 @@ import corcc
 import sccc
 from corcc.notation import BANDIT, Move, PersonaSpec
 
-from chaincompiler import slugify, write_skill   # the CC base (chainaios is ABOVE CC + the *CC)
+from .aios import Folder
+from chaincompiler import refuse_others, slugify, stands, write_skill   # the CC base (chainaios is ABOVE CC + the *CC)
+from chaincompiler.skillpack import place_tree, refuse_page
+from chaincompiler.standing import WROTE, changed, place_texts
+from chaincompiler.syntax import is_persona_text
 from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, register_syntax, rune_legend
 
 
@@ -115,6 +120,39 @@ class BanditChainSystem:
     report: dict = field(default_factory=dict)
 
 
+def refuse_chain(folder: str | Path) -> None:
+    """Refuse to compile a skill chain into a folder that holds one of its two files and not the other."""
+    files = [Path(folder) / "SKILL.md", Path(folder) / "chain.json"]
+    refuse_others(files, lambda file: all(f.is_file() for f in files), instead="Give it another name, or name another folder")
+
+
+def refuse_tree(folder: str | Path) -> None:
+    """Refuse to write a tree into a folder that holds anything and no tree."""
+    if stands(folder) and not (Path(folder) / "skilltree.json").is_file():
+        refuse_others([folder], instead="Name another folder")
+
+
+def _persona_folder(root: Path, domain: str, persona: PersonaSpec, selector: bool) -> Path:
+    return root / slugify(f"{domain}-bandit-persona" if selector else f"{domain}-{persona.name}-persona")
+
+
+def _refuse_a_roll_up(domain: str, acs: list[str], persona: PersonaSpec, pdir: Path, skills: Path, out: Path) -> None:
+    """Everything a roll-up writes, asked for before its first write: its pages, its chain, its persona's folder, its tree."""
+    for name in acs:
+        refuse_page(skills / slugify(name), {"kind": "attention-chain"})
+    refuse_page(skills / slugify(persona.name), {"kind": "chain-of-reasoning"})
+    refuse_chain(out / slugify(domain))
+    role = Folder(pdir).claude_md
+    ours = role.is_file() and is_persona_text(role.read_text(encoding="utf-8", errors="replace"))
+    refuse_others([role, pdir / "legend.json", pdir / "kb" / "README.md"], lambda file: ours, instead="Name another folder")
+    refuse_tree(out / f"{slugify(domain)}-tree")
+    for folder in (pdir, out / f"{slugify(domain)}-tree"):
+        theirs = changed(folder / WROTE, folder)
+        if theirs:
+            raise FileExistsError(f"{', '.join(theirs)} in {folder} changed since it was made here, so nothing was written over it. To "
+                                  f"make it anew, move it away first, with your words in it")
+
+
 def _write_persona_aios(domain: str, persona: PersonaSpec, ac: list[Path], cor: Path,
                         sc: Path, root: Path, *, selector: bool = True) -> Path:
     """Write the domain-specific persona as an AIOS dir: CLAUDE.md (the persona) +
@@ -125,16 +163,14 @@ def _write_persona_aios(domain: str, persona: PersonaSpec, ac: list[Path], cor: 
     `selector=True` = the default bandit (the ChainSelector); False = a custom
     PersonaSpec CoR — same AIOS shape (KB + glyphsteer self-improvement), but the
     role text and loop render from the persona's own moves."""
-    pdir = root / slugify(f"{domain}-bandit-persona" if selector
-                          else f"{domain}-{persona.name}-persona")
-    pdir.mkdir(parents=True, exist_ok=True)
-    (pdir / "kb").mkdir(exist_ok=True)
+    pdir = _persona_folder(root, domain, persona, selector)
+    texts: dict[str, str] = {}
 
     # the grade vocabulary this persona annotates its KB with (GlyphSteer's built-in GRADE)
     try:
         from glyphsteer import GRADE
-        from glyphsteer.legend import save_legend
-        save_legend(GRADE, pdir / "legend.json")
+        from glyphsteer.legend import to_legend
+        texts["legend.json"] = json.dumps(to_legend(GRADE), indent=2, ensure_ascii=False)
         legend_line = "Grade vocabulary: `legend.json` (GlyphSteer GRADE: 🏆 ✅ ⚠️ ❌), apart from the rune chain's Legend."
     except Exception:  # glyphsteer not installed — the persona still stands
         legend_line = "Grade vocabulary: install `glyphsteer` to enable it."
@@ -172,10 +208,12 @@ def _write_persona_aios(domain: str, persona: PersonaSpec, ac: list[Path], cor: 
              "convergence; skipping or scrambling them = the persona is melting). Grade each run in "
              "the KB, then improve yourself by reading the KB back."),
         ]))).render()
-    (pdir / "CLAUDE.md").write_text(claude_md)
-    (pdir / "kb" / "README.md").write_text(
-        f"# {domain} KB\n\nThis persona's knowledge base. One note per topic, each headed "
-        f"with a `glyphs:` grade line. See `../CLAUDE.md` for the protocol.\n")
+    place_texts(pdir, {**texts, "CLAUDE.md": claude_md})
+    note = pdir / "kb" / "README.md"
+    note.parent.mkdir(exist_ok=True)
+    if not note.exists():                                     # the knowledge base is the persona's own from then on
+        note.write_text(f"# {domain} KB\n\nThis persona's knowledge base. One note per topic, each headed "
+                        f"with a `glyphs:` grade line. See `../CLAUDE.md` for the protocol.\n", encoding="utf-8")
     return pdir
 
 
@@ -214,7 +252,7 @@ def roll_up_algebra(domain: str, atoms: list[str] | dict[str, str | tuple[str, s
     Closure = every minted artifact is the one type AND the organizing SkillTree
     validates.
     """
-    from skilltree import SkillTree, TreeNode, materialize, validate
+    from skilltree import SkillTree, TreeNode, walkable
 
     skills_dir = str(skills_dir)
     # 1. AC(s) — accc forges + packages each atom into a skill dir
@@ -225,14 +263,16 @@ def roll_up_algebra(domain: str, atoms: list[str] | dict[str, str | tuple[str, s
         normalized = [((f"{domain}-attention" if len(atoms) == 1
                         else f"{domain}-attention-{i+1}"), atom, None)
                       for i, atom in enumerate(atoms)]
+    selector = persona is None
+    persona = persona or domain_bandit(domain, blurb)
+    _refuse_a_roll_up(domain, [name for name, _, _ in normalized], persona,
+                      _persona_folder(Path(persona_root or out_dir), domain, persona, selector), Path(skills_dir), Path(out_dir))
     ac_paths: list[Path] = []
     for name, atom, desc in normalized:
         _forge_gated(name, atom, db=db, strict=strict)
         ac_paths.append(Path(accc.package(name, atom, out_dir=skills_dir, description=desc)))
 
     # 2. CoR — the domain-specialized bandit by default, or the supplied persona
-    selector = persona is None
-    persona = persona or domain_bandit(domain, blurb)
     forged = corcc.forge_persona(persona, db=db)
     cor = Path(corcc.package(forged, out_dir=skills_dir))
 
@@ -247,14 +287,14 @@ def roll_up_algebra(domain: str, atoms: list[str] | dict[str, str | tuple[str, s
     persona_dir = _write_persona_aios(
         domain, persona, ac_paths, cor, sc, Path(persona_root or out_dir), selector=selector)
 
-    # 5. CLOSE — organize into a SkillTree and validate (the algebra closes ⇔ no violations)
+    # 5. CLOSE — organize into a SkillTree, and ask whether it can be walked (the algebra closes ⇔ no violations)
     tree = SkillTree(TreeNode(slugify(domain), "sc", description=f"{domain} — {persona.blurb}",
         children=[TreeNode(slugify(persona.name), "cor", description=persona.blurb, children=[
             TreeNode(slugify(p.parent.name), "ac", description=f"attend ({domain})") for p in ac_paths
         ])]))
     tree_root = Path(out_dir) / f"{slugify(domain)}-tree"
-    materialize(tree, tree_root)
-    violations = validate(tree_root)
+    place_tree(tree, tree_root)
+    violations = walkable(tree_root)
     minted_ok = all(p.exists() and p.name == "SKILL.md" for p in [*ac_paths, cor, sc])
     closed = minted_ok and len(violations) == 0
 
@@ -320,10 +360,12 @@ def hierarchicalize(*, workdir: str | Path, components: dict | None = None) -> S
     """Apply `roll_up_algebra` over everything the bandit is composed of — a closed
     chain system per part — and assemble them into ONE master SkillTree: the bandit's
     more-granular view of itself (the homoicon, the self-application)."""
-    from skilltree import SkillTree, TreeNode, materialize, validate
+    from skilltree import SkillTree, TreeNode, walkable
 
     components = components or COMPONENTS
-    work = Path(workdir); work.mkdir(parents=True, exist_ok=True)
+    work = Path(workdir)
+    refuse_tree(work / "bandit-self-tree")
+    work.mkdir(parents=True, exist_ok=True)
     db = str(work / "self.db")
     skills = work / "skills"; skills.mkdir(exist_ok=True)
     dist = work / "dist"; dist.mkdir(exist_ok=True)
@@ -343,8 +385,8 @@ def hierarchicalize(*, workdir: str | Path, components: dict | None = None) -> S
                                         description=f"attend ({s.domain})") for p in s.ac])
             for s in systems]))
     tree_root = work / "bandit-self-tree"
-    materialize(master, tree_root)
-    violations = validate(tree_root)
+    place_tree(master, tree_root)
+    violations = walkable(tree_root)
     closed = all(s.closed for s in systems) and len(violations) == 0
 
     return SelfView(systems=systems, tree_root=tree_root, closed=closed,

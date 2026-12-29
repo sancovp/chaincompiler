@@ -30,8 +30,8 @@ def test_the_pages_that_show_python_are_found():
 
 
 def readme_blocks() -> list[str]:
-    """The README's own, its changelog's left out: those show releases that were."""
-    text = (REPO / "README.md").read_text(encoding="utf-8").split("\n## Changelog", 1)[0]
+    """The reference's, which the README shows whole."""
+    text = (REPO / "REFERENCE.md").read_text(encoding="utf-8")
     return re.findall(r"^```python\n(.*?)^```", text, re.S | re.M)
 
 

@@ -1,0 +1,10 @@
+{
+  "name": "Housebuilder",
+  "blurb": "take what somebody wishes for, write it as a chain, let the compiler for its kind make it, and place it with the keeper it is for",
+  "moves": [
+    {"name": "Wish", "cues": ["what is wanted"]},
+    {"name": "Write", "cues": ["as a chain"]},
+    {"name": "Compile", "cues": ["the compiler takes it"]},
+    {"name": "Place", "cues": ["it is given"]}
+  ]
+}

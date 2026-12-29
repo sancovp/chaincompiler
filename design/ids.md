@@ -58,5 +58,17 @@ Details `../DESIGN.md`. Each row declares one id: the id, what the thing is and 
 | **V0.8.3** | what the late reviews of the first releases found — [§21](../DESIGN.md) |
 | **V0.8.4** | what reading the code against the design found — [§21](../DESIGN.md) |
 | **V0.8.5** | the plugin runs the packages it carries — [§21](../DESIGN.md) |
+| **V0.8.6** | an AIOS measured without the AIOSes inside it — [§21](../DESIGN.md) |
+| **V0.8.7** | the deep compilers, and every tree by SkillTree — [§21](../DESIGN.md) |
+| **V0.8.8** | what any compiler makes, any agent can hold — [§21](../DESIGN.md) |
+| **V0.8.9** | no agent says what the next call starts — [§21](../DESIGN.md) |
+| **V0.8.10** | a thing of a kind nobody has coded — [§21](../DESIGN.md) |
+| **V0.8.11** | who calls names the model — [§21](../DESIGN.md) |
+| **V0.8.13** | an agent's text names the other personas it carries — [§21](../DESIGN.md) |
+| **V0.8.14** | what an agent's folder holds is found in one place — [§21](../DESIGN.md) |
+| **V0.8.15** | what a stranger reads first, said by the design — [§21](../DESIGN.md) |
+| **V0.8.17** | a chain says what it requires and what it makes — [§21](../DESIGN.md) |
+| **V0.8.18** | a tree is asked whether it can be walked — [§21](../DESIGN.md) |
+| **V0.8.19** | `make <file>` is `build <file>` — [§21](../DESIGN.md) |
 | **V0.9.0** | every persona checked against the PAIA builder's persona spec — [§21](../DESIGN.md) |
 | **V0.10.0** | every agent shape an AIOS of one class — [§21](../DESIGN.md) |

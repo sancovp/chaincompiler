@@ -29,7 +29,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from chaincompiler.syntax import grade  # APE's registry of languages, routed through CC
-from corcc.notation import PersonaSpec  # NOTE: really the COR SPEC (half-persona). Do not rename.
+from corcc.forge import cor_chain
+from corcc.notation import Move, PersonaSpec  # NOTE: really the COR SPEC (half-persona). Do not rename.
 
 
 @dataclass(frozen=True)
@@ -110,3 +111,17 @@ class PersonaBundle:
 
     def block_kinds(self) -> tuple[str, ...]:
         return tuple(b.kind for b in self.blocks)
+
+
+def bundle_of(spec: dict) -> PersonaBundle:
+    """The persona a file states (`cli.py`): `name`, `blurb`, `moves` and `blocks`, and `chains`, its attention chains —
+    without them, the one chain of its own moves. `ValueError` saying what is missing or cannot be read."""
+    try:
+        name, moves = spec["name"], tuple(Move(m["name"], tuple(m.get("cues", ()))) for m in spec["moves"])
+        cor = PersonaSpec(name=name, blurb=spec.get("blurb", ""), moves=moves)
+        blocks = tuple(Block(kind=b["kind"], body=b["body"], lang=b.get("lang", "prose")) for b in spec.get("blocks", ()))
+        return PersonaBundle(name=name, blurb=cor.blurb, blocks=blocks, cors=(cor,),
+                             acs=tuple(spec.get("chains") or [cor_chain(cor)]))
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(f"this is no persona's file: it needs a `name` and `moves`, each with a `name`, and of each of its "
+                         f"`blocks` a `kind` and a `body` ({type(exc).__name__}: {exc})") from exc

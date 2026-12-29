@@ -36,8 +36,8 @@ import chainaios
 
 system = chainaios.roll_up_algebra(
     "triage",                                   # the domain
-    ["[Symptom] ⇒ [Scope] ⇒ |Severity|",        # one or more attention chains (atoms)
-     "[Repro] ⇒ [Localize] ⇒ |Cause|"],
+    ["[NameTheSymptom] ⇒ [AskWhoIsHit] ⇒ |SetTheSeverity|",        # one or more attention chains (atoms)
+     "[ReproduceIt] ⇒ [LocateTheFault] ⇒ |NameTheCause|"],
     db="cc.db", skills_dir="skills", out_dir="dist", persona_root="personas",
 )
 assert system.closed                            # ← the closure proof
@@ -45,10 +45,23 @@ assert system.closed                            # ← the closure proof
 # system.persona_dir                  → the domain-specific persona AIOS dir
 ```
 
+**Each term is an act: what is done there, beginning with its verb.** A chain of topics is a table of contents, and steers nobody.
+
+- right, for a house plant that wilts: `[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|`
+- wrong: `[Soil] ⇒ [Leaves] ⇒ [Place] ⇒ |Diagnosis|`, the same work said as four things; nobody can do a `[Soil]`
+
+Read each term as an order to somebody: "feel the soil" can be obeyed, "soil" can't. The gate holds the shape alone and lets the wrong one by, so this is yours to look at.
+
+Given as `{name: (chain, description)}` in place of the list, each chain has a name of its own and a description: a line that
+begins with WHEN and says at what moment it is needed, by which it is found.
+
 `roll_up_algebra` returns a `BanditChainSystem`: the minted `ac`/`cor`/`sc` skill
 dirs, the `persona_dir`, the organizing `tree_root`, and `closed: bool`.
 
 ## The persona it produces (the domain-specific agent)
+
+What follows is a persona's folder. A whole agent for somebody's work, with a role of its own, a tree it searches and a check, is
+made by one command: the plugin's skill `make-agent`. An agent that needs another beside it mints it, by its own rules.
 
 A persona **IS a `CLAUDE.md` inside a dir (an AIOS)** — not a single SKILL.md.
 `roll_up_algebra` writes `persona_dir/` with:

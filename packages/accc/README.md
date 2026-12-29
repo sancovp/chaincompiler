@@ -13,6 +13,13 @@ catches its grammar:
 [Focus_1] ⇒ [Focus_2] ⇒ ... ⇒ |Held|
 ```
 
+**Each term is an act: what is done there, beginning with its verb.** A chain of topics is a table of contents, and steers nobody.
+
+- right, for a house plant that wilts: `[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|`
+- wrong: `[Soil] ⇒ [Leaves] ⇒ [Place] ⇒ |Diagnosis|`, the same work said as four things; nobody can do a `[Soil]`
+
+Read each term as an order to somebody: "feel the soil" can be obeyed, "soil" can't. The gate holds the shape alone and lets the wrong one by, so this is yours to look at.
+
 ACCC is a **compiler-compiler**, not a compiler: `forge()` mints a *new* AC
 language for a task/domain (it doesn't just compile one chain). Each forged
 language is a rulecatcher scope holding the ratified grammar; `gate()` enforces
@@ -40,6 +47,8 @@ the attention chain that powers it.
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install chaincompiler-accc
 ```
 
@@ -51,10 +60,15 @@ clone the repository and run `./install.sh`, which installs all fifteen editable
 ## Run
 
 ```bash
-accc demo                                          # forge 2 AC languages, gate, prime
-accc forge debug examples/debug.ac --strict        # mint a domain AC language (examples/ is in a clone of the repository)
-pytest                                             # from a clone: 6 tests
+accc demo
+printf '%s\n' '[NameTheSymptom] ⇒ [ReproduceIt] ⇒ |LocateTheFault|' '[NameTheSymptom] ⇒ [ReadTheLogs] ⇒ |LocateTheFault|' > debug.ac
+accc forge debug debug.ac --strict
+pytest
 ```
+
+- `accc demo`: forge 2 AC languages, gate, prime
+- `accc forge debug debug.ac --strict`: mint a domain AC language from the chains of a file, one to a line
+- `pytest`: from a clone: 6 tests
 
 ## What the demo shows
 
@@ -62,17 +76,18 @@ pytest                                             # from a clone: 6 tests
    distinct attention-chain languages, induced from examples.
 2. **prime** the debug language → grammar + a compiled attention block.
 3. **gate** a valid debug AC → `clean ✓`.
-4. **gate** an off-domain chain (`[Goal] ⇒ …` in the debug language) → rejected
+4. **gate** an off-domain chain (`[StateTheGoal] ⇒ …` in the debug language) → rejected
    with verdict **`orthogonal`** (valid identifier, wrong vocabulary → steerable),
-   fix: insert `Symptom`.
+   fix: insert `NameTheSymptom`.
 
 ## API (what CORCC consumes)
 
 ```python
 from accc import forge, gate, prime, attention_block, parse_ac
 
+debug_examples = ["[NameTheSymptom] ⇒ [ReproduceIt] ⇒ |LocateTheFault|", "[NameTheSymptom] ⇒ [ReadTheLogs] ⇒ |LocateTheFault|"]
 lang = forge("debug", debug_examples, db=".accc.db", strict=True)
-violations, fixes = gate(lang, "[Symptom] ⇒ [Repro] ⇒ |Localize|")
-block = attention_block("debug", "[Symptom] ⇒ [Repro] ⇒ |Localize|")
-foci, held = parse_ac("[Symptom] ⇒ [Repro] ⇒ |Localize|")
+violations, fixes = gate(lang, "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ |LocateTheFault|")
+block = attention_block("debug", "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ |LocateTheFault|")
+foci, held = parse_ac("[NameTheSymptom] ⇒ [ReproduceIt] ⇒ |LocateTheFault|")
 ```

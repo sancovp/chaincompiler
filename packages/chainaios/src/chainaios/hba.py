@@ -14,24 +14,22 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Optional, Tuple
 
+from accc import IN_A_LINE
+
+from .aios import Folder
 from .gba import GBA, make_gba, default_rule_blocks
 from chaincompiler import slugify   # the CC base
+from chaincompiler.standing import place_texts, refuse_changed
 from chaincompiler.syntax import Field, Legend, Persona, Piece, Text, register_syntax, rune_legend
 
 
 @dataclass
-class HBA:
+class HBA(Folder):
     """A HierarchicalBanditAgent AIOS (a GBA + seat subagent defs)."""
     domain: str
     root: Path
     gba: GBA
 
-    @property
-    def claude_md(self) -> Path: return self.root / "CLAUDE.md"
-    @property
-    def agents_dir(self) -> Path: return self.root / ".claude" / "agents"
-    @property
-    def rules_dir(self) -> Path: return self.root / ".claude" / "rules"
 
 
 @register_syntax
@@ -103,7 +101,7 @@ def _select_agent_def(domain: str, root_node: str) -> str:
                 f"(start at the root, `.claude/skills/0-{root_node}/SKILL.md`).",
                 "2. **Neural-match**: judge whether any hit *truly* fits the task — not just keyword overlap.",
                 "3. Return ONE line: `EXEC <skill-name>` if a golden chain fits, else "
-                "`CONSTRUCT <name>: <attention-chain>` describing the gap to fill.",
+                "`CONSTRUCT <name>: <attention-chain>` for the gap to fill, " + IN_A_LINE + ".",
             ])),
             returns=Text(text="Return only the decision. You do not execute and you do not construct.")).render(),
     ])
@@ -143,13 +141,13 @@ def make_hba(domain: str, root: str | Path, *, atoms: list[str]) -> HBA:
              "02-the-law.md": base["02-the-law.md"],
              "03-kb-reward.md": base["03-kb-reward.md"]}
 
+    agents = Folder(root).agents_dir
+    seats = {"select-agent.md": _select_agent_def(domain, root_node), "construct-agent.md": _construct_agent_def(domain)}
+    refuse_changed(agents, seats)                                        # asked before the first write
     g = make_gba(domain, root, atoms=atoms,
                  role_block=_hba_role(domain), rule_blocks=rules)
 
     # the seat subagent defs (survive re-materialize: _apply_tree only touches CLAUDE.md/.claude/rules)
-    agents = root / ".claude" / "agents"
-    agents.mkdir(parents=True, exist_ok=True)
-    (agents / "select-agent.md").write_text(_select_agent_def(domain, root_node))
-    (agents / "construct-agent.md").write_text(_construct_agent_def(domain))
+    place_texts(agents, seats)
 
     return HBA(domain=domain, root=root, gba=g)

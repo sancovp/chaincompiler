@@ -160,6 +160,8 @@ See [examples/runes.txt](https://github.com/sancovp/chaincompiler/blob/main/pack
 ## Installation
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install rulecatcher
 ```
 

@@ -30,17 +30,17 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Changelog gate (require a new README entry)
+      - name: Changelog gate (require a new entry)
         run: python3 scripts/check_changelog.py --require-new
 
       - name: Regenerate site + roadmap SVG from sources
         run: python3 scripts/update_site.py
 
-      - name: Fail if generated site or board is stale (not committed)
+      - name: Fail if the generated site or roadmap image is stale (not committed)
         run: |
-          GEN="site/data.json assets/roadmap.svg .claude/rules/chaincompiler_states.md"
+          GEN="site/data.json assets/roadmap.svg"
           if ! git diff --quiet -- $GEN || [ -n "$(git ls-files --others --exclude-standard -- $GEN)" ]; then
-            echo "::error::a generated file (site/data.json, assets/roadmap.svg or the board) is stale — run scripts/update_site.py and commit."
+            echo "::error::a generated file (site/data.json or assets/roadmap.svg) is stale — run scripts/update_site.py and commit."
             git --no-pager diff --stat -- $GEN
             exit 1
           fi

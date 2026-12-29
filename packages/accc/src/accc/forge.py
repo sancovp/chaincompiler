@@ -8,6 +8,7 @@ body as SKILL.md) lives in `chaincompiler.forge`; ACCC specializes it to attenti
 from __future__ import annotations
 
 # made FROM CC — the generic forge core (CC re-exports APE's write_skill/learn/gate underneath):
+from chaincompiler.level import Level
 from chaincompiler import (
     Language,
     forge as _forge,
@@ -18,6 +19,7 @@ from chaincompiler import (
 
 from chaincompiler.forge import Misplaced, chains
 
+from .acts import IN_A_LINE
 from .render import attention_block, parse_ac
 
 
@@ -26,7 +28,7 @@ def forge(name: str, examples: list[str], *, db: str, strict: bool = False, repl
 
     strict=False  → learn the SHAPE only (next_kind): any focus vocabulary is allowed.
     strict=True   → also pin the focus vocabulary (next_token): the gate enforces
-                    domain-specific foci (e.g. a debug AC must open on a Symptom).
+                    domain-specific foci (e.g. a debug AC must open on NameTheSymptom).
     replace=True  → the language is made of these examples alone; what the name learned before is cleared first.
     Any example is learned from, one that is no attention chain too, so a caller can gate each line of a corpus against
     the others and name the one that fails: the refusal is `gate`'s and `package`'s.
@@ -52,8 +54,9 @@ def grammar(language: Language) -> list[str]:
     return _grammar(language)
 
 
-def package(name: str, ac: str, *, out_dir: str, description: str | None = None):
-    """Compile an attention chain to a publishable `<name>/SKILL.md` package.
+def package(name: str, ac: str, *, out_dir: str, description: str | None = None, requires=(), makes=()):
+    """Compile an attention chain to a publishable `<name>/SKILL.md` package. `requires` and `makes` name the parts that go in and
+    come out (`chaincompiler.level`); a page that is given neither is what it was.
 
     The body is a markdown file carrying the AC in its custom syntax + how to use
     it. The dir/SKILL.md wrapper is just so any agent auto-loads it.
@@ -77,7 +80,7 @@ def package(name: str, ac: str, *, out_dir: str, description: str | None = None)
         "## How to use it",
         attention_block(name, ac),
     ])
-    return _package(name, body, out_dir=out_dir, description=desc, extra={"kind": "attention-chain"})
+    return _package(name, body, out_dir=out_dir, description=desc, extra={"kind": "attention-chain", **Level.told(name, requires, makes).says()})
 
 
 def prime(language: Language, exemplar: str) -> str:
@@ -97,5 +100,5 @@ def prime(language: Language, exemplar: str) -> str:
         block,
         "",
         "## Directive",
-        "Emit attention chains in this language. End on a bounded |Held| focus.",
+        f"Emit attention chains in this language, {IN_A_LINE}. End on a bounded |Held| focus.",
     ])

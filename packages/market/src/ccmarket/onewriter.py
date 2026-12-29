@@ -64,10 +64,14 @@ def one_writer(path: Path):
 
 
 def write_whole(path: Path, value: Any) -> None:
-    """Write `value` as JSON so that a reader finds the file as it was or as it is now, never a part of it — save where
-    there is no putting a new file in its place: a name that is no file on disk, a folder that takes none."""
+    """Write `value` as JSON, whole or not at all (`write_text_whole`)."""
+    write_text_whole(path, json.dumps(value, indent=2) + "\n")
+
+
+def write_text_whole(path: str | Path, text: str) -> None:
+    """Write `text` so that a reader finds the file as it was or as it is now, never a part of it, also where the writer is broken
+    off — save where there is no putting a new file in its place: a name that is no file on disk, a folder that takes none."""
     path = Path(os.path.realpath(path))
-    text = json.dumps(value, indent=2) + "\n"
     if path.exists() and (not path.is_file() or not os.access(path.parent, os.W_OK)):
         path.write_text(text, encoding="utf-8")
         return

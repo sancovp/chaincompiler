@@ -24,7 +24,7 @@ cd "$(dirname "$0")"
 OLD=$(python3 scripts/superseded_installs.py) || { echo "install.sh: could not read this environment's installs; removing none" >&2; OLD=""; }
 if [ -n "$OLD" ]; then python3 -m pip uninstall -y $OLD; fi
 
-python3 -m pip install "setuptools>=77" "pydantic-stack-core>=0.1.4" "agent-prompt-engineering>=0.3.0" "agent-skilltree>=1.1.0" numpy lark pyyaml click "fastmcp>=4.1,<5"
+python3 -m pip install "setuptools>=77" "pydantic-stack-core>=0.1.4" "agent-prompt-engineering>=0.3.0" "agent-skilltree>=1.7.3" numpy lark pyyaml click "fastmcp>=4.1,<5"
 
 # The monorepo packages, editable. Layering (imports point DOWN, enforced by .importlinter):
 #   chainaios > sccc > corcc > accc > chaincompiler > prompt_engineering(APE).

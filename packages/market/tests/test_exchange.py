@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+from click.testing import CliRunner
 from skilltree import SkillTree, TreeNode
 from ccmarket import build_exchange, exchange_is_valid, load_exchange
 from skilltree.materialize import node_skill_md
@@ -42,6 +44,20 @@ def test_build_exchange_master_and_members(tmp_path: Path):
     assert str(tmp_path) not in body
     # each member tree is materialized + valid on its own
     assert node_skill_md(repo / "trees" / "cognition" / "reason", "reason").is_file()
+
+
+@pytest.mark.parametrize("mark", ["!`id`", "@secret.txt", "```!"])
+@pytest.mark.parametrize("name", ["p {} x", "{} x"])
+@pytest.mark.parametrize("where", ["name", "master", "tree"])
+def test_an_exchanges_file_carries_nothing_claude_code_would_act_on(tmp_path: Path, mark, name, where):
+    """The file may be anybody's, and its names go into the master's page and head."""
+    from ccmarket.cli import main
+    mpath = _two_tree_exchange(tmp_path)
+    told = json.loads(mpath.read_text())
+    (told["trees"][0] if where == "tree" else told)["master" if where == "master" else "name"] = name.format(mark)
+    mpath.write_text(json.dumps(told))
+    said = CliRunner().invoke(main, ["exchange", "build", str(mpath), str(tmp_path / "repo")])
+    assert said.exit_code == 1 and "nothing was written" in said.output and not (tmp_path / "repo").exists(), said.output
 
 
 def test_dead_master_breadcrumb_caught(tmp_path: Path):

@@ -29,7 +29,10 @@ def _print(a, fmt: str, out: Path) -> None:
         for s, p, o in emit(a, "triples"):
             click.echo(f"{s} —{p}→ {o}")
     else:
-        click.echo(emit(a, fmt, pantheon=CYCLE, out_dir=out))
+        try:
+            click.echo(emit(a, fmt, pantheon=CYCLE, out_dir=out))
+        except OSError as exc:                              # somebody's page stands where the skill would be written
+            raise click.ClickException(str(exc)) from exc
     viol = validate(a)
     click.echo(f"\n{'✓ valid' if not viol else '✗ ' + '; '.join(viol)}")
 

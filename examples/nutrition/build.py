@@ -20,10 +20,10 @@ Run:  python3 examples/nutrition/build.py     (after ./install.sh)
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-from chainaios.gba import make_gba, _apply_tree, _resolved, default_rule_blocks
+from chainaios.gba import make_gba, _apply_tree, _held_tree, default_rule_blocks
+from skilltree import TreeNode
 from chaincompiler.skillpack import skill_markdown, slugify
 
 HERE = Path(__file__).resolve().parent
@@ -107,9 +107,9 @@ def build(root: "Path | str" = AIOS) -> "object":
     g = make_gba(
         "nutrition", root,
         atoms=[
-            "[Targets] ⇒ [Current] ⇒ |Gaps|",     # gap-attn
-            "[Current] ⇒ [Limits] ⇒ |Caps|",      # cap-attn
-            "[Item] ⇒ [Interactions] ⇒ |Safe|",   # safety-attn
+            "[ReadTheTargets] ⇒ [AddUpTheDay] ⇒ |NameTheGaps|",     # gap-attn
+            "[AddUpTheDay] ⇒ [ReadTheLimits] ⇒ |NameTheExcess|",      # cap-attn
+            "[TakeOneItem] ⇒ [CheckWhatItMeets] ⇒ |SayIfItIsSafe|",   # safety-attn
         ],
         blurb=("in the nutrition domain: read a day's intake against a goal profile, compute its "
                "gaps and caps with the dietc tools, recommend patches that fill gaps without "
@@ -121,7 +121,7 @@ def build(root: "Path | str" = AIOS) -> "object":
     # 2. append the two flow-skills (same mechanism make_gba uses for the loop flow):
     #    write the body to the persisted src scratch, add a tree node, re-materialize + re-index.
     src = root.parent / f".{root.name}.src"
-    tree_dict = _resolved(json.loads(g.manifest.read_text()), g.root)   # gba.json stores paths relative to the AIOS root
+    tree = _held_tree(g)
     for name, kind, desc, body in [
         ("nutrition-recommend", "cor", "the patch decision, spoken — weigh gaps vs caps → decide", RECOMMEND),
         ("compile-day", "sc", "the nutrition pipeline: load → day-state → gapcap → patch → safety → render", COMPILE_DAY),
@@ -129,9 +129,8 @@ def build(root: "Path | str" = AIOS) -> "object":
         d = src / name
         d.mkdir(parents=True, exist_ok=True)
         (d / "SKILL.md").write_text(skill_markdown(name, desc, body))
-        tree_dict["children"].append(
-            {"name": slugify(name), "kind": kind, "description": desc, "skill_src": str(d)})
-    viol, n, _lords = _apply_tree(g, tree_dict)
+        tree.root.children.append(TreeNode(slugify(name), kind, description=desc, skill_src=str(d)))
+    viol, n, _lords = _apply_tree(g, tree)
     g.report.update({"violations": viol, "indexed_skills": n})
     g.closed = g.closed and viol == 0
     return g

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="ChainCompiler">
+  <rect width="1280" height="320" fill="#14161f"/>
+  <rect x="0" y="0" width="12" height="320" fill="#7c6cf2"/>
+  <text x="80" y="150" font-family="Helvetica, Arial, sans-serif" font-size="84" font-weight="700" fill="#f4f4f8">ChainCompiler</text>
+  <text x="80" y="220" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#b9bccb"><tspan x="80" dy="0">A compiler-compiler for cognition: write a few examples of a way to think, and</tspan><tspan x="80" dy="40">get a skill, a chain of skills or an agent from them.</tspan></text>
+</svg>

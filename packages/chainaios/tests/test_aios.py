@@ -448,18 +448,110 @@ def test_an_aios_adopted_and_checked_walks_its_folder_once(tmp_path: Path, monke
     import chainaios.aios as mod
     root = a_project(tmp_path)
     _nested_aios(root)
-    walks, second = [], []
-    real, real_folders = mod._walk, mod._folders
-    monkeypatch.setattr(mod, "_walk", lambda r, *more: walks.append(r) or real(r, *more))
+    listed, second = [], []
+    real, real_folders = mod._listing, mod._folders
+    monkeypatch.setattr(mod, "_listing", lambda f: listed.append(f) or real(f))
     monkeypatch.setattr(mod, "_folders", lambda r, names=False: second.append(Path(r)) or real_folders(r, names))
     a = Aios.adopt(root, write=False)
     report = a.check()
     a.skills()
     a.find_skill("run-it")
     a.find_skill("no-such-skill")
-    assert walks == [root.resolve()]
+    assert str(root.resolve()) in listed and len(listed) == len(set(listed))      # each folder listed once, nested ones too
     assert any(f["kind"].startswith("no-") for f in report["findings"])      # the AIOS detector's chain check ran
     assert root.resolve() not in [f.resolve() for f in second]                # and read the walk, never walked again
+
+
+def _listings(monkeypatch) -> list[str]:
+    import chainaios.aios as mod
+    listed, real = [], mod._listing
+    monkeypatch.setattr(mod, "_listing", lambda f: listed.append(f) or real(f))
+    return listed
+
+
+def test_a_nested_aios_is_walked_only_when_a_name_is_looked_for_past_it(tmp_path: Path, monkeypatch):
+    """What lies below a folder carrying a devdir is entered at its place in the walk's order, and only when no folder
+    before it carries the name: a name found in the AIOS's own first folders costs no walk of the AIOSes inside it."""
+    root = tmp_path / "outer"
+    for d in (".claude/skills/entry", "inner/.claude/skills/deep", "zlast/late"):
+        (root / d).mkdir(parents=True)
+    for d, name in ((".claude/skills/entry", "entry"), ("inner/.claude/skills/deep", "deep"), ("zlast/late", "late")):
+        (root / d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: d\n---\n")
+    (root / "CLAUDE.md").write_text("# outer\n\nIts starting skillchain is `entry`.\n")
+    top, below = root.resolve(), str(root.resolve() / "inner" / ".claude")
+    listed = _listings(monkeypatch)
+    a = Aios.adopt(root, write=False, record=False)
+    a.check()
+    assert below not in listed
+    assert a.find_skill("late") == top / "zlast" / "late" and listed.count(below) == 1       # it lies past the nested one
+    assert a.find_skill("deep") == top / "inner" / ".claude" / "skills" / "deep" and listed.count(below) == 1
+
+
+def test_a_change_inside_a_nested_aios_a_name_was_found_in_is_seen_by_the_next_check(tmp_path: Path):
+    root = tmp_path / "outer"
+    (root / ".claude").mkdir(parents=True)
+    deep = root / "inner" / ".claude" / "skills" / "entry"
+    deep.mkdir(parents=True)
+    (deep / "SKILL.md").write_text("---\nname: entry\ndescription: d\n---\n")
+    (root / "CLAUDE.md").write_text("# outer\n\nIts starting skillchain is `entry`.\n")
+    a = Aios.adopt(root, write=False, record=False)
+    assert "missing-starting-skillchain" not in {f["kind"] for f in a.check()["findings"]}
+    (deep / "SKILL.md").unlink()
+    assert "missing-starting-skillchain" in {f["kind"] for f in a.check()["findings"]}
+
+
+def test_a_skill_removed_after_the_walk_is_no_skill_and_stops_no_reader(tmp_path: Path):
+    """Other programs work in the folder a viewer measures: a `SKILL.md` gone between the walk and the read is skipped."""
+    root = tmp_path / "outer"
+    for d in (".claude/skills/a", "inner/.claude/skills/b", "z/wanted"):
+        (root / d).mkdir(parents=True)
+        (root / d / "SKILL.md").write_text(f"---\nname: {'entry' if d[0] == 'z' else 'other'}\ndescription: d\n---\n")
+    a = Aios.adopt(root, write=False, record=False)
+    a._measure()                                                 # the walk is taken; nothing in it was read
+    (root / ".claude" / "skills" / "a" / "SKILL.md").unlink()
+    assert a.find_skill("entry") == root.resolve() / "z" / "wanted"
+    assert [s.name for s in a.skills()] == ["entry"]
+
+
+def test_a_folder_the_caller_leaves_out_is_never_entered(tmp_path: Path, monkeypatch):
+    root = a_project(tmp_path)
+    (root / "devspace" / "copy" / "run-too").mkdir(parents=True)
+    (root / "devspace" / "copy" / "run-too" / "SKILL.md").write_text("---\nname: run-too\ndescription: d\n---\n")
+    (root / "devspace" / "copy" / "pick" / "one").mkdir(parents=True)
+    (root / "devspace" / "copy" / "pick" / "one" / "SKILL.md").write_text("---\nname: one\ndescription: d\n---\n")
+    whole = Aios.adopt(root, write=False, record=False)
+    assert whole.find_skill("run-too") and whole.options("pick")
+    listed = _listings(monkeypatch)
+    a = Aios.adopt(root, write=False, record=False, leave_out=["devspace"])
+    a.check()
+    assert a.find_skill("run-too") is None and not a.options("pick")
+    left = str(root.resolve() / "devspace")
+    assert str(root.resolve()) in listed and not [f for f in listed if f == left or f.startswith(left + os.sep)]
+    assert "leave_out" not in a.manifest
+    assert {s.name for s in a.skills()} == {s.name for s in whole.skills()} - {"run-too", "one"}
+    for outside in ("..", "../x", str(root), "."):
+        with pytest.raises(Refused):
+            Aios.adopt(root, write=False, record=False, leave_out=[outside])
+
+
+def test_a_measure_keeps_of_a_folder_only_what_its_readers_ask(tmp_path: Path):
+    """Five hundred folders of forty files each cost the measure their paths and times, and none of their file names."""
+    import tracemalloc
+    root = tmp_path / "big"
+    (root / ".claude").mkdir(parents=True)
+    for i in range(500):
+        d = root / "src" / f"folder-{i}"
+        d.mkdir(parents=True)
+        for j in range(40):
+            (d / f"a-file-with-a-name-of-some-length-{j}.txt").touch()
+    a = Aios.load(Aios.adopt(root, record=False).root)
+    tracemalloc.start()
+    try:
+        a._measure()
+        kept = tracemalloc.get_traced_memory()[0]
+    finally:
+        tracemalloc.stop()
+    assert kept < 400 * 500, f"{kept} bytes for 500 folders"
 
 
 def test_each_skill_file_is_read_at_most_once_for_every_name_an_aios_resolves(tmp_path: Path, monkeypatch):

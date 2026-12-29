@@ -9,6 +9,7 @@ import click
 
 from chaincompiler.forge import chains, says
 
+from .acts import IN_A_LINE, advice
 from .forge import forge, gate, grammar, prime
 from .notation import SEED_LANGUAGES
 from .render import parse_ac
@@ -20,7 +21,7 @@ def main() -> None:
     """Attention-Chain Compiler-Compiler."""
 
 
-@main.command()
+@main.command(epilog=f"How a chain is written: {IN_A_LINE}.")
 @click.argument("name")
 @click.argument("examples_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--db", default=".accc.db")
@@ -37,6 +38,8 @@ def forge_cmd(name: str, examples_file: Path, db: str, strict: bool) -> None:
     click.echo(f"forged '{lang.name}' (scope {lang.scope}, {lang.rule_count} rules):")
     for line in grammar(lang):
         click.echo("  " + line)
+    for said in filter(None, map(advice, examples)):
+        click.echo(said)
 
 
 main.add_command(forge_cmd, name="forge")
@@ -59,15 +62,15 @@ def demo() -> None:
                    "(distinct from generic — domain-specific attention)")
 
         click.echo("\n══ 3. PRIME — the re-injectable attention block for the debug language ══")
-        click.echo(prime(debug, "[Symptom] ⇒ [Logs] ⇒ [Hypothesis] ⇒ |Localize|"))
+        click.echo(prime(debug, "[NameTheSymptom] ⇒ [ReadTheLogs] ⇒ [GuessTheCause] ⇒ |LocateTheFault|"))
 
         click.echo("\n══ 4. GATE — a valid debug AC (should pass) ══")
-        good = "[Symptom] ⇒ [Repro] ⇒ [Diff] ⇒ |Localize|"
+        good = "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ [ReadTheDiff] ⇒ |LocateTheFault|"
         v, _ = gate(debug, good)
         click.echo(f"  {good}\n    → {'clean ✓' if not v else 'REJECTED'}")
 
         click.echo("\n══ 5. GATE — an off-domain AC (planning foci in the debug language) ══")
-        wrong = "[Goal] ⇒ [Constraints] ⇒ [Evidence] ⇒ |Plan|"
+        wrong = "[StateTheGoal] ⇒ [ListTheConstraints] ⇒ [WeighTheEvidence] ⇒ |ChooseThePlan|"
         v, _ = gate(debug, wrong)
         if v:
             click.echo(f"  {wrong}\n    ✗ {says(v[0])}")

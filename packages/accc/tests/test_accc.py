@@ -8,16 +8,16 @@ from accc.notation import DEBUG_AC, GENERIC_AC
 
 
 def test_parse_ac_extracts_foci_and_held():
-    foci, held = parse_ac("[Symptom] ⇒ [Repro] ⇒ [Hypothesis] ⇒ |Localize|")
-    assert foci == ["Symptom", "Repro", "Hypothesis"]
-    assert held == "Localize"
+    foci, held = parse_ac("[NameTheSymptom] ⇒ [ReproduceIt] ⇒ [GuessTheCause] ⇒ |LocateTheFault|")
+    assert foci == ["NameTheSymptom", "ReproduceIt", "GuessTheCause"]
+    assert held == "LocateTheFault"
 
 
 def test_attention_block_renders_ordered_foci():
-    block = attention_block("debug", "[Symptom] ⇒ [Repro] ⇒ |Localize|")
-    assert "1. Symptom" in block
-    assert "2. Repro" in block
-    assert "Hold: Localize" in block
+    block = attention_block("debug", "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ |LocateTheFault|")
+    assert "1. NameTheSymptom" in block
+    assert "2. ReproduceIt" in block
+    assert "Hold: LocateTheFault" in block
 
 
 def test_forge_two_distinct_languages(tmp_path: Path):
@@ -32,10 +32,10 @@ def test_strict_debug_language_gates_off_domain_chain(tmp_path: Path):
     db = str(tmp_path / "ac.db")
     debug = forge("debug", DEBUG_AC, db=db, strict=True)
     # valid debug chain passes
-    ok, _ = gate(debug, "[Symptom] ⇒ [Repro] ⇒ [Diff] ⇒ |Localize|")
+    ok, _ = gate(debug, "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ [ReadTheDiff] ⇒ |LocateTheFault|")
     assert ok == []
     # off-domain planning chain is rejected by the pinned vocabulary
-    bad, _ = gate(debug, "[Goal] ⇒ [Constraints] ⇒ [Evidence] ⇒ |Plan|")
+    bad, _ = gate(debug, "[StateTheGoal] ⇒ [ListTheConstraints] ⇒ [WeighTheEvidence] ⇒ |ChooseThePlan|")
     assert bad, "strict debug language should reject off-domain foci"
 
 
@@ -53,7 +53,7 @@ def test_default_description_yields_parseable_frontmatter(tmp_path: Path):
 
     from accc import package
 
-    path = package("yamlcheck", "[Symptom] ⇒ [Repro] ⇒ |Localize|", out_dir=str(tmp_path))
+    path = package("yamlcheck", "[NameTheSymptom] ⇒ [ReproduceIt] ⇒ |LocateTheFault|", out_dir=str(tmp_path))
     front = path.read_text(encoding="utf-8").split("---")[1]
     meta = yaml.safe_load(front)  # raises on the ': ' defect
     assert meta["name"] == "yamlcheck"

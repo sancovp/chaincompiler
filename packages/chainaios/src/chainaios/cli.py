@@ -3,10 +3,14 @@ from __future__ import annotations
 
 import functools
 from pathlib import Path
+import re
+import shlex
+import sys
 import tempfile
 
 import click
 
+from accc import IN_A_LINE
 from corcc.notation import Move, PersonaSpec
 
 from .construct import construct_language
@@ -35,6 +39,16 @@ def says_why(command):
         except OSError as exc:
             raise click.ClickException(str(exc))
     return run
+
+
+def advise(domain: str, atoms: tuple[str, ...]) -> None:
+    """Say a word of advice under what was made, for each of its attention chains whose terms read as topics."""
+    from accc import advice
+    from .gba import named_atoms
+    named = named_atoms(domain, list(atoms))
+    for said in filter(None, map(advice, named.values() if isinstance(named, dict) else named)):
+        click.echo(f"  {said} What was made stands as it is: a chain written anew goes beside it by `gba construct`, or "
+                   "into an agent of another folder.")
 
 
 class CommandLast(click.Command):
@@ -80,7 +94,7 @@ def demo() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         bundle = construct_language(
             "triage",
-            ac_chain="[Symptom] ⇒ [Scope] ⇒ [Change] ⇒ |Severity|",
+            ac_chain="[NameTheSymptom] ⇒ [AskWhoIsHit] ⇒ [FindWhatChanged] ⇒ |SetTheSeverity|",
             cor_persona=TRIAGE,
             db=str(Path(tmp) / "cc.db"),
             skills_dir=str(Path(tmp) / "skills"),
@@ -143,6 +157,285 @@ def persona_step(skill_dir: Path, advance: bool, confirm: bool, restart: bool) -
     click.echo(now["do"])
 
 
+@main.command("build")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--out", "out_dir", default=".", type=click.Path(file_okay=False, path_type=Path), show_default=True,
+              help="the folder the made thing's own folder is put in")
+@click.option("--give", "agent_folder", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None,
+              help="the folder of an agent that holds it from now on; made again, it takes the place of the one before")
+@says_why
+def build(file: Path, out_dir: Path, agent_folder: Path | None) -> None:
+    """Build the thing FILE tells: a workshop, a dinner, any kind of thing whose file says what it is made of and how its page looks.
+    FILE is such a file, or the page of a thing made before. Everything is tried first, and what does not fit is named."""
+    from chaincompiler import slugify
+    from chaincompiler.kind import Thing
+    thing = Thing.load(file)
+    gba = None
+    if agent_folder is not None:
+        from .gba import GIVEN, give_skill, load_gba, names_held, refuse_by_hand, skills_held
+        gba = load_gba(agent_folder)
+        refuse_by_hand(gba)
+        before = gba.root.parent / f".{gba.root.name}.src" / GIVEN / thing.name / "SKILL.md"
+        stood = Thing.made(before) if before.is_file() else None
+        if thing.name in names_held(gba) and stood != thing.kind.title:
+            raise ValueError(f"nothing was made: {agent_folder.name} holds {thing.name!r} already, "
+                             + (f"a {stood}, and this is a {thing.kind.title}" if stood else "and it was not made by this command")
+                             + ", so this would take it away. Give yours another `name`")
+        holds = skills_held(gba)
+        lacks = [said for said in thing.kind.named(thing.found) if slugify(said) not in holds]
+        if lacks:
+            raise ValueError(f"nothing was made: {agent_folder.name} has no {', no '.join(map(repr, lacks))}. It holds: "
+                             + ", ".join(sorted(holds)))
+    page = thing.make(out_dir)
+    click.echo(f"{thing.name}: a {thing.kind.title}  →  {page}")
+    if gba is not None:
+        for given in give_skill(gba, page.parent, again=stood is not None):
+            click.echo(f"  {agent_folder.name} holds it now  ·  [{given['coord']}] {given['name']}")
+            for copy in given["kept_beside"]:
+                click.echo(f"  what you had changed in the one before is kept: {copy}")
+
+
+@main.group()
+def chain() -> None:
+    """A chain that says what each step requires and makes: make one, ask how it stands, hand in a part, answer it."""
+
+
+_PROJECT = click.option("--project", default=".", type=click.Path(exists=True, file_okay=False, path_type=Path), help="the folder the chain is run in (default: here)")
+
+
+def _split(said: tuple[str, ...], what: str) -> dict[str, str]:
+    held = [s.partition("=") for s in said]
+    if any(not eq or not name.strip() for name, eq, _ in held):
+        raise ValueError(f"{what} is written `<the part's name>=<...>`")
+    return {name.strip(): value for name, _, value in held}
+
+
+def _stands(name: str, stand: dict) -> None:
+    """How a chain stands, in words; exit 0 closed, 3 waiting, 4 fallen, so that a program can tell the three apart."""
+    if stand["state"] == "closed":
+        click.echo(f"{name}: closed")
+        for part, by in {**stand["made"], **stand["answered"]}.items():
+            click.echo(f"  {part}  ·  {by}")
+        raise SystemExit(0)
+    if stand["state"] == "fallen":
+        click.echo(f"{name}: fallen at {stand['at']}, said by {stand['by']}: {stand['why']}")
+        raise SystemExit(4)
+    if stand["asks"]:
+        click.echo(f"{name}: waiting, before {stand['step']}")
+        for ask in stand["asks"]:
+            click.echo(f"  {ask['part']} is asked for  ·  " + (f"{', '.join(ask['may_answer'])} may give it" if ask["may_answer"] else "nobody is named who gives it, so nobody may: `chain who`") + (f"  ·  {ask['changed']}" if ask.get("changed") else ""))
+    else:
+        options = stand["next"]["options"]
+        click.echo(f"{name}: {stand['step']} is next. It makes {', '.join(stand['next']['makes'])}" + (f", one of {', '.join(options)}" if options else ""))
+        for why in stand["changed"]:
+            click.echo(f"  {why}, so it is made again")
+    for ask in stand["outside"]:
+        if ask["part"] not in {a["part"] for a in stand["asks"]}:
+            click.echo(f"  later, before {ask['step']}: {ask['part']} from outside  ·  "
+                       + (f"{', '.join(ask['may_answer'])} may give it" if ask["may_answer"] else "nobody is named who gives it, so nobody may: `chain who`"))
+    raise SystemExit(3)
+
+
+@chain.command("new")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--out", "out_dir", default=".", type=click.Path(file_okay=False, path_type=Path), show_default=True, help="the folder its skills are put in")
+@says_why
+def chain_new(file: Path, out_dir: Path) -> None:
+    """Make the chain FILE tells: a skill for each step, and one over them that says what the whole requires and makes."""
+    from .chain import make
+    page, whole = make(file, out_dir)
+    click.echo(f"{whole.name}  →  {page}")
+    click.echo(f"  from outside: {', '.join(whole.requires) or 'nothing'}  ·  it makes: {', '.join(whole.makes)}")
+
+
+@chain.command("stand")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@_PROJECT
+@click.option("--anew", is_flag=True, help="begin another run of it: what the one before made and was given counts no more, and stays on record. A no stays. Of a chain that asks, not for an agent in its seat")
+@says_why
+def chain_stand(folder: Path, project: Path, anew: bool) -> None:
+    """Say how the chain in FOLDER stands: closed (exit 0), waiting (3), with what is next or what is asked for and of whom, or
+    fallen (4), with where and why."""
+    from chaincompiler.level import Run
+    run = Run(folder, project, anew=anew)
+    _stands(run.name, run.stand())
+
+
+@chain.command("make")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("step")
+@click.option("--part", "parts", multiple=True, metavar="NAME=WORDS", help="a part the step made, in words")
+@click.option("--file", "files", multiple=True, metavar="NAME=FILE", help="a part the step made, as a file")
+@click.option("--broke", default=None, metavar="WHY", help="the step broke: nothing after it begins")
+@click.option("--by", required=True, help="who did it: agent:<name>, model:<name> or human:<name>")
+@_PROJECT
+@says_why
+def chain_make(folder: Path, step: str, parts: tuple[str, ...], files: tuple[str, ...], broke: str | None, by: str, project: Path) -> None:
+    """Hand in what STEP made, all it makes at once. A step that lacks one is refused by the part's name, and so is one whose
+    requirements nobody gave."""
+    from chaincompiler.level import Run
+    run = Run(folder, project)
+    if broke is not None:
+        _stands(run.name, run.fall(step, broke, by))
+    _stands(run.name, run.make(step, {**{n: {"value": v, "file": None} for n, v in _split(parts, "--part").items()},
+                                      **{n: {"value": None, "file": v} for n, v in _split(files, "--file").items()}}, by))
+
+
+@chain.command("give")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("part")
+@click.argument("words", required=False)
+@click.option("--file", default=None, type=click.Path(path_type=Path), help="the part is this file, in place of WORDS")
+@click.option("--no", default=None, metavar="WHY", help="say no to it, with the reason: the chain falls there")
+@click.option("--by", required=True, help="who answers, human:<name> or model:<name>: your word for it, since a command cannot know who sits there")
+@_PROJECT
+@says_why
+def chain_give(folder: Path, part: str, words: str | None, file: Path | None, no: str | None, by: str, project: Path) -> None:
+    """Answer a chain: give it PART, which it asks for from outside, or say no. Not for one who isn't named for it (`chain who`), nor for one
+    who made a part of this run, nor for an agent in its seat. Given a second time by somebody else, it is a look afterwards: the part stays, or the chain
+    falls. A no stays until it is taken back (`chain back`)."""
+    from chaincompiler.level import Run
+    run = Run(folder, project)
+    _stands(run.name, run.give(part, by, value=words, file=file, no=no))
+
+
+@chain.command("back")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("part")
+@click.option("--by", required=True, help="who takes it back: who said it, or one who is named for the part")
+@_PROJECT
+@says_why
+def chain_back(folder: Path, part: str, by: str, project: Path) -> None:
+    """Take back a no to PART. The chain then stands as it did before it was said; both stay on record."""
+    from chaincompiler.level import Run
+    run = Run(folder, project)
+    _stands(run.name, run.back(part, by))
+
+
+@chain.command("who")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("part")
+@click.argument("named", nargs=-1, required=True)
+@_PROJECT
+@says_why
+def chain_who(folder: Path, part: str, named: tuple[str, ...], project: Path) -> None:
+    """Say who may give PART: NAMED, human:<name> or model:<name>. It stands beside the chain and not in it."""
+    from chaincompiler.level import Run
+    Run(folder, project).who(part, list(named))
+    click.echo(f"{part}: {', '.join(named)} may give it")
+
+
+@chain.command("beside")
+@click.argument("folders", nargs=-1, required=True, type=click.Path(exists=True, path_type=Path))
+@says_why
+def chain_beside(folders: tuple[Path, ...]) -> None:
+    """Lay skills and chains side by side: each part one requires that none makes, and each one makes that none requires. It goes by the
+    names alone, so one name for two things looks joined, and two names for one look open."""
+    from chaincompiler.level import Level, beside
+    levels = [Level.of(f) for f in folders]
+    told = beside(levels)
+    for word, line in (("unmade", "required, and none of these makes it"), ("unrequired", "made, and none of these requires it")):
+        for part, names in told[word].items():
+            click.echo(f"{part}  ·  {line}: {', '.join(names)}")
+    dumb = [lv.name for lv in levels if not lv.says()]
+    if dumb:
+        click.echo(f"say neither what they require nor what they make: {', '.join(dumb)}")
+
+
+@main.command("make", hidden=True, context_settings={"ignore_unknown_options": True, "help_option_names": []})
+@click.argument("rest", nargs=-1, type=click.UNPROCESSED)
+def make_is_build(rest: tuple[str, ...]) -> None:
+    """Says the command's name, and does nothing else."""
+    raise click.UsageError(f"`make` is `build` now: {shlex.join(['chaincompiler', 'build', *rest])}")
+
+
+@main.group()
+def compiler() -> None:
+    """Compile a compiler from one file, and a family of compilers from its members."""
+
+
+@compiler.command("new")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--family", "family_file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None,
+              help="the family the compiler is one of: FILE is then the filled-in form, what the family shares left out")
+@click.option("--out", "out_dir", default=".", type=click.Path(file_okay=False, path_type=Path), show_default=True,
+              help="the folder the compiler's own folder is made in")
+@says_why
+def compiler_new(file: Path, family_file: Path | None, out_dir: Path) -> None:
+    """Make a chain compiler from FILE: how a new kind of chain is read, how it is written, its examples, and what it must
+    refuse. It is tried first; one that refuses an example, or takes a chain it must refuse, is not written."""
+    from chaincompiler.compiler import ChainCompiler, installed_as, make_package, read_spec
+    from chaincompiler.family import Family
+    spec = read_spec(file)
+    made = Family.load(family_file).fill(spec) if family_file else ChainCompiler.of(spec)
+    folder = make_package(made, out_dir)
+    taken = sum(len(given) for given in made.examples.values())
+    click.echo(f"{made.name}: it compiles {made.one}  →  {folder}")
+    click.echo(f"  tried: it takes its {taken} example(s), refuses each with an arrow taken out, and refuses "
+               f"{len(made.refuses)} chain(s) it must")
+    there, stood_on = installed_as(made.name, folder)
+    if not there:
+        click.echo(f"  use it: pip install -e {folder}  ·  {made.name} package <name> '<chain>' --out <folder>")
+        return
+    click.echo(f"  {made.name} is installed here already: {'; '.join(there)}")
+    if stood_on:
+        click.echo("  the made one stands on that itself, so under this name it can never be used beside it")
+        click.echo(f"  to use it: give it another `name` in {file}, and make it again")
+        return
+    at, own = shlex.quote(str(folder)), shlex.quote(f"{folder}/.venv")
+    click.echo("  in one environment only one of the two can answer, and nothing would say which; yours answers in one of its own:")
+    click.echo(f"    {shlex.quote(sys.executable)} -m venv {own}")
+    click.echo(f"    {own}/bin/pip install -e {at}")
+    click.echo(f"    {own}/bin/{made.name} package <name> '<chain>' --out <folder>")
+    click.echo(f"  or, for both in one environment: give it another `name` in {file}, and make it again")
+
+
+@compiler.command("use")
+@click.argument("compiler_file", metavar="COMPILER", type=click.Path(exists=True, path_type=Path))
+@click.argument("name")
+@click.argument("chain")
+@click.option("--out", "out_dir", default=".", type=click.Path(file_okay=False, path_type=Path), show_default=True,
+              help="the folder the skill's folder is made in")
+@says_why
+def compiler_use(compiler_file: Path, name: str, chain: str, out_dir: Path) -> None:
+    """Compile CHAIN to a skill NAME with COMPILER: a compiler's file, a made compiler's folder, or its page (`SKILL.md`)
+    wherever it stands, an agent's tree among the places. The compiler need not be installed."""
+    from chaincompiler.command import compile_one
+    from chaincompiler.compiler import ChainCompiler
+    click.echo(str(compile_one(ChainCompiler.load(compiler_file), name, chain, out_dir)))
+
+
+@compiler.command("family")
+@click.argument("name")
+@click.argument("compilers", nargs=-1, required=True, type=click.Path(exists=True, path_type=Path))
+@click.option("--out", "out_dir", default=".", type=click.Path(file_okay=False, path_type=Path), show_default=True,
+              help="the folder the family's two files are written in")
+@says_why
+def compiler_family(name: str, compilers: tuple[Path, ...], out_dir: Path) -> None:
+    """Find what COMPILERS share and what each fills in, and write the maker of such compilers: NAME.toml, and
+    NAME-form.toml, which asks for the rest. Each of COMPILERS is a compiler's file or a made compiler's folder."""
+    from chaincompiler.compiler import ChainCompiler
+    from chaincompiler.family import Family
+    if not re.fullmatch(r"[A-Za-z][\w-]*", name):
+        raise ValueError(f"a family cannot be called {name!r}: letters, digits, `_` and `-`, a letter first")
+    members = [ChainCompiler.load(path) for path in compilers]
+    family = Family.of(name, members)
+    files = {out_dir / f"{name}.toml": family.text(), out_dir / f"{name}-form.toml": family.blank_form(members[0])}
+    there = [str(path) for path in files if path.exists()]
+    if there:
+        raise FileExistsError(f"{' and '.join(there)} there already, and nothing is written over it")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for path, text in files.items():
+        path.write_text(text, encoding="utf-8")
+    click.echo(f"{name}: the family of {', '.join(family.members)}")
+    click.echo(f"  they share:     {', '.join(family.shared)}")
+    click.echo(f"  each fills in:  {', '.join(family.fills)}")
+    if family.may_fill:
+        click.echo(f"  and may:        {', '.join(family.may_fill)}")
+    click.echo(f"  a new one: fill in {out_dir / (name + '-form.toml')}, then chaincompiler compiler new <it> --family "
+               f"{out_dir / (name + '.toml')}")
+
+
 @main.group()
 def gba() -> None:
     """General BanditAgent — a persistent AIOS dir an agent goes to and BECOMES."""
@@ -152,20 +445,38 @@ def gba() -> None:
 @click.argument("domain")
 @click.argument("root", type=click.Path(path_type=Path))
 @click.option("--atom", "-a", "atoms", multiple=True, required=True,
-              help="an attention chain, named: -a 'read-change=[Diff] ⇒ [Risk] ⇒ |Understood|'. Give -a once per "
-                   "chain, every chain the agent starts with. A chain written without a name is called "
+              help="an attention chain, named: -a 'read-change=[ReadTheDiff] ⇒ [FindTheRisk] ⇒ |SayWhatItDoes|', "
+                   + IN_A_LINE + ". Give -a once per chain, every chain the agent starts with. A chain written without a name is called "
                    "<domain>-attention.")
+@click.option("--persona-json", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None,
+              help="JSON {name, blurb, moves:[{name, cues:[...]}]} — the agent's own chain of reasoning, in place of the "
+                   "default bandit")
+@click.option("--role", "role_file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None,
+              help="a text file: who the agent is, its CLAUDE.md. `personacc role <persona>` writes one")
+@click.option("--rules", "rules_dir", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None,
+              help="a folder of rules (*.md): each stands beside the four every agent has, or in place of the one whose "
+                   "file name it carries")
 @says_why
-def gba_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
+def gba_new(domain: str, root: Path, atoms: tuple[str, ...], persona_json: Path | None, role_file: Path | None,
+            rules_dir: Path | None) -> None:
     """Emit a persistent GBA AIOS at ROOT (CLAUDE.md + live tree + index + kb), holding every chain given with -a
     under the name given to it."""
-    from .gba import make_gba
-    g = make_gba(domain, root, atoms=list(atoms))
+    from .gba import default_rule_blocks, make_gba, refuse_where_one_stands
+    refuse_where_one_stands(root)
+    rules = None
+    if rules_dir:
+        own = {p.name: p.read_text(encoding="utf-8") for p in sorted(rules_dir.glob("*.md"))}
+        if not own:
+            raise ValueError(f"{rules_dir} holds no rule: a rule is a file ending in .md")
+        rules = {**default_rule_blocks(domain), **own}
+    g = make_gba(domain, root, atoms=list(atoms), persona=_persona_from(persona_json), rule_blocks=rules,
+                 role_block=role_file.read_text(encoding="utf-8") if role_file else None)
     click.echo(f"══ GBA '{domain}' → {g.root} ══")
     click.echo(f"  closed={g.closed}  ·  {g.report['indexed_skills']} skills indexed  ·  persona: CLAUDE.md")
     click.echo(f"  become it: cd {g.root} and run an agent there.")
     if g.report.get("recorded") is False:
         click.echo(f"  not on the record of made agents: {g.report.get('record_error')}")
+    advise(domain, atoms)
 
 
 def _persona_from(persona_json: Path | None):
@@ -200,6 +511,7 @@ def gba_mint(root: Path, name: str, atoms: tuple[str, ...], persona_json: Path |
     click.echo(f"minted '{name}' → {made.root}  (closed={made.closed}; its route in this agent's tree: "
                f"{made.report['route']})")
     click.echo(f"  become it: Read {made.root.name}/CLAUDE.md beside this agent's folder.")
+    advise(name, atoms)
 
 
 @gba.command("construct")
@@ -225,6 +537,29 @@ def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
     seat = persona.name if persona else "bandit (default selector)"
     click.echo(f"constructed '{name}' → {sysd.sc.parent.name}  (CoR seat: {seat}; "
                f"{g.report['indexed_skills']} skills now)")
+    advise(name, atoms)
+
+
+@gba.command("give")
+@click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("skills", nargs=-1, required=True, type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--under", default=None, help="the node of its tree they stand under, made when there is none: what a skill "
+              "chain can choose among, `[choice:<node>]`")
+@click.option("--again", is_flag=True, default=False, help="put one that was given before in place of the one it holds")
+@says_why
+def gba_give(root: Path, skills: tuple[Path, ...], under: str | None, again: bool) -> None:
+    """Give the GBA at ROOT each skill whose folder is named in SKILLS, made by whatever compiler: a ritual, a compiled
+    skill chain, a compiler that was made (its folder is a skill too). The agent holds a copy of the page and rebuilds
+    without the folder it came from."""
+    from .gba import give_skill, load_gba
+    g = load_gba(root)
+    for given in give_skill(g, *skills, under=under, again=again):
+        click.echo(f"gave [{given['coord']}] {given['name']}")
+        for copy in given["kept_beside"]:
+            click.echo(f"      the one it replaces was changed since it was given, or left no sign by which to tell: it is kept as {copy}")
+        if given["left"]:
+            click.echo(f"      its page alone is given; beside it stood {', '.join(given['left'])}")
+    click.echo(f"  {g.report['indexed_skills']} skills now")
 
 
 @gba.command("search")
@@ -269,20 +604,38 @@ def gba_check(root: Path) -> None:
     click.echo(f"closed={r['closed']}  ·  {r['skills']} skills  ·  {len(r['violations'])} violations  ·  "
                f"{len(r['missing_sources'])} missing sources  ·  tree matches manifest={r['tree_matches_manifest']}  ·  "
                f"{len(r['unlisted_skills'])} unlisted skills  ·  {len(r['unparsed_frontmatter'])} unparsed frontmatter"
-               f"  ·  {len(r['edited_bodies'])} edited bodies")
-    for kind in ("violations", "missing_sources", "unlisted_skills", "unparsed_frontmatter", "edited_bodies"):
+               f"  ·  {len(r['edited_bodies'])} edited bodies  ·  {len(r['changed_by_hand'])} changed by hand")
+    for kind in ("violations", "missing_sources", "unlisted_skills", "unparsed_frontmatter", "edited_bodies", "changed_by_hand"):
         for item in r[kind]:
             click.echo(f"  {kind}: {item}")
+    if r["changed_by_hand"]:
+        click.echo(f"  to keep what was changed: chaincompiler gba keep {root}  ·  to have it as it was made: chaincompiler gba rebuild {root} --keep-mine-beside")
     raise SystemExit(0 if r["closed"] else 1)
+
+
+@gba.command("keep")
+@click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@says_why
+def gba_keep(root: Path) -> None:
+    """Keep what was changed by hand in the GBA at ROOT: its CLAUDE.md, a lord's and its rules, each whole as it stands, go into its
+    manifest, so that every giving, constructing and rebuilding after writes them back word for word."""
+    from .gba import keep_by_hand
+    kept = keep_by_hand(root)
+    click.echo(f"kept: {', '.join(kept)}" if kept else "nothing was changed by hand, so there is nothing to keep")
 
 
 @gba.command("rebuild")
 @click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--keep-mine-beside", is_flag=True, help="copy each file changed by hand beside itself, as <its name>.mine, and write the agent as it was made")
 @says_why
-def gba_rebuild(root: Path) -> None:
-    """Write the GBA at ROOT again from its own manifest, its sources beside it (exit 1 when its tree has violations)."""
-    from .gba import rebuild_gba
-    viol, n, lords = rebuild_gba(root)
+def gba_rebuild(root: Path, keep_mine_beside: bool) -> None:
+    """Write the GBA at ROOT again from its own manifest, its sources beside it (exit 1 when its tree has violations). What was
+    changed by hand is refused, and `gba keep` keeps it."""
+    from .gba import by_hand, load_gba, rebuild_gba
+    if keep_mine_beside:
+        for name in by_hand(load_gba(root)):
+            click.echo(f"{name} is kept beside itself, as {Path(name).name}.mine, or the next free name of that kind")
+    viol, n, lords = rebuild_gba(root, mine_beside=keep_mine_beside)
     click.echo(f"rebuilt {Path(root).name}: {n} skills indexed · {lords} lords · {viol} violations")
     raise SystemExit(0 if viol == 0 else 1)
 
@@ -291,15 +644,44 @@ def gba_rebuild(root: Path) -> None:
 @click.argument("domain")
 @click.argument("root", type=click.Path(path_type=Path))
 @click.option("--atom", "-a", "atoms", multiple=True, required=True,
-              help="an attention chain for the HBA's tree")
+              help="an attention chain for the HBA's tree, " + IN_A_LINE)
 @says_why
 def gba_hba(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
     """Emit an HBA AIOS at ROOT: a GBA + select/construct seat subagents + the dispatch protocol."""
+    from .gba import refuse_where_one_stands
     from .hba import make_hba
+    refuse_where_one_stands(root)
     h = make_hba(domain, root, atoms=list(atoms))
     click.echo(f"══ HBA '{domain}' → {h.root} ══")
-    click.echo(f"  seats (subagents): {', '.join(p.name for p in sorted(h.agents_dir.glob('*.md')))}")
+    click.echo(f"  seats (subagents): {', '.join(f'{seat}.md' for seat in h.seats())}")
     click.echo(f"  dispatch protocol: .claude/rules/01-hba-dispatch.md  ·  base GBA tree + index")
+    advise(domain, atoms)
+
+
+@main.command("parts")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--out", "out_dir", required=True, type=click.Path(file_okay=False, path_type=Path),
+              help="the folder it is made in: one that is not there, or empty")
+@says_why
+def parts_cmd(file: Path, out_dir: Path) -> None:
+    """A thing's view of its own parts: FILE is JSON, {part: {about, chains: [...]}}; each part becomes a closed chain
+    system, and one tree stands over all of them. Exits 1 when it does not close."""
+    import json
+    from .bandit import hierarchicalize
+    try:
+        held = json.loads(file.read_text(encoding="utf-8"))
+        parts = {name: (said["about"], list(said["chains"])) for name, said in held.items()}
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(f"{file} names no parts: each needs what it is, `about`, and its `chains` ({exc})")
+    if not parts or not all(chains for _, chains in parts.values()):
+        raise ValueError(f"{file} names no part, or one with no chain")
+    if out_dir.exists() and any(out_dir.iterdir()):
+        raise FileExistsError(f"{out_dir} holds something already, and nothing is written over it")
+    view = hierarchicalize(workdir=out_dir, components=parts)
+    for system in view.systems:
+        click.echo(f"  {system.domain}: closed={system.closed}  ·  {system.report['sequence']}")
+    click.echo(f"closed={view.closed}  ·  {len(view.systems)} parts  ·  one tree over them: {view.tree_root}")
+    raise SystemExit(0 if view.closed else 1)
 
 
 @main.group()
@@ -433,7 +815,7 @@ def agent() -> None:
 
 
 @agent.command("seat")
-@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("folder", type=click.Path(file_okay=False, path_type=Path))
 @click.option("--scope", type=click.Choice(["user", "project"]), default="user",
               help="where its binding is recorded: the user's configuration folder, or a project's .claude/")
 @click.option("--project", type=click.Path(file_okay=False, path_type=Path), default=None,
@@ -445,15 +827,20 @@ def agent() -> None:
 @click.option("--admit-settings", is_flag=True, default=False,
               help="seat a folder that brings Claude Code settings of its own (.claude/settings.json), once you have read "
                    "them: every session of the agent loads them")
+@click.option("--keep-mine-beside", is_flag=True, help="copy a launcher or settings changed by hand beside itself, as <its name>.mine, and seat anew")
+@click.option("--check", is_flag=True, help="write nothing: say whether this seat would be refused, and why; FOLDER may not be there yet")
+@click.option("--desk", type=click.Path(file_okay=False, path_type=Path), default=None,
+              help="the one folder it works in when a person starts it, wherever they stand (default: the folder they start "
+                   "it from)")
 def agent_seat(folder: Path, scope: str, project: Path | None, make_default: bool, build_tool: bool,
-               admit_settings: bool) -> None:
+               admit_settings: bool, keep_mine_beside: bool, check: bool, desk: Path | None) -> None:
     """Write the launcher and settings of the agent at FOLDER — any AIOS with a manifest — beside it, and record its
     binding."""
     import json
     from .slot import Refused, seat
     try:
         report = seat(folder, scope=scope, project=project, make_default=make_default, build_tool=build_tool,
-                      admit_settings=admit_settings)
+                      admit_settings=admit_settings, desk=desk, mine_beside=keep_mine_beside, check=check)
     except Refused as exc:
         click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
         raise SystemExit(1)
@@ -477,6 +864,49 @@ def agent_record(source: Path) -> None:
     click.echo(json.dumps({"carried": [r["root"] for r in carried]}, indent=2))
 
 
+@agent.command("look")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+def agent_look(folder: Path) -> None:
+    """What the launcher of the agent at FOLDER asks before it starts Claude Code there, and it starts nothing itself: exits 1, saying
+    why, where your login or a key would go to an address it does not belong to, or where the folder's settings came or changed since the
+    seat; else prints a line `leave <name>` for each variable the launcher has to leave out,
+    and `with <settings>` where the project names plugins, or a page outside the folder would let the agent write anywhere, which this start is
+    to keep off. Its last line, `looked 1`, is what the launcher waits for: an end without it is no answer. CHAINCOMPILER_LOGIN_TO holds the addresses
+    your login may go to."""
+    import os
+    import shlex
+    from .slot import LOGIN_TO_ENV, PROJECT_ENV, Refused, look, notices, settings_for
+    folder = folder.resolve()
+    launcher = folder.parent / f"run-{folder.name}"
+    project = Path(os.environ[PROJECT_ENV]).resolve() if os.environ.get(PROJECT_ENV) else None
+    try:
+        env, _, why, _ = look(folder, dict(os.environ), tuple(os.environ.get(LOGIN_TO_ENV, "").split()),
+                              f"env {LOGIN_TO_ENV}={{}} {shlex.quote(str(launcher))}", project=project)
+    except Refused as exc:                                     # what lies there cannot be read, or is too much to be
+        why = str(exc)
+    if why:
+        raise click.ClickException(why)
+    for name in sorted(set(os.environ) - set(env)):
+        click.echo(f"leave {name}")
+    settings = settings_for(folder, project)[0]
+    if settings:
+        click.echo(f"with {settings}")
+    for told in notices(folder, project, env):
+        click.echo(f"{launcher.name}: {told}", err=True)
+    click.echo("looked 1")                                                        # the answer: a version that doesn't ask all this cannot say it
+
+
+@agent.command("tidy", hidden=True)
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("transcript", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+def agent_tidy(folder: Path, transcript: Path) -> None:
+    """What the launcher does once the agent of a call has ended: the keys it was started with are taken out of what was said, since the
+    program that called may be gone by then."""
+    import os
+    from .slot import tidy
+    tidy(folder.resolve(), transcript, dict(os.environ))
+
+
 @agent.command("call")
 @click.argument("task", required=False)
 @click.option("--task-file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
@@ -484,21 +914,46 @@ def agent_record(source: Path) -> None:
               help="the folder the agent makes things in (default: here)")
 @click.option("--name", default=None, help="which bound agent, when the binding holds more than one")
 @click.option("--timeout", type=int, default=3600, help="seconds before the call is stopped")
+@click.option("--model", default=None, help="the model it is to run on (default: the agent's own choice)")
+@click.option("--at", default=None, help="the address that model is reached at, http(s)://…; it is given no login and no key of "
+                                         "yours but the one --key-from names")
+@click.option("--key-from", default=None, metavar="VARIABLE", help="which variable of your environment holds the key for --at, 8 characters at least. What a server "
+                   "says back is cleaned of it here; Claude Code's own record of the session, in its configuration folder, is not")
+@click.option("--login-to", multiple=True, metavar="ADDRESS", help="an address other than Anthropic's own that your login may go to; "
+                                                                  "a call that would send it to one is refused without this")
 def agent_call(task: str | None, task_file: Path | None, project: Path | None, name: str | None,
-               timeout: int) -> None:
-    """Hand a bound agent a TASK and print what it made; exits 1 when the call is refused or did not succeed."""
+               timeout: int, model: str | None, at: str | None, key_from: str | None, login_to: tuple[str, ...]) -> None:
+    """Hand a bound agent a TASK and print what it made; exits 1 when the call is refused or did not succeed. The answer names
+    the model that gave it, and says in `state` and `wants` how the call ended and what it wants of a person."""
     import json
     from .slot import Refused, call
     text = task_file.read_text() if task_file else task
     if not text:
         raise click.UsageError("give the task, or --task-file")
     try:
-        report = call(text, project=project, name=name, timeout=timeout)
+        report = call(text, project=project, name=name, timeout=timeout, model=model, at=at, key_from=key_from,
+                      login_to=login_to)
     except Refused as exc:
-        click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
+        click.echo(json.dumps({"ok": False, "state": exc.state, "why": str(exc), "wants": list(exc.wants)}, indent=2))
         raise SystemExit(1)
     click.echo(json.dumps(report, indent=2))
     raise SystemExit(0 if report["ok"] and report["done"] is not False else 1)
+
+
+@agent.command("state")
+@click.option("--project", type=click.Path(file_okay=False, path_type=Path), default=None,
+              help="the folder a call would be made from (default: here)")
+@click.option("--name", default=None, help="which bound agent, when the binding holds more than one")
+def agent_state(project: Path | None, name: str | None) -> None:
+    """Print how the newest call of a bound agent stands, also while it is going; starts nothing. `state` is going, answered,
+    failed, stopped, left, unknown (an earlier version made it), none or, with no such agent here, unbound, and `wants` lists what only a person can give: a login, a payment, a permission."""
+    import json
+    from .slot import Refused, state
+    try:
+        click.echo(json.dumps(state(project=project, name=name), indent=2))
+    except Refused as exc:
+        click.echo(json.dumps({"state": "unbound", "why": str(exc)}, indent=2))
+        raise SystemExit(1)
 
 
 @main.group()
@@ -560,15 +1015,18 @@ def cog() -> None:
 @click.argument("domain")
 @click.argument("root", type=click.Path(path_type=Path))
 @click.option("--atom", "-a", "atoms", multiple=True, required=True,
-              help="an attention chain for the Generator seat")
+              help="an attention chain for the Generator seat, " + IN_A_LINE)
 @says_why
 def cog_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
     """Emit a COG AIOS at ROOT: the C→G→O flow skill + three role-AIOS seats (C/O/G) + a workspace."""
     from .cog import make_cog
+    from .gba import refuse_where_one_stands
+    refuse_where_one_stands(root)
     c = make_cog(domain, root, atoms=list(atoms))
     click.echo(f"══ COG '{domain}' → {c.root}  (flow valid: {c.closed}) ══")
     click.echo(f"  seats: ./C ./G ./O (each an AIOS you go to)  ·  shared: ./workspace")
     click.echo(f"  flow : Read {c.flow.relative_to(c.root) if c.flow else '—'}  (the C→G→O workflow you walk)")
+    advise(domain, atoms)
 
 
 @cog.command("flow")

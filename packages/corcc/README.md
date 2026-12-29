@@ -27,6 +27,8 @@ It is made from the [`chaincompiler`](https://pypi.org/project/chaincompiler/) b
 ## Install
 
 ```bash
+python3 -m venv chaincompiler-env
+source chaincompiler-env/bin/activate
 pip install corcc
 ```
 

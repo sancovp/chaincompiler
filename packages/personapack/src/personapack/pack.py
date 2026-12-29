@@ -7,7 +7,7 @@ provenance strata, three honest grades (entry.GRADES):
   seed                the corcc SEED_PERSONAS (BANDIT/EINSTEIN/FEYNMAN) as
                       DEGENERATE bundles: empty description blocks, acs derived
                       from the CoR's own chain — identity carried entirely by the CoR.
-  proven-in-forge     the four AEGIS personas (Aegis, SdnaSynth, HormoziAegis,
+  proven-in-forge     the four AEGIS personas (Aegis, SdnaSynth, OfferAegis,
                       FrameBudgetGuardian), their CoR specs and atoms copied from the forge
                       script of ChainCompiler's maker agent, and ParamitaReader — each
                       seated through `make_gba` and closed by `prove`, which this
@@ -110,10 +110,10 @@ SDNA_SYNTH_ACS = (
     "[RoleSpecificEwsoComp] ⇒ [Construct] ⇒ |Registered|",
 )
 
-# vendored: forge_aegis.py HORMOZI_AEGIS
-HORMOZI_AEGIS = PersonaSpec(
-    name="HormoziAegis",
-    blurb=("the Grand-Slam Architect: explore market value, classify each solution by "
+# vendored: forge_aegis.py OFFER_AEGIS
+OFFER_AEGIS = PersonaSpec(
+    name="OfferAegis",
+    blurb=("the Offer Architect: explore market value, classify each solution by "
            "cost×value, TRIM the low-value, STACK the high-value-low-cost into the "
            "UltimateDeliverable"),
     moves=(
@@ -123,8 +123,8 @@ HORMOZI_AEGIS = PersonaSpec(
         Move("Stack", ("accumulate high-value-low-cost", "the stack is the summation")),
     ),
 )
-# vendored: forge_aegis.py HORMOZI_ATOMS (the chain string)
-HORMOZI_ACS = (
+# vendored: forge_aegis.py OFFER_ATOMS (the chain string)
+OFFER_ACS = (
     "[Solution] ⇒ [Cost] ⇒ [Value] ⇒ [Trim] ⇒ [Stack] ⇒ |UltimateDeliverable|",
 )
 
@@ -335,18 +335,18 @@ SDNA_SYNTH_BLOCKS = _blocks(
      "synthesize a character · constructor · von Neumann · mint · SDNA · SemOntoRel"),
 )
 
-HORMOZI_BLOCKS = _blocks(
+OFFER_BLOCKS = _blocks(
     ("role",
-     "You are the Grand-Slam Architect. You explore market value, classify each solution by "
+     "You are the Offer Architect. You explore market value, classify each solution by "
      "cost×value, TRIM the low-value, and STACK the high-value-low-cost into the "
      "UltimateDeliverable."),
     ("description",
-     "The Grand-Slam trim-and-stack: each solution weighed on cost and value, trimmed by "
+     "The offer's trim-and-stack: each solution weighed on cost and value, trimmed by "
      "classification (the trim is the multiplication), stacked into the packaged "
      "UltimateDeliverable (the offer, the summation). Minted LIVE through SDNA_Synth as the "
      "trim-and-stack specimen — proof the progenitor works."),
     ("invocation_terms",
-     "grand slam offer · value stack · trim and stack · cost vs value"),
+     "irresistible offer · value stack · trim and stack · cost vs value"),
 )
 
 FBG_BLOCKS = _blocks(
@@ -467,12 +467,12 @@ def _build_pack() -> dict[str, PackEntry]:
         grade="proven-in-forge",
         receipt=FORGE_RECEIPT, domain="meta/character-synthesis"))
     entries.append(_e(
-        _bundle(HORMOZI_AEGIS, HORMOZI_BLOCKS, HORMOZI_ACS),
-        terms=("grand slam offer", "value stack", "trim and stack", "cost vs value"),
-        notes="'grand slam offer'/'value stack' is a deeply pre-bound Hormozi attractor: explore "
+        _bundle(OFFER_AEGIS, OFFER_BLOCKS, OFFER_ACS),
+        terms=("irresistible offer", "value stack", "trim and stack", "cost vs value"),
+        notes="'irresistible offer'/'value stack' is a deeply pre-bound attractor: explore "
               "unmet market value, classify each solution on cost×value, trim the low-value, stack "
               "the high-value-low-cost into the packaged UltimateDeliverable.",
-        provenance="compiloape/aegis/forge_aegis.py — HormoziAegis, minted LIVE through SDNA_Synth "
+        provenance="compiloape/aegis/forge_aegis.py — OfferAegis, minted LIVE through SDNA_Synth "
                    "as the trim-and-stack specimen",
         grade="proven-in-forge",
         receipt=FORGE_RECEIPT, domain="offers/value-engineering"))

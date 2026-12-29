@@ -8,12 +8,12 @@ own: its `domain` the tree root's name, its `subdomain` its parent node's. It re
 """
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
 import yaml
-from skilltree import Skill
+from skilltree import Skill, SkillTree, placed
+from skilltree.model import ManifestError
 
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 COORD = re.compile(r"^0(?:\.\d+)*-")          # a tree's coordinates start at its root, `0`
@@ -44,20 +44,12 @@ def _tree_places(root: Path) -> dict[Path, tuple[str, str | None]]:
     places: dict[Path, tuple[str, str | None]] = {}
     for manifest in root.rglob("skilltree.json"):
         try:
-            tree = json.loads(manifest.read_text(encoding="utf-8")).get("skilltree")
-        except ValueError:
+            tree = SkillTree.load(manifest)
+        except ManifestError:
             continue
-        if not isinstance(tree, dict) or "coord" not in tree:
-            continue
-
-        def walk(node: dict, node_dir: Path, parent: str | None) -> None:
-            folder = node_dir / ".claude" / "skills" / f"{node['coord']}-{node['name']}"
-            places[folder.resolve()] = (tree["name"], parent)
-            for child in node.get("children", []):
-                if "coord" in child:
-                    walk(child, node_dir / child["name"], node["name"])
-
-        walk(tree, manifest.parent, None)
+        if tree.root.coord:
+            places |= {p.skill_folder.resolve(): (tree.root.name, p.parent.name if p.parent else None)
+                       for p in placed(tree, manifest.parent) if p.node.coord}
     return places
 
 

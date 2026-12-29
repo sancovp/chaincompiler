@@ -60,11 +60,11 @@ To build a nested tree from code, describe it and write it whole — writing coo
 makes no tree (`validate` finds no `skilltree.json`, and `emit --root-forest` roots them flat, numbered by name):
 
 ```python
-from skilltree import SkillTree, TreeNode, materialize, validate
+from skilltree import SkillTree, TreeNode, materialize, walkable
 
 tree = SkillTree(TreeNode("root", "sc", children=[TreeNode("debug", "cor"), TreeNode("explain", "cor")]))
-materialize(tree, "out/", coords=True)    # every node an addressed folder, its breadcrumbs, and skilltree.json
-assert validate("out/") == []             # every branch can be walked
+materialize(tree, "out/", coords=True, in_place=True)    # without in_place all that stands in out/ is deleted; every node an addressed folder, its breadcrumbs, and skilltree.json
+assert walkable("out/") == []             # every branch can be walked
 ```
 
 A node's kind says what its skill holds: `skill` a plain skill, `sc` a skill chain, `cor` a chain of reasoning, `ac` an

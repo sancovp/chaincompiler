@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from skilltree import SkillTree, detectors, is_valid, validate
+from skilltree import SkillTree, detectors, walkable
 from skilltree.cohere import emit
 
 from chainaios import make_gba
@@ -40,8 +40,9 @@ def test_a_plain_aios_is_found_and_told_what_it_lacks_and_a_made_agent_lacks_not
     g = make_gba("triage", tmp_path / "agents" / "triage", atoms=["[Symptom] ⇒ [Repro] ⇒ |Localize|"])
     assert g.closed                                    # an agent made here: its own tree, so added by name
     assert add_row(g.root, into=node.name, tree_root=root, kind="aios", name="triage", devdirs=".claude")["ok"]
-    assert is_valid(root)                                                    # what an AIOS lacks is a warning
-    warns = [v.message for v in validate(root) if v.severity == "warning" and "(aios)" in v.message]
+    found = walkable(root)
+    assert not [v for v in found if v.severity == "error"]                   # what an AIOS lacks is a warning
+    warns = [v.message for v in found if v.severity == "warning" and "(aios)" in v.message]
     assert len(warns) == 3 and all("'plain'" in w for w in warns)            # the made agent lacks nothing
     assert {w.split("(aios): ")[1].split(":")[0] for w in warns} == {
         "no-chain-of-reasoning", "no-attention-chain", "no-skillchain"}
@@ -68,7 +69,7 @@ def test_a_chain_of_each_kind_and_a_syntax_are_found_beside_a_node(tmp_path: Pat
     assert {k: [r["name"] for r in v] for k, v in node.rows.items()} == {
         "ac": ["my-ac"], "cor": ["my-cor"], "skillchain": ["my-sc"], "syntax": ["my-syntax"]}
     assert node.rows["skillchain"][0]["steps"] == "2" and node.rows["syntax"][0]["chains"] == "2"
-    errs = [v.message for v in validate(root) if v.severity == "error"]
+    errs = [v.message for v in walkable(root) if v.severity == "error"]
     assert len(errs) == 1 and "not-a-chain" in errs[0] and "debug.ac" in errs[0]   # the one line that is no chain
 
 
