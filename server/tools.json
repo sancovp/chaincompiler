@@ -115,7 +115,7 @@
      "tags": []
     }
    },
-   "description": "Search the skill tree (BM25), optionally scoped to a coordinate subtree (e.g. '0.1'). This door sends SkillTree\nthe query's words alone, lowercased, and answers a query with no word with nothing.",
+   "description": "Search the skill tree (BM25), optionally scoped to a coordinate subtree (e.g. '0.1'). A name written together is\nfound by its single words too, and a query with no word is answered with nothing.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {

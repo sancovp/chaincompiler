@@ -560,7 +560,7 @@ skill chain as `[skill:my-first]`. The second holds the chains of a file, one to
 language of your own from them.
 
 This folder is a skill too: `SKILL.md` tells an agent what the compiler makes and how to run it, and holds the compiler
-whole. `chaincompiler gba give <an agent's folder> .` gives it to an agent.
+whole. `chaincompiler gba give <an agent's folder> . --under compilers` gives it to an agent.
 '''
 _BUILD = '''[build-system]
 requires = ["setuptools>=77"]

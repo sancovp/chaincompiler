@@ -51,7 +51,7 @@ def edit(file: Path, words: str = "Never water at noon. — my own words\n") -> 
 
 def writers(root: Path) -> dict:
     """Every command that writes an agent again."""
-    return {"give": ("gba", "give", root, root.parent / "made/greet"), "construct": ("gba", "construct", root, "more", "again=[LookAgain] ⇒ |SayMore|"),
+    return {"give": ("gba", "give", root, root.parent / "made/greet", "--order", "as-given"), "construct": ("gba", "construct", root, "more", "again=[LookAgain] ⇒ |SayMore|"),
             "rebuild": ("gba", "rebuild", root)}
 
 
@@ -352,7 +352,7 @@ def test_a_changed_list_of_an_earlier_versions_agent_is_named_and_an_untouched_o
 
 
 def test_what_is_changed_among_an_agents_sources_stands_beside_when_another_takes_its_place(nurse, tmp_path):
-    assert run("gba", "give", nurse, tmp_path / "made/greet").exit_code == 0
+    assert run("gba", "give", nurse, tmp_path / "made/greet", "--order", "as-given").exit_code == 0
     given = nurse.parent / ".nurse.src/given/greet"
     assert run("gba", "give", nurse, tmp_path / "made/greet", "--again").exit_code == 0 and not list(given.glob("*.mine*"))
     mine = edit(given / "SKILL.md")
@@ -371,7 +371,7 @@ def test_what_is_changed_among_an_agents_sources_stands_beside_when_another_take
 
 def test_a_give_that_breaks_off_halfway_puts_every_source_back(nurse, tmp_path, monkeypatch):
     import chainaios.gba as gba_module
-    assert run("gba", "give", nurse, tmp_path / "made/greet").exit_code == 0
+    assert run("gba", "give", nurse, tmp_path / "made/greet", "--order", "as-given").exit_code == 0
     edit(nurse.parent / ".nurse.src/given/greet/SKILL.md")
     before, apply, calls = sums(tmp_path), gba_module._apply_tree, []
 

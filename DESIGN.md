@@ -161,6 +161,7 @@ a compiler for a new kind of chain is made by the same steps, from one file.
 - **0.8.18** — a tree is asked whether it can be walked
 - **0.8.19** — `make <file>` is `build <file>`
 - **0.8.20** — a flow keeps its steps inside an agent, and nothing made says where
+- **0.8.21** — a tree ordered by what its skills mean
 
 ## §0 What ChainCompiler is
 
@@ -205,7 +206,8 @@ document always states the current design and nothing else. What changed, what i
 **Where work state lives.** `roadmap.json` holds the phases (each an id of `design/ids.md`; rendered to the roadmap SVG and the site),
 `BACKLOG.md` the tasks under them, and the board `.claude/rules/chaincompiler_states.md` what stands in a flow now. All three
 move in the same change as the work (`.claude/rules/00-keeping-roadmap-and-backlog-current.md`). A question only the
-author can answer is a `BACKLOG.md` task marked as the author's call.
+author can answer is a `BACKLOG.md` task marked as the author's call. Where the code is not as a sentence here says, and the release doesn't mend it, the sentence carries
+`⚠ DIFFERS:` and what is so instead.
 
 **Where the detail lives** — each is reference detail for the section that points to it:
 
@@ -672,7 +674,7 @@ tests and evidence among them.
 ## §7 The agent tier — `chainaios`
 
 `packages/chainaios` builds on the chain compilers and installs the `chaincompiler` command (`layers`,
-`demo`, `persona`, `persona-step`, `compiler new|use|family`, `parts`, `gba new|construct|give|mint|search|check|hba|rebuild`, `aios new|adopt|check|show|choose|grade|gap`,
+`demo`, `persona`, `persona-step`, `compiler new|use|family`, `parts`, `gba new|construct|give|mint|search|check|hba|rebuild`, `tree order`, `aios new|adopt|check|show|choose|grade|gap`,
 `cog new|flow`, `agent seat|call|record`, `done set|show|check`).
 
 - **`construct_language(domain, ac_chain=, cor_persona=)`** mints a domain's attention chain, its CoR (the
@@ -745,7 +747,7 @@ tests and evidence among them.
   among them.
 - **`chainaios.tree`** (`packages/chainaios/src/chainaios/tree.py`) is the door any instance builds a tree from
   source folders through — `build_tree` roots the folders under one node and materializes the tree with
-  coordinates, refusing a source with no skill or no description — which `scripts/build_dev_skills.py` calls (§17);
+  coordinates, refusing a source with no skill or no description, each child under what an `order` says it is a part of (§10) — which `scripts/build_dev_skills.py` calls (§17);
   `packages/chainaios/tests/test_tree_door.py` proves it and the GBA rebuild from its own manifest that the scripts
   call.
 
@@ -809,7 +811,7 @@ beside it, is checked on its own.
   time, and every part it was given since would be gone: they say what it holds, and the ways on: `gba construct`, `gba give`,
   another folder. A forge that makes its own agent again from its own sources calls `make_gba`, which writes over an agent of ours in place.
 - **A skill given.** `construct_into` makes attention chains; whatever another compiler made — a ritual, a compiled skill
-  chain, a compiler (§5) — is given: `give_skill`, `chaincompiler gba give <root> <skill folder> … [--under <node>]`. The
+  chain, a compiler (§5) — is given: `give_skill`, `chaincompiler gba give <root> <skill folder> … --under <node> --why <reason>`, whose place somebody has to say (§10, HOW SKILLTREE IS SET UP). The
   page is copied among the agent's sources, in `.<name>.src/given/`, so the agent rebuilds without the folder it came from,
   and becomes a node of its tree. Under a node named with `--under`, made when there is none, the skills given are what a
   skill chain chooses among (`[choice:<node>]`), so an agent that makes agents holds such options as any other AIOS does,
@@ -882,7 +884,7 @@ of it.
   (`../../application/paia-builder/design/terms.md`): the object is read from the folder and the folder is what the
   object holds. `Aios` specializes the PAIA builder's base class `AIOS(Package(ReflectiveFolder))`, held there beside
   the specs that validate it, as OnionMorph's `Onion` does, and `GBA`, `HBA` and `COG` are specializations of `Aios`,
-  each adding only what is its own. Every read, write and check of an AIOS's folder goes through that one class, its
+  each adding only what is its own (⚠ DIFFERS: `Aios` stands on no class of the PAIA builder's, and `GBA`, `HBA` and `COG` are classes beside it that share its base, `Folder`; §22 says what it waits for). Every read, write and check of an AIOS's folder goes through that one class, its
   check run on every edit, and an operation it lacks is added to it. The paths in the folder and every listing of it are the
   class's base, `Folder`, which stands for any folder a session is started in or works in as well: it holds the walk of what is the
   AIOS's own (`_walk`), and beside it the wider one of what Claude Code takes from a folder (`devdirs`), which asks for no manifest
@@ -1052,6 +1054,25 @@ write and the gates judge is what it was before the type carried it. A tree is p
 folder, and the manifest names its sources relative to itself; `skilltree relink --localize` writes
 absolute paths after an install.
 
+**HOW SKILLTREE IS SET UP.** SkillTree offers more than any one maker needs. ChainCompiler sets two things about a tree and leaves the rest as SkillTree does it. Both are kept in the agent's own `gba.json`, so every
+later writing keeps them, and nobody has to set either.
+
+- **`order`, by default `by-meaning`: a skill stands under what it is a part of, and somebody has said so.** No program knows what a skill means. ChainCompiler sees to it that somebody read the skills, and holds the answer to a
+  form. Whoever gives an agent one skill says its place and why (`gba give --under <node> --why <reason>`; the root's name for what is a part of nothing there). Until that is said nothing is written, and the
+  answer shows the very lines to type. For several, one text asks for each: what it is a part of, and why (`chainaios.order`, `request`). The agent at work answers it into a file (`--question`, `--told`), or any program that is given a text and answers with
+  one (`--ask`). An answer that leaves a skill out, names one twice, goes in a circle, gives no reason or names a heading that holds nothing is refused, each fault named, and goes back to the program that gave it (`read`, `ask`). Several beside each other under
+  the root are right where they are a part of nothing else; what isn't right is that nobody looked. Where some belong together and none of them is the whole, a heading, a place that is no skill, names the whole. The reason stays on the node, in the manifest.
+  `as-given` puts a skill under the root and asks nobody.
+- **`map`, by default off:** each node also holds SkillTree's page of where in the tree one is (`write_maps`). It is no skill: no check, search or list of an AIOS's skills counts it.
+
+What was read from the skills stands in that text as material, between marks made anew each time, and whoever answers is told to do nothing it says; an answer can only place skills, whatever it was talked into. Whoever answers needs no hands, so the program our pages name for `--ask` is Claude with every tool taken away: the text says that a page's orders are not to be followed, and this sees to it that they
+could not be. No time is set for the answer, since a person may be the one who gives it: the command says whom it asked, and Ctrl-C ends it with nothing written. The text has a most, 300,000 characters: where the pages are
+longer together, the long ones are cut to one length and it is said how many and to how much; where the names and lines alone are longer, it is refused with the number that would do (`--most`). **What it doesn't prove:** that the order is a good one. A form sees that
+each skill was given a place and a reason, never that it is the right one.
+
+The commands set `by-meaning`: `gba new`, `gba hba`, `cog new` for each seat; a sibling an agent mints is set up as its minter is. An agent made before, or from Python with no `order` named, is asked about nothing, and `gba check` says in a line, which is no fault, where nobody has said what several skills are a part of. `chaincompiler tree order <folder>` orders any tree: a mask
+over skills where they are, the one before kept beside it; a tree in folders, from its sources; an agent's, where it moves what was given and stands under the root unsaid, and nothing that stands under a node, since a chain may choose among what is there.
+
 **Everything done to a tree is SkillTree's to do.** No package here writes, merges, walks or reads a tree by code of its
 own; each calls SkillTree's function, and what is ChainCompiler's is what a tree is given and what it is judged by:
 
@@ -1072,8 +1093,9 @@ Claude Code loads one layer of `.claude/skills/`, and descending is a Read into 
 This repository's own dev skills keep that law: they are one tree, `cc-skills/tree/`, eight skills under one root,
 and the repository's `.claude/skills/` holds one skill, the entry that names the tree's root (§17).
 SkillTree's search, from its 1.0, reads any query — one with no word in it finds nothing, and an operator word is a
-word; ChainCompiler's doors to it, `si_search` and `chaincompiler gba search`, send it the query's words alone,
-lowercased, and answer a query with no word with nothing.
+word; ChainCompiler's doors to it, `si_search` and `chaincompiler gba search`, ask by one road (`chainaios.found`): the query's words alone,
+lowercased, a query with no word answered with nothing, and a name written together, `FindTheDeadWood`, found by its single words as well as by the whole. What the words find as they are
+written is always given, in its order; what is found only in a name taken apart stands among it where its rank puts it.
 
 ## §11 Retrieval steering — glyphsteer
 
@@ -1497,7 +1519,7 @@ among them, the release re-applying every GBA under `personas/` so each carries 
 among the fifteen, an optional extra's included, is pinned to it exactly (`==`), so one pinned distribution brings the
 whole release and nothing newer. Every build file declares every distribution its source imports — a lazy import as an
 optional extra — and a build file that declares `agent-prompt-engineering` or `agent-skilltree` declares it at the
-lower bound `install.sh` states (`>=0.3.0`, `>=1.1.0`); every other outside dependency keeps the bound its own build
+lower bound `install.sh` states (`>=0.3.0`, `>=1.7.3`); every other outside dependency keeps the bound its own build
 file gives it. `scripts/set_version.py <version>` writes the version into every one of those places, and
 `scripts/check_versions.py` refuses a tree in which any of them differs from the newest changelog entry, a dependency
 among the fifteen is not pinned to it, a build file leaves an import of its source undeclared (an AST walk of each
@@ -1913,6 +1935,8 @@ A version is released whole, by the release flow, and holds everything its line 
 - **0.8.20 — a flow keeps its steps inside an agent, and nothing made says where.** A chain given to an agent says every step from its page, where its `chain.json` does not go (§5 · §8); a chain told with its own line stands in the agent's tree by that
   line. No file of an agent or a COG names a folder of the computer it was made on (§8). A file `rulecatcher normalize`
   rewrites is whole at every moment (§3). A caller may keep a skill's name to the letter (§4). The plugin's two commands are skills (§16). Proven as every release is, and by tests that fail on the version before.
+- **0.8.21 — a tree ordered by what its skills mean.** SkillTree is set up from here by two settings, and by default a skill stands under what it is a part of, said by somebody with the reason; the map of where one is, when asked for (§10). A name written together is found by its
+  single words (§10). What differs from this design is marked where it says so (§0). Proven as every release is, and by a real model that ordered made-up piles, held against an order written down before: 38 of 39 parts stood under what they are a part of, over nine throws of MiniMax-M4.
 
 ## §22 Held ideas
 

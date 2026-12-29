@@ -35,6 +35,7 @@ from ccmarket.onewriter import write_text_whole
 from .record import read_manifest
 from skilltree import Problem, Skill
 from skilltree.detect import check_row, detect_found
+from skilltree.position import is_map_dir
 
 from chaincompiler import slugify, stands
 
@@ -218,7 +219,7 @@ class _Measure:
 
     def skills(self) -> list[Skill]:
         found = (self._skill(p[0]) for p in self._part.places if not isinstance(p, _Passed) and p[1])
-        return [s for s in found if s is not None]
+        return [s for s in found if s is not None and not is_map_dir(s.folder)]                  # a node's map is no skill
 
     def _skill(self, folder: str) -> Skill | None:
         """The skill in a folder the walk met; None when its `SKILL.md` was removed since: it is no skill any more."""

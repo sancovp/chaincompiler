@@ -17,6 +17,13 @@ An AIOS is a reflective folder, and that is part of how it works in this layer, 
 - [x] every read, write and check of an AIOS's folder in this layer through the class, the two walks among them (`chainaios/aios.py` `Folder`, `_walk`), and no one-off function that finds an AIOS's files beside it — version 0.8.14
 - [ ] an agent's `kb/` in one format, where three are written today (the rule block `03-kb-reward.md`'s graded notes, `aios.py`'s `kb/<node>/<option>.md` marks, `bandit.py`'s `glyphs:` header), joined with how OnionMorph makes an agent — the author's call, talked through before its design is written
 
+## A tree ordered by what its skills mean (v0.8.21, `DESIGN.md` §10 · §21)
+
+- [x] a skill given to an agent stands under what it is a part of, said by somebody with the reason, and a whole tree ordered so: `gba give`, `chaincompiler tree order`
+- [x] the map of where one is, in every node, when asked for
+- [x] a name written together found by its single words, by `gba search` and `si_search`
+- [x] what differs from the design marked in it
+
 ## A flow keeps its steps inside an agent (v0.8.20, `DESIGN.md` §8 · §21)
 
 - [x] a chain given to an agent says every step from its page, and a chain told with its own line stands in the tree by that line

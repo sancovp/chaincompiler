@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-1416%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-1531%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -417,7 +417,7 @@ permissions of the process running the server: run only programs you trust. The 
 `ccmarket dashboard` writes one page of the skills and how often each was used, and `ccmarket check-metadata` checks
 every skill carries the metadata a marketplace lists. A skill that should have been used, or one that did not exist, is
 filed (`ccmarket mark-problem`, `ccmarket report-missed`) into a queue (`ccmarket reports`) that the `skill-improver` agent works:
-the skill `improve-skills` hands it the queue, each report closed with what was made (`ccmarket resolve`). Its marketplace is a git
+the skill `improve-skills` hands it the queue (in a `.claude/skills` folder Claude Code asks you before it writes, so be there: with nobody at the keyboard nothing is made), each report closed with what was made (`ccmarket resolve`). Its marketplace is a git
 repository whose `registry.json` lists what an instance of ChainCompiler makes and holds — an AIOS, a skillchain, a
 chain of reasoning, an attention chain and a syntax — beside a skill, a tree, an exchange, a tool server and a child
 registry: a contribution is a pull request adding an
@@ -633,6 +633,24 @@ Without installing it, `chaincompiler compiler use made/ritualcc tea "<the chain
 `chaincompiler gba give <an agent's folder> skills/tea --under rituals` gives the ritual to an agent made here, or, with
 `made/ritualcc` in place of `skills/tea`, the compiler itself, which its page tells the agent how to use.
 
+### Where a skill stands
+
+An agent goes down its tree from the top, so a skill has to stand where somebody who needs it would look: under what it is a part of. No program can tell what that is, so
+`gba give` asks. Without `--under` it writes nothing, says what the agent holds, and shows the lines to type:
+
+```bash
+chaincompiler gba give my-helper skills/rinse-the-pot --under make-tea --why 'it is done while the tea is made'
+chaincompiler gba give my-helper skills/tea skills/bread skills/soup --ask "claude -p --tools '' --strict-mcp-config"
+chaincompiler tree order ./my-project --ask "claude -p --tools '' --strict-mcp-config"
+```
+
+- the first says it for one skill
+- the second has a program say it for each of several, with a reason; any program that is given a text and answers with one will do. The one here is Claude with no tool: what it reads are skills' pages, and a page that gives orders shall meet nobody with hands. It may take a while, and Ctrl-C ends it with nothing written. `--question` prints the text, `--told <file>` takes the answer you or your agent wrote
+- the third puts a whole tree in order, here a mask over your own skills (`skilltree mask ./my-project` lays one), which moves none of them; the mask as it was is kept beside it
+
+The skills' pages are sent to the program you name. An answer that leaves a skill out, goes in a circle or gives no reason is not taken. Whether the order is a good one no program sees: read it, it is printed with its reasons. `--order as-given` puts
+a skill under the root and asks nobody, once with `gba give`, for good with `gba new` or `gba rebuild`. An agent made before 0.8.21 is asked about nothing.
+
 `chaincompiler compiler family <name> <two or more compilers>` finds what compilers share and writes a form that asks for
 the rest alone. The whole file, key by key: `design/the-deep-compilers.md`.
 
@@ -653,7 +671,7 @@ Below that, `[kind]` says how a line is written (`repair = "{name}: {crafts:, th
 stand whole in [`examples/kinds/workshop.toml`](examples/kinds/workshop.toml).
 
 ```bash
-chaincompiler build workshop.toml --give my-helper
+chaincompiler build workshop.toml --give my-helper --under workshops
 ```
 
 It writes `bicycle-workshop/SKILL.md`, and the agent in the folder `my-helper` holds it from then on; made again, the new one takes its
@@ -742,7 +760,7 @@ What each release changed: [CHANGELOG.md](CHANGELOG.md).
 | `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.7.3; import `skilltree`) |
 
-**1416 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
+**1531 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
 
 ### Not done yet (honestly)
 

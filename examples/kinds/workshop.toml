@@ -1,5 +1,5 @@
 # A workshop: what is mended there, and by which crafts, one after another. Change the lines under `this`, then type
-#   chaincompiler build workshop.toml --give <the folder of an agent that has these crafts>
+#   chaincompiler build workshop.toml --give <the folder of an agent that has these crafts> --under workshops
 
 name = "bicycle-workshop"
 this = """

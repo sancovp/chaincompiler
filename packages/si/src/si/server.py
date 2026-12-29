@@ -16,8 +16,6 @@ The tool functions stay plain callables (registered, not rebound) so they are us
 """
 from __future__ import annotations
 
-import re
-
 from fastmcp import FastMCP
 
 from . import __version__, runtime
@@ -44,13 +42,10 @@ def si_read_skill(root_dir: str, skill: str) -> str:
 
 
 def si_search(root_dir: str, query: str, scope_coord: str | None = None, limit: int = 10) -> list[dict]:
-    """Search the skill tree (BM25), optionally scoped to a coordinate subtree (e.g. '0.1'). This door sends SkillTree
-    the query's words alone, lowercased, and answers a query with no word with nothing."""
-    words = re.findall(r"\w+", query.lower())
-    if not words:
-        return []
-    from skilltree import search_tree
-    return search_tree(root_dir, " ".join(words), scope_coord=scope_coord, limit=limit)
+    """Search the skill tree (BM25), optionally scoped to a coordinate subtree (e.g. '0.1'). A name written together is
+    found by its single words too, and a query with no word is answered with nothing."""
+    from chainaios.found import find
+    return find(root_dir, query, scope_coord=scope_coord, limit=limit, newest_only=True)
 
 
 def si_aioses(query: str | None = None) -> list[dict]:

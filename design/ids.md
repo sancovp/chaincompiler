@@ -70,4 +70,5 @@ Details `../DESIGN.md`. Each row declares one id: the id, what the thing is and 
 | **V0.8.17** | a chain says what it requires and what it makes — [§21](../DESIGN.md) |
 | **V0.8.18** | a tree is asked whether it can be walked — [§21](../DESIGN.md) |
 | **V0.8.19** | `make <file>` is `build <file>` — [§21](../DESIGN.md) |
+| **V0.8.21** | a tree ordered by what its skills mean — [§21](../DESIGN.md) |
 | **V0.8.20** | a flow keeps its steps inside an agent, and nothing made says where — [§21](../DESIGN.md) |

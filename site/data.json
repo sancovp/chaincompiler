@@ -366,6 +366,18 @@
   ],
   "changelog": [
     {
+      "version": "v0.8.21",
+      "date": "2026-12-29",
+      "changes": [
+        "**A skill stands under what it is a part of, and somebody has said so.** `gba give` asks: without `--under` it writes nothing, says what the agent holds and shows the lines to type. For several skills one text asks for each, with its reason, and you, your agent (`--question`, `--told`) or any program (`--ask`) answers it; an answer that leaves one out, goes in a circle or gives no reason is not taken. `chaincompiler tree order <folder>` does it for a whole tree: an agent's, a mask over your own skills, one in folders (\u00a710). Tried with MiniMax-M4 on made-up piles of eight skills, the right order written down before: 38 of 39 parts stood where they belong, in nine throws. Your own skills may be harder: read what it prints.",
+        "**This is on for an agent you make from now on.** Where a script of yours gives a skill to such an agent and names no place, it stops with exit 3: write `--under <node>`, or `--order as-given` for how it was. `build <file> --give <agent>` asks the same. An agent you have goes on as it was, and so does whatever makes one from Python; `gba rebuild <its folder> --order by-meaning` sets one of yours so too. An agent that mints a sibling gives it its own settings.",
+        "**A map in every node, if you want it:** `gba new --map`, `gba rebuild --map`. Each node then holds SkillTree's page of where in the tree one is. Off unless asked for (\u00a710).",
+        "**An agent finds its chain when it asks in ordinary words.** `gba search` for \"dead wood\" found nothing in a chain that says `[FindTheDeadWood]`. It does now, and `si_search` too; what was found before is found still, in the same order (\u00a710).",
+        "**What differs from the design is marked in it,** `\u26a0 DIFFERS`, in the very sentence (\u00a70).",
+        "Suite: 1531 passed in `pytest packages`, 428 in `scripts/tests`, 6 in `examples/keeper`, 3 in `examples/_all`, 2 in `examples/nutrition`."
+      ]
+    },
+    {
       "version": "v0.8.20",
       "date": "2026-12-29",
       "changes": [

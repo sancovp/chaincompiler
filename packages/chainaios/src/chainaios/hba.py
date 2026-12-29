@@ -130,7 +130,7 @@ def _construct_agent_def(domain: str) -> str:
     ])
 
 
-def make_hba(domain: str, root: str | Path, *, atoms: list[str]) -> HBA:
+def make_hba(domain: str, root: str | Path, *, atoms: list[str], order: str | None = None, map: bool | None = None) -> HBA:
     """Emit an HBA AIOS: a GBA base + the select/construct seat subagent defs + the dispatch protocol."""
     root = Path(root).resolve()
     root_node = slugify(domain)
@@ -145,7 +145,7 @@ def make_hba(domain: str, root: str | Path, *, atoms: list[str]) -> HBA:
     seats = {"select-agent.md": _select_agent_def(domain, root_node), "construct-agent.md": _construct_agent_def(domain)}
     refuse_changed(agents, seats)                                        # asked before the first write
     g = make_gba(domain, root, atoms=atoms,
-                 role_block=_hba_role(domain), rule_blocks=rules)
+                 role_block=_hba_role(domain), rule_blocks=rules, order=order, map=map)
 
     # the seat subagent defs (survive re-materialize: _apply_tree only touches CLAUDE.md/.claude/rules)
     place_texts(agents, seats)

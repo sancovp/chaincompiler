@@ -31,11 +31,13 @@ from typing import ClassVar, Tuple
 
 from accc import IN_A_LINE
 from accc.render import parse_ac
-from skilltree import (Skill, SkillTree, TreeNode, assign_coords, build_index, materialize, placed, walkable,
-                       search as _tree_search)
+from skilltree import (Skill, SkillTree, TreeNode, assign_coords, build_index, materialize, placed, walkable, write_maps)
 from skilltree.model import ManifestError
+from skilltree.position import is_map_dir
 
 from .aios import Folder
+from .found import find
+from .order import AS_GIVEN, BY_MEANING, SETTINGS, WHY, NobodySaid, Order, arrange, refuse_other, said_and_page, unfilled
 from .bandit import roll_up_algebra, domain_bandit
 from .detectors import _skill_kind as skill_kind
 from .record import read_manifest, record_aios
@@ -423,6 +425,8 @@ def _apply_tree(gba: GBA, tree: SkillTree) -> tuple[int, int, int]:
     for node in bare.nodes():
         node.extra = {}
     materialize(bare, gba.root, in_place=True, keep=KEPT)
+    if settings_of(tree)["map"]:
+        write_maps(gba.root, tree=bare)               # each node's page of where one is; a map no node has any more went with the old tree
     viol = walkable(gba.root)
 
     # the manifest carries `domain` and an optional `_profile` — a custom role block / rule set, e.g. for an HBA — so
@@ -774,7 +778,8 @@ def refuse_where_one_stands(root: str | Path) -> None:
 # ── make a GBA (the keystone: a persistent AIOS, not /tmp) ───────────────────
 def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: str = "",
              role_block: str | None = None, rule_blocks: dict | None = None,
-             persona=None, seats: list | None = None, record: bool = True) -> GBA:
+             persona=None, seats: list | None = None, record: bool = True,
+             order: str | None = None, map: bool | None = None) -> GBA:
     """Emit a persistent GBA AIOS dir: CLAUDE.md + live SkillTree + persisted index + KB.
     `role_block` / `rule_blocks` override the defaults (e.g. an HBA) and persist as a `_profile`
     in the manifest, so they survive every re-materialize (construct doesn't clobber identity).
@@ -789,7 +794,8 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
     that cannot be seated is refused here, before anything is written, and so is a folder that holds anything and no agent of
     ours: an agent of ours is made again in its place. A make that fails leaves nothing of the
     agent where nothing stood. `record=False` leaves the agent off the record of made agents (one that is made to be
-    looked at and removed)."""
+    looked at and removed). `order` and `map` are the two settings of its tree (`settings_of`)."""
+    refuse_other(order)
     for one in (persona, *(seats or [])):
         _one_line(one)
     if isinstance(atoms, list):
@@ -810,7 +816,7 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
     else:
         _refuse_what_is_not_ours(root)
     with leaves_nothing(root, src):
-        gba = _make(domain, root, src, atoms, blurb, role_block, rule_blocks, persona, seats)
+        gba = _make(domain, root, src, atoms, blurb, role_block, rule_blocks, persona, seats, order, map)
     if not record:
         gba.report["recorded"] = False
         return gba
@@ -823,7 +829,7 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
 
 
 def _make(domain: str, root: Path, src: Path, atoms: list[str] | dict, blurb: str, role_block: str | None,
-          rule_blocks: dict | None, persona, seats: list | None) -> GBA:
+          rule_blocks: dict | None, persona, seats: list | None, order: str | None = None, map: bool | None = None) -> GBA:
     """What `make_gba` writes: the agent's folder at `root` and its gated bodies at `src`."""
     root.mkdir(parents=True, exist_ok=True)
     src.mkdir(parents=True, exist_ok=True)
@@ -854,6 +860,7 @@ def _make(domain: str, root: Path, src: Path, atoms: list[str] | dict, blurb: st
     if role_block or rule_blocks or seated:
         tree.root.extra["_profile"] = {"role": role_block, "rules": rule_blocks, **({"persona": seated} if seated else {})}
 
+    _set(tree, order, map)
     gba = GBA(domain=domain, root=root, closed=sysd.closed, report=dict(sysd.report))
     viol, n, lords = _apply_tree(gba, tree)
     gba.report.update({"violations": viol, "indexed_skills": n, "lords": lords, "kept_beside": kept,
@@ -932,7 +939,7 @@ def spawn_sibling(gba: GBA, name: str, atoms: list[str] | dict, *, blurb: str = 
     The minted agent is a whole GBA (`make_gba`) in the folder next to the minter's — its own role, loop, chains,
     index and `kb/` — and the minter's tree gains one skill, the route, whose body says where the sibling is and that
     reading into its folder is becoming it. Nothing of the sibling is copied into the minter: `construct_into` grows
-    an agent's own chains, and this makes another agent. The sibling is made without the grant; it asks for its own.
+    an agent's own chains, and this makes another agent. The sibling's tree is set up as the minter's is. It is made without the grant; it asks for its own.
 
     Refused, before anything is written: an agent the making of siblings was not granted to (`PermissionError`), a
     name with no letter or digit, and a route name the minter's tree already holds (`ValueError`), and a name whose
@@ -962,7 +969,7 @@ def spawn_sibling(gba: GBA, name: str, atoms: list[str] | dict, *, blurb: str = 
         raise ValueError(f"cannot mint {name!r}: the agent's tree already holds a skill named {route!r}")
     try:
         made = make_gba(name, sibling, atoms=atoms, blurb=blurb, persona=persona, role_block=role_block,
-                        rule_blocks=rule_blocks)
+                        rule_blocks=rule_blocks, **settings_of(tree))
         described = f"route to the sibling agent {slug} — an agent of its own beside this one"
         Skill.parse(skill_markdown(route, described, "\n".join([
             f"# Route to the sibling agent `{slug}`", "",
@@ -1037,11 +1044,83 @@ def skills_held(gba: GBA) -> set[str]:
     return {node.name for node in _held_tree(gba).nodes() if node.skill_src}
 
 
-def give_skill(gba: GBA, *sources: str | Path, under: str | None = None, again: bool = False) -> list[dict]:
+def settings_of(tree: SkillTree) -> dict:
+    """The two settings of an agent's tree, kept in its manifest (DESIGN.md §10): `order`, `by-meaning` or `as-given`, None for an agent nobody
+    was asked about, which goes on as it was made; and `map`, whether each node holds a page of where in the tree one is."""
+    held = tree.root.extra.get(SETTINGS) or {}
+    return {"order": held.get("order"), "map": bool(held.get("map"))}
+
+
+def _set(tree: SkillTree, order: str | None, map: bool | None) -> None:
+    """Write what is told of the two settings into a tree, and leave the other as it is."""
+    refuse_other(order)
+    held = settings_of(tree)
+    told = {**({"order": order} if order not in (None, held["order"]) else {}), **({"map": map} if map not in (None, held["map"]) else {})}
+    if told:
+        tree.root.extra[SETTINGS] = {**(tree.root.extra.get(SETTINGS) or {}), **told}
+
+
+def _is_given(node: TreeNode) -> bool:
+    return bool(node.skill_src) and Path(node.skill_src).parent.name == GIVEN
+
+
+def places_in(tree: SkillTree) -> dict[str, str]:
+    """What a skill that is given may be a part of, beside another given with it, each with its line: what was given before, the places made for
+    such, and each branch with a persona of its own. The agent's own chains are none: they are how it thinks."""
+    return {node.name: " ".join((node.description or "").split()) for node in tree.nodes()
+            if node is not tree.root and (_is_given(node) or not node.skill_src or "_lord" in node.extra)}
+
+
+def unsaid(tree: SkillTree) -> list[TreeNode]:
+    """The skills given to an agent that stand directly under its root, and nobody said why."""
+    return [node for node in tree.root.children if _is_given(node) and WHY not in node.extra]
+
+
+def order_given(gba: GBA) -> "tuple[dict, dict, set]":
+    """What is asked about when an agent's skills are to be ordered: (`unsaid`: name -> its line and page, the places there are, every name taken).
+    One that stands under a node already stays: a chain may choose among what stands there."""
+    tree = _held_tree(gba)
+    pile = {node.name: said_and_page(node) for node in unsaid(tree)}
+    return pile, {name: line for name, line in places_in(tree).items() if name not in pile}, _held_names(tree)
+
+
+def asked_about(gba: GBA, sources) -> "tuple[dict, dict, set]":
+    """As `order_given`, of skills that are about to be given, each by its folder: only those the agent does not hold yet."""
+    tree = _held_tree(gba)
+    held = {node.name for node in tree.nodes()}
+    pile = {}
+    for source in map(Path, sources):
+        if (source / "SKILL.md").is_file() and loads(skill := Skill.read(source)) and slugify(skill.name) not in held:
+            pile[slugify(skill.name)] = (skill.description, skill.content)
+    return pile, places_in(tree), _held_names(tree)
+
+
+def put_in_order(gba: GBA, order: Order) -> None:
+    """Move the skills an order names in the agent's tree, or leave the agent as it was."""
+    refuse_by_hand(gba)
+    before, tree = gba.manifest.read_text(encoding="utf-8"), _held_tree(gba)
+    _refuse_missing_sources(gba, tree)
+    arrange(tree.root, {node.name: node for node in tree.nodes()}, order)
+    try:
+        viol, n, lords = _apply_tree(gba, tree)
+        if viol:
+            raise ValueError(f"the agent's tree could not be walked in that order: {viol} violation(s)")
+    except BaseException:
+        _apply_tree(gba, _tree_of(json.loads(before), gba.root))
+        raise
+    gba.report.update({"indexed_skills": n, "lords": lords})
+
+
+def give_skill(gba: GBA, *sources: str | Path, under: str | None = None, again: bool = False, why: str | None = None,
+               order: "str | Order | None" = None) -> list[dict]:
     """Give the agent skills that are made already, whatever compiler made them: each of `sources` is a skill's folder. The
     page is copied among the agent's own sources, so the agent rebuilds without the folder it came from, and becomes a
     node of its tree — under the node named `under`, which is made when the tree has none, so that a skill chain can
     choose among what is given there (`[choice:<under>]`); else under the root.
+
+    An agent whose tree is ordered by what its skills mean (`settings_of`) takes none before somebody said what it is a part of: `under`, with
+    `why`, or an `Order` (`order.read`, `order.ask`), which says it of each; the root by its own name for what is a part of nothing there. Else
+    `NobodySaid` is raised, and nothing written. `order="as-given"` puts them under the root this once, unasked.
 
     Everything is asked before anything is written, and a give that fails leaves the agent as it was. Refused: a folder
     that holds no skill Claude Code would load, and a name the agent already holds — unless it was given before and
@@ -1077,6 +1156,20 @@ def give_skill(gba: GBA, *sources: str | Path, under: str | None = None, again: 
         pages = {file: (source / file).read_bytes() for file in PAGE if (source / file).is_file()}
         made[name] = (pages, skill, kind, sorted(p.name for p in source.iterdir() if p.name not in (*PAGE, WROTE)))
 
+    new = [name for name in made if name not in nodes]
+    told = order if isinstance(order, Order) else None
+    if told is None:
+        refuse_other(order)
+    elif under or sorted(told.skills) != sorted(new):
+        raise ValueError(f"the order speaks of {', '.join(sorted(told.skills))}, and what is new to the agent is {', '.join(sorted(new)) or 'nothing'}" if not under else
+                         "say the place by `under` or by an order, not by both")
+    if why and unfilled(why):
+        raise ValueError(f"`why` still holds the words that ask for it, {why.strip()!r}: say in their place what makes it so")
+    if why and not under:
+        raise ValueError("`why` says what makes a skill a part of the node named with `under`, and none is named")
+    if new and not under and told is None and (order or settings_of(tree)["order"]) == BY_MEANING:
+        raise NobodySaid(new, places_in(tree), tree.root.name)
+
     homes = {name: _Given(home / name) for name in made}
     try:
         parent = tree.root
@@ -1090,7 +1183,11 @@ def give_skill(gba: GBA, *sources: str | Path, under: str | None = None, again: 
             if name in nodes:
                 nodes[name].description, nodes[name].kind = skill.description, kind
             else:
-                parent.children.append(TreeNode(name, kind, description=skill.description, skill_src=str(home / name)))
+                nodes[name] = TreeNode(name, kind, description=skill.description, skill_src=str(home / name),
+                                       extra={WHY: " ".join((why or "").split()) or "no reason was given"} if under else {})
+                parent.children.append(nodes[name])
+        if told:
+            arrange(tree.root, nodes, told)
         viol, n, lords = _apply_tree(gba, tree)
         if viol:
             raise ValueError(f"the agent's tree could not be walked with what is given: {viol} violation(s)")
@@ -1128,31 +1225,26 @@ def seat_chain(persona) -> str:
 
 def search(gba: GBA, query: str, *, scope_coord: str | None = None, limit: int = 5,
            newest_only: bool = False) -> list[dict]:
-    """Select's search half: BM25 over the GBA's live tree (the agent does the neural-match).
-    `scope_coord` restricts to a subtree (`0.1` → only `0.1` + descendants) — where you are = what you
-    see. `newest_only` forwards only the newest `version` per logical skill — the self-expansion routing. SkillTree's
-    search hands a query's words to FTS5 unquoted, so it raises on a query with no word and on an operator word (`NOT`,
-    `AND`); this door sends it the query's words alone, lowercased — FTS5's operators are capitals and its index folds
-    case — and answers a query with no word with nothing."""
-    words = re.findall(r"\w+", query.lower())
-    if not words:
-        return []
-    con = build_index(gba.root, db_path=":memory:")
-    hits = _tree_search(con, " ".join(words), scope_coord=scope_coord, limit=limit, newest_only=newest_only)
-    con.close()
-    return hits
+    """Select's search half: BM25 over the GBA's live tree (the agent does the neural-match), a name written together found by its single
+    words as well (`found.find`). `scope_coord` restricts to a subtree (`0.1` → only `0.1` + descendants) — where you are = what you
+    see. `newest_only` forwards only the newest `version` per logical skill — the self-expansion routing."""
+    return find(gba.root, query, scope_coord=scope_coord, limit=limit, newest_only=newest_only)
 
 
-def rebuild_gba(root: str | Path, *, mine_beside: bool = False) -> tuple[int, int, int]:
+def rebuild_gba(root: str | Path, *, mine_beside: bool = False, order: str | None = None, map: bool | None = None) -> tuple[int, int, int]:
     """Write a GBA again from its own manifest, its sources beside it — the one path every tree change takes
     (`_apply_tree`), here with the tree it already holds, so a generator's change or a new release reaches what it wrote.
-    What a person changed by hand is refused, or, with `mine_beside`, copied beside itself first (`keep_beside`). Returns (violations, indexed_skills, lords)."""
+    What a person changed by hand is refused, or, with `mine_beside`, copied beside itself first (`keep_beside`). `order` and `map` change a setting
+    of its tree (`settings_of`). Returns (violations, indexed_skills, lords)."""
+    refuse_other(order)
     g = load_gba(root)
     if mine_beside:
         keep_beside(g.root / name for name in by_hand(g))
     else:
         refuse_by_hand(g)
-    return _apply_tree(g, _held_tree(g))
+    tree = _held_tree(g)
+    _set(tree, order, map)
+    return _apply_tree(g, tree)
 
 
 def _manifest(root: Path) -> dict:
@@ -1211,6 +1303,7 @@ def check_gba(root: str | Path) -> dict:
     nested = {d for p in Folder(root).files_named("gba.json") if p.parent.resolve() != root   # another agent and its sources
               for d in (p.parent.resolve(), p.parent.resolve().parent / f".{p.parent.name}.src")}
     skills, unparsed, unlisted = Folder(root).files_named("SKILL.md"), [], []
+    skills = [p for p in skills if not is_map_dir(p.parent)]          # a node's map is no skill
     for p in skills:
         rel = p.relative_to(root).as_posix()
         if p.parent.resolve() not in expected and not any(n in p.resolve().parents for n in nested):
@@ -1220,5 +1313,6 @@ def check_gba(root: str | Path) -> dict:
     return {"root": str(root), "skills": len(skills), "missing_sources": missing, "violations": violations,
             "tree_matches_manifest": tree_matches, "unlisted_skills": unlisted, "unparsed_frontmatter": unparsed,
             "edited_bodies": edited, "changed_by_hand": theirs,
+            "unsaid": sorted(node.name for node in unsaid(stated)) if len(unsaid(stated)) > 1 and settings_of(stated)["order"] != AS_GIVEN else [],
             "closed": bool(skills) and not missing and not violations and tree_matches and not unlisted
                       and not unparsed and not edited and not theirs}

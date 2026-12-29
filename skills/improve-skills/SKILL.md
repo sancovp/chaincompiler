@@ -13,3 +13,6 @@ Hand the work to the `skill-improver` agent: give it the skills folder, and ask 
 order: read the queue and the usage log, make or mend one skill per report, check it, and close the report naming
 what it made. When it returns, show its list: each report, what was made or changed, and which reports it left open
 and why.
+
+In a `.claude/skills` folder Claude Code asks a person before anything is written. Where nobody is at the keyboard to allow it, nothing is
+made there and the reports stay open: say so, and name what waits.

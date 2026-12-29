@@ -132,32 +132,33 @@ def _cog_flow(domain: str) -> str:
     ])
 
 
-def _make_seat(seat_domain: str, seat_root: Path, atoms: list[str], hba: bool) -> GBA:
+def _make_seat(seat_domain: str, seat_root: Path, atoms: list[str], hba: bool, setup: dict) -> GBA:
     """A seat is a GBA, or an HBA (whose underlying GBA view the COG holds; the HBA scaffold —
     .claude/agents + the dispatch rule — lives on disk at the seat root for runtime delegation)."""
     if hba:
         from .hba import make_hba
-        return make_hba(seat_domain, seat_root, atoms=atoms).gba
-    return make_gba(seat_domain, seat_root, atoms=atoms)
+        return make_hba(seat_domain, seat_root, atoms=atoms, **setup).gba
+    return make_gba(seat_domain, seat_root, atoms=atoms, **setup)
 
 
 def make_cog(domain: str, root: str | Path, *, atoms: list[str],
-             seats: set[str] | None = None) -> COG:
+             seats: set[str] | None = None, order: str | None = None, map: bool | None = None) -> COG:
     """Emit a COG AIOS: the C→G→O **flow skill** (shape-guaranteed in the tree) + three role-AIOS seats
     (`C/`, `G/`, `O/`) + a shared `workspace/`. No runtime engine — the COG is a flow the agent walks.
     `seats` = which of {'C','O','G'} are HBAs (delegating seats); the rest are GBAs (the variant lattice).
     `atoms` are the Generator's chains; one it could not be made with is refused before anything is written, and so
-    is a folder that holds anything, a COG among it; a make that fails leaves nothing where nothing stood."""
+    is a folder that holds anything, a COG among it; a make that fails leaves nothing where nothing stood. `order` and `map` are the
+    two settings of each seat's tree (`gba.settings_of`)."""
     root = Path(root).resolve()
     src = root.parent / f".{root.name}.src"                 # the flow's source, beside the COG as an agent's sources are (gba.py)
     check_chains(f"{domain}-generate", atoms)
     for folder in (root, src):
         refuse_taken(folder, "A COG is made in a folder of its own, its flow's source beside it: name another")
     with leaves_nothing(root, src):
-        return _make(domain, root, src, atoms, set(seats or ()))
+        return _make(domain, root, src, atoms, set(seats or ()), {"order": order, "map": map})
 
 
-def _make(domain: str, root: Path, src: Path, atoms: list[str], hba_seats: set[str]) -> COG:
+def _make(domain: str, root: Path, src: Path, atoms: list[str], hba_seats: set[str], setup: dict) -> COG:
     """What `make_cog` writes at `root`: the flow, the role, the rule, the three seats and the workspace."""
     root.mkdir(parents=True, exist_ok=True)
 
@@ -178,9 +179,9 @@ def _make(domain: str, root: Path, src: Path, atoms: list[str], hba_seats: set[s
     root.joinpath("cog.json").write_text(json.dumps({"domain": domain, "hba_seats": sorted(hba_seats)}))
 
     # 3. the three role-AIOS dirs (each a GBA or HBA), added AFTER materialize so they persist
-    G = _make_seat(f"{domain}-generate", root / "G", atoms, "G" in hba_seats)
-    C = _make_seat(f"{domain}-challenge", root / "C", ["[ReadTheTask] ⇒ [AskWhatItNeeds] ⇒ |FrameIt|"], "C" in hba_seats)
-    O = _make_seat(f"{domain}-observe", root / "O", ["[ReadTheRun] ⇒ [HoldItAgainstTheTask] ⇒ |WriteWhatYouSaw|"], "O" in hba_seats)
+    G = _make_seat(f"{domain}-generate", root / "G", atoms, "G" in hba_seats, setup)
+    C = _make_seat(f"{domain}-challenge", root / "C", ["[ReadTheTask] ⇒ [AskWhatItNeeds] ⇒ |FrameIt|"], "C" in hba_seats, setup)
+    O = _make_seat(f"{domain}-observe", root / "O", ["[ReadTheRun] ⇒ [HoldItAgainstTheTask] ⇒ |WriteWhatYouSaw|"], "O" in hba_seats, setup)
 
     # 4. the shared workspace (where the deliverable accumulates across C→G cycles)
     (root / "workspace").mkdir(exist_ok=True)

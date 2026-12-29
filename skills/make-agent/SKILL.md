@@ -56,7 +56,8 @@ change below. Until then these refuse, with nothing written.
 `gba new` makes an agent in a folder that is new or empty, and refuses any other with nothing written. An agent that is there and lacks something is given it:
 
 - a chain: `chaincompiler gba construct <folder> <a new name> '<the chain's own name>=<chain>'`, two names that differ
-- a skill, made by whatever door: `chaincompiler gba give <folder> <the skill's folder> --under <a node of its tree>`
+- a skill, made by whatever door: `chaincompiler gba give <folder> <the skill's folder> --under <the node it is a part of> --why '<what makes it a part of that>'`. Read the skill's page before you
+  say it: to be alike is not to be a part. Without `--under` it writes nothing and shows what the agent holds and what to type
 
 Then the check again.
 

@@ -51,6 +51,79 @@ def advise(domain: str, atoms: tuple[str, ...]) -> None:
                    "into an agent of another folder.")
 
 
+def _order_options(command):
+    """How the place of a skill is said, on every command that puts one into a tree."""
+    from .order import ORDERS
+    for option in reversed((
+            click.option("--under", default=None, help="the node of the tree it is a part of, made when there is none: a skill chain can choose among what stands "
+                                                       "there, `[choice:<node>]`. The root's name says that it is a part of nothing there"),
+            click.option("--why", default=None, help="with --under: what makes it a part of that one"),
+            click.option("--order", type=click.Choice(ORDERS), default=None,
+                         help="as-given puts it under the root this once, and asks nobody; by-meaning asks, of an agent that isn't set so too"))):
+        command = option(command)
+    return command
+
+
+def _answer_options(command):
+    """Who says where several skills belong, each its own place."""
+    from .order import MOST
+    for option in reversed((
+            click.option("--question", is_flag=True, default=False, help="print the text that asks what each is a part of, and do nothing else"),
+            click.option("--told", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="the file that answers it, its form filled in"),
+            click.option("--ask", "program", default=None, metavar="PROGRAM", help="a program that is given the text and answers it. It needs no hands, since what it reads are other people's pages: "
+                                                                                       "--ask \"claude -p --tools '' --strict-mcp-config\" is Claude with no tool"),
+            click.option("--most", type=click.IntRange(min=1000), default=MOST, show_default=True, help="how many characters the text may have, by what the one who answers can read"))):
+        command = option(command)
+    return command
+
+
+def _order_told(asked_about, question: bool, told: Path | None, program: str | None, most: int):
+    """The order of the skills asked about, as a file or a program tells it; None when neither is named. With `question` the text is printed."""
+    from .order import ask, read, request
+    if sum((question, told is not None, program is not None)) > 1:
+        raise ValueError("one of --question, --told and --ask")
+    pile, places, taken = asked_about
+    if not pile:
+        raise ValueError("there is nothing whose place has still to be said")
+    if told is not None:
+        return read(told.read_text(encoding="utf-8"), pile, places, taken)
+    asked = request(pile, places, most=most)
+    if asked.told:
+        click.echo(asked.told, err=True)
+    if program is not None:
+        click.echo(f"asked: {program}. It may take a while; Ctrl-C ends it, and nothing is written.", err=True)
+        return ask(program, asked, pile, places, taken)
+    click.echo(asked.text, nl=False)
+    return None
+
+
+def _nobody_said(exc, command: str) -> None:
+    """What has to be typed, whole, by whoever reads this: exit 3, as a chain that waits."""
+    q = shlex.quote
+    many = len(exc.names) > 1
+    click.echo(f"Nothing was written. This agent's tree is ordered by what its skills mean, and nobody has said what {', '.join(exc.names)} {'are' if many else 'is'} a part of. "
+               f"Read {'their pages' if many else 'its page'}, then type one of these.", err=True)
+    if exc.places:
+        click.echo(f"\n{'All a' if many else 'A'} part of one that is there:\n  {command} --under <its name> --why '<what makes it a part of that>'", err=True)
+        for name, line in exc.places.items():
+            click.echo(f"    {name}: {line}", err=True)
+    click.echo(f"\nA part of none{' of them' if exc.places else ', since nothing was given to this agent yet'}:\n  {command} --under {q(exc.root)} --why '<why it is a part of none>'", err=True)
+    if many:
+        click.echo(f"\nEach its own place: write the form the first prints into order.toml, filled in, and type the second:\n  {command} --question\n  {command} --told order.toml", err=True)
+    click.echo(f"\nUnder the root, and nobody asked:\n  {command} --order as-given", err=True)
+    raise SystemExit(3)
+
+
+def _tree_options(command):
+    from .order import BY_MEANING, ORDERS
+    for option in reversed((
+            click.option("--order", type=click.Choice(ORDERS), default=BY_MEANING, show_default=True,
+                         help="how a skill given to the agent finds its place: under what it is a part of, said by whoever gives it, or under the root, unasked"),
+            click.option("--map/--no-map", "map_", default=False, show_default=True, help="whether each node of its tree also holds a page of where in the tree one is; for large trees"))):
+        command = option(command)
+    return command
+
+
 class CommandLast(click.Command):
     """A command whose last argument is another program's command line: its own options are read up to that command's
     first word and no further, so an option the two share is the program's from there on."""
@@ -163,8 +236,9 @@ def persona_step(skill_dir: Path, advance: bool, confirm: bool, restart: bool) -
               help="the folder the made thing's own folder is put in")
 @click.option("--give", "agent_folder", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None,
               help="the folder of an agent that holds it from now on; made again, it takes the place of the one before")
+@_order_options
 @says_why
-def build(file: Path, out_dir: Path, agent_folder: Path | None) -> None:
+def build(file: Path, out_dir: Path, agent_folder: Path | None, under: str | None, why: str | None, order: str | None) -> None:
     """Build the thing FILE tells: a workshop, a dinner, any kind of thing whose file says what it is made of and how its page looks.
     FILE is such a file, or the page of a thing made before. Everything is tried first, and what does not fit is named."""
     from chaincompiler import slugify
@@ -172,7 +246,8 @@ def build(file: Path, out_dir: Path, agent_folder: Path | None) -> None:
     thing = Thing.load(file)
     gba = None
     if agent_folder is not None:
-        from .gba import GIVEN, give_skill, load_gba, names_held, refuse_by_hand, skills_held
+        from .gba import GIVEN, _held_tree, give_skill, load_gba, names_held, places_in, refuse_by_hand, settings_of, skills_held
+        from .order import BY_MEANING, NobodySaid, unfilled
         gba = load_gba(agent_folder)
         refuse_by_hand(gba)
         before = gba.root.parent / f".{gba.root.name}.src" / GIVEN / thing.name / "SKILL.md"
@@ -186,10 +261,15 @@ def build(file: Path, out_dir: Path, agent_folder: Path | None) -> None:
         if lacks:
             raise ValueError(f"nothing was made: {agent_folder.name} has no {', no '.join(map(repr, lacks))}. It holds: "
                              + ", ".join(sorted(holds)))
+        if why and (unfilled(why) or not under):
+            raise ValueError("nothing was made: `--why` says what makes it a part of the node named with `--under`, in words of your own")
+        if stood is None and not under and (order or settings_of(_held_tree(gba))["order"]) == BY_MEANING:         # asked before the page is made
+            _nobody_said(NobodySaid([thing.name], places_in(_held_tree(gba)), _held_tree(gba).root.name),
+                         shlex.join(["chaincompiler", "build", str(file), *(["--out", str(out_dir)] if str(out_dir) != "." else []), "--give", str(agent_folder)]))
     page = thing.make(out_dir)
     click.echo(f"{thing.name}: a {thing.kind.title}  →  {page}")
     if gba is not None:
-        for given in give_skill(gba, page.parent, again=stood is not None):
+        for given in give_skill(gba, page.parent, again=stood is not None, **({"under": under, "why": why} if stood is None else {}), order=order):
             click.echo(f"  {agent_folder.name} holds it now  ·  [{given['coord']}] {given['name']}")
             for copy in given["kept_beside"]:
                 click.echo(f"  what you had changed in the one before is kept: {copy}")
@@ -456,9 +536,10 @@ def gba() -> None:
 @click.option("--rules", "rules_dir", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None,
               help="a folder of rules (*.md): each stands beside the four every agent has, or in place of the one whose "
                    "file name it carries")
+@_tree_options
 @says_why
 def gba_new(domain: str, root: Path, atoms: tuple[str, ...], persona_json: Path | None, role_file: Path | None,
-            rules_dir: Path | None) -> None:
+            rules_dir: Path | None, order: str, map_: bool) -> None:
     """Emit a persistent GBA AIOS at ROOT (CLAUDE.md + live tree + index + kb), holding every chain given with -a
     under the name given to it."""
     from .gba import default_rule_blocks, make_gba, refuse_where_one_stands
@@ -470,7 +551,7 @@ def gba_new(domain: str, root: Path, atoms: tuple[str, ...], persona_json: Path 
             raise ValueError(f"{rules_dir} holds no rule: a rule is a file ending in .md")
         rules = {**default_rule_blocks(domain), **own}
     g = make_gba(domain, root, atoms=list(atoms), persona=_persona_from(persona_json), rule_blocks=rules,
-                 role_block=role_file.read_text(encoding="utf-8") if role_file else None)
+                 role_block=role_file.read_text(encoding="utf-8") if role_file else None, order=order, map=map_)
     click.echo(f"══ GBA '{domain}' → {g.root} ══")
     click.echo(f"  closed={g.closed}  ·  {g.report['indexed_skills']} skills indexed  ·  persona: CLAUDE.md")
     click.echo(f"  become it: cd {g.root} and run an agent there.")
@@ -543,17 +624,29 @@ def gba_construct(root: Path, name: str, atoms: tuple[str, ...],
 @gba.command("give")
 @click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.argument("skills", nargs=-1, required=True, type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.option("--under", default=None, help="the node of its tree they stand under, made when there is none: what a skill "
-              "chain can choose among, `[choice:<node>]`")
-@click.option("--again", is_flag=True, default=False, help="put one that was given before in place of the one it holds")
+@_order_options
+@_answer_options
+@click.option("--again", is_flag=True, default=False, help="put one that was given before in place of the one it holds; it keeps its place")
 @says_why
-def gba_give(root: Path, skills: tuple[Path, ...], under: str | None, again: bool) -> None:
+def gba_give(root: Path, skills: tuple[Path, ...], under: str | None, why: str | None, order: str | None, question: bool, told: Path | None,
+             program: str | None, most: int, again: bool) -> None:
     """Give the GBA at ROOT each skill whose folder is named in SKILLS, made by whatever compiler: a ritual, a compiled
     skill chain, a compiler that was made (its folder is a skill too). The agent holds a copy of the page and rebuilds
-    without the folder it came from."""
-    from .gba import give_skill, load_gba
+    without the folder it came from. A tree ordered by what its skills mean takes one when somebody has said what it is a part of."""
+    from .gba import asked_about, give_skill, load_gba
+    from .order import NobodySaid
     g = load_gba(root)
-    for given in give_skill(g, *skills, under=under, again=again):
+    if question or told or program:
+        if under or order:
+            raise ValueError("--under and --order say the place themselves: leave them out with --question, --told and --ask")
+        order = _order_told(asked_about(g, skills), question, told, program, most)
+        if question:
+            return
+    try:
+        held = give_skill(g, *skills, under=under, again=again, why=why, order=order)
+    except NobodySaid as exc:
+        _nobody_said(exc, shlex.join(["chaincompiler", "gba", "give", str(root), *map(str, skills), *(["--again"] if again else [])]))
+    for given in held:
         click.echo(f"gave [{given['coord']}] {given['name']}")
         for copy in given["kept_beside"]:
             click.echo(f"      the one it replaces was changed since it was given, or left no sign by which to tell: it is kept as {copy}")
@@ -608,6 +701,8 @@ def gba_check(root: Path) -> None:
     for kind in ("violations", "missing_sources", "unlisted_skills", "unparsed_frontmatter", "edited_bodies", "changed_by_hand"):
         for item in r[kind]:
             click.echo(f"  {kind}: {item}")
+    if r["unsaid"]:
+        click.echo(f"  no fault: {len(r['unsaid'])} skills stand under the root and nobody has said what they are a part of: chaincompiler tree order {shlex.quote(str(root))} --ask <a program>")
     if r["changed_by_hand"]:
         click.echo(f"  to keep what was changed: chaincompiler gba keep {root}  ·  to have it as it was made: chaincompiler gba rebuild {root} --keep-mine-beside")
     raise SystemExit(0 if r["closed"] else 1)
@@ -627,15 +722,17 @@ def gba_keep(root: Path) -> None:
 @gba.command("rebuild")
 @click.argument("root", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--keep-mine-beside", is_flag=True, help="copy each file changed by hand beside itself, as <its name>.mine, and write the agent as it was made")
+@click.option("--order", type=click.Choice(["by-meaning", "as-given"]), default=None, help="from now on, how a skill given to it finds its place")
+@click.option("--map/--no-map", "map_", default=None, help="from now on, whether each node holds a page of where in the tree one is")
 @says_why
-def gba_rebuild(root: Path, keep_mine_beside: bool) -> None:
+def gba_rebuild(root: Path, keep_mine_beside: bool, order: str | None, map_: bool | None) -> None:
     """Write the GBA at ROOT again from its own manifest, its sources beside it (exit 1 when its tree has violations). What was
     changed by hand is refused, and `gba keep` keeps it."""
     from .gba import by_hand, load_gba, rebuild_gba
     if keep_mine_beside:
         for name in by_hand(load_gba(root)):
             click.echo(f"{name} is kept beside itself, as {Path(name).name}.mine, or the next free name of that kind")
-    viol, n, lords = rebuild_gba(root, mine_beside=keep_mine_beside)
+    viol, n, lords = rebuild_gba(root, mine_beside=keep_mine_beside, order=order, map=map_)
     click.echo(f"rebuilt {Path(root).name}: {n} skills indexed · {lords} lords · {viol} violations")
     raise SystemExit(0 if viol == 0 else 1)
 
@@ -645,13 +742,14 @@ def gba_rebuild(root: Path, keep_mine_beside: bool) -> None:
 @click.argument("root", type=click.Path(path_type=Path))
 @click.option("--atom", "-a", "atoms", multiple=True, required=True,
               help="an attention chain for the HBA's tree, " + IN_A_LINE)
+@_tree_options
 @says_why
-def gba_hba(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
+def gba_hba(domain: str, root: Path, atoms: tuple[str, ...], order: str, map_: bool) -> None:
     """Emit an HBA AIOS at ROOT: a GBA + select/construct seat subagents + the dispatch protocol."""
     from .gba import refuse_where_one_stands
     from .hba import make_hba
     refuse_where_one_stands(root)
-    h = make_hba(domain, root, atoms=list(atoms))
+    h = make_hba(domain, root, atoms=list(atoms), order=order, map=map_)
     click.echo(f"══ HBA '{domain}' → {h.root} ══")
     click.echo(f"  seats (subagents): {', '.join(f'{seat}.md' for seat in h.seats())}")
     click.echo(f"  dispatch protocol: .claude/rules/01-hba-dispatch.md  ·  base GBA tree + index")
@@ -1007,6 +1105,37 @@ def done_check(project: Path, timeout: int) -> None:
 
 
 @main.group()
+def tree() -> None:
+    """A tree of skills: an agent's, a mask over skills where they are, or one in folders."""
+
+
+@tree.command("order")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@_answer_options
+@says_why
+def tree_order(folder: Path, question: bool, told: Path | None, program: str | None, most: int) -> None:
+    """Put the skills of the tree in FOLDER in order by what they mean: each under what it is a part of. A program cannot tell that, so it asks:
+    without --told or --ask it prints the text to be answered. Of an agent's tree only what was given to it, and stands under the root unsaid, is asked about."""
+    from .gba import load_gba, order_given, put_in_order
+    from .order import Standing
+    agent = load_gba(folder) if (folder / "gba.json").is_file() else None
+    stands = None if agent else Standing(folder)
+    if agent and not order_given(agent)[0]:
+        click.echo("nothing to order: of every skill this agent was given somebody has said where it belongs")
+        return
+    found = _order_told(order_given(agent) if agent else (stands.pile, stands.places, stands.taken), question, told, program, most)
+    if found is None:
+        if not question:
+            click.echo(f"\nAnswer it into a file, then: chaincompiler tree order {shlex.quote(str(folder))} --told <the file>", err=True)
+        return
+    kept = put_in_order(agent, found) if agent else stands.put(found)
+    for copy in kept or []:
+        click.echo(f"as it was before: {copy}")
+    for name, (of, why) in {**{n: (o, f"a heading: {w}") for n, (o, w) in found.headings.items()}, **found.skills}.items():
+        click.echo(f"{name}  →  {of or 'the tree'}  ·  {why}")
+
+
+@main.group()
 def cog() -> None:
     """COG — a Challenger·Observer·Generator whose three seats are each a GBA."""
 
@@ -1016,13 +1145,14 @@ def cog() -> None:
 @click.argument("root", type=click.Path(path_type=Path))
 @click.option("--atom", "-a", "atoms", multiple=True, required=True,
               help="an attention chain for the Generator seat, " + IN_A_LINE)
+@_tree_options
 @says_why
-def cog_new(domain: str, root: Path, atoms: tuple[str, ...]) -> None:
+def cog_new(domain: str, root: Path, atoms: tuple[str, ...], order: str, map_: bool) -> None:
     """Emit a COG AIOS at ROOT: the C→G→O flow skill + three role-AIOS seats (C/O/G) + a workspace."""
     from .cog import make_cog
     from .gba import refuse_where_one_stands
     refuse_where_one_stands(root)
-    c = make_cog(domain, root, atoms=list(atoms))
+    c = make_cog(domain, root, atoms=list(atoms), order=order, map=map_)
     click.echo(f"══ COG '{domain}' → {c.root}  (flow valid: {c.closed}) ══")
     click.echo(f"  seats: ./C ./G ./O (each an AIOS you go to)  ·  shared: ./workspace")
     click.echo(f"  flow : Read {c.flow.relative_to(c.root) if c.flow else '—'}  (the C→G→O workflow you walk)")

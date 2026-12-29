@@ -30,7 +30,7 @@ floor "8 · its rituals, under one node of its tree"
 chaincompiler gba give keeper skills/first-cup skills/last-light skills/saying-no --under rituals
 floor "9 · one meeting, start to end"
 sccc package hold-one-meeting "[ac:listen] ⇒ [cor:keeper] ⇒ [choice:rituals] ⇒ [ac:is-it-over] ⇒ |Held|" --skills keeper --out skills
-chaincompiler gba give keeper skills/hold-one-meeting
+chaincompiler gba give keeper skills/hold-one-meeting --under house --why "it is the whole of a meeting, and the rituals are what it chooses from"
 chaincompiler gba check keeper
 floor "11 · its memory"
 chaincompiler aios choose keeper rituals
