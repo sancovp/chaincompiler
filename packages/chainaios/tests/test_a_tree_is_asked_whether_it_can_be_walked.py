@@ -4,8 +4,6 @@ import ast
 from pathlib import Path
 
 PACKAGES = Path(__file__).resolve().parents[2]
-# the chain dialect hands SkillTree's own word on to the programs written in it, beside `walkable`
-HANDS_ON = {"si/src/si/interp.py"}
 
 
 def asks_all(text: str) -> bool:
@@ -20,7 +18,7 @@ def asks_all(text: str) -> bool:
 
 def test_no_package_asks_a_tree_for_more():
     asking = {p.relative_to(PACKAGES).as_posix() for p in PACKAGES.glob("*/src/**/*.py") if asks_all(p.read_text(encoding="utf-8"))}
-    assert asking == HANDS_ON
+    assert not asking
 
 
 def test_one_that_does_is_seen():

@@ -239,7 +239,7 @@ def resolve_steps(sequence: str, *, skills_dir: str | None = None) -> tuple[list
 
 
 def _with_level(text: str, whole: Level, levels: list[Level], options: dict[str, list[str]]) -> str:
-    """A chain's page with what the chain requires and makes, worked out from its steps, and how it is kept while it runs; the page as it
+    """A chain's page with what the chain requires and makes, worked out from its steps, and where to stop and ask; the page as it
     was where no step says either."""
     if not whole.says():
         return text
@@ -247,12 +247,10 @@ def _with_level(text: str, whole: Level, levels: list[Level], options: dict[str,
     for word, parts in whole.says().items():
         skill.set(word, parts)
     lines = [*steps_told(levels, options), "",
-             (f"From outside comes: {', '.join(whole.requires)}. **You never give that yourself**: somebody else does, and you stop until it is there."
+             (f"From outside comes: {', '.join(whole.requires)}. **You never give that yourself.** Before the step that requires it, stop and ask the person you work "
+              "for, and go on with their answer. If nobody is there, end, and say what you are waiting for."
               if whole.requires else "Nothing comes from outside: the chain waits for nobody."), "",
-             "Before every step ask how the chain stands: `chaincompiler chain stand <this skill's folder>`. It names the step that is next, or what is",
-             "asked for and of whom. When a step has made its part, say so with the part, all that the step makes at once:",
-             "`chaincompiler chain make <this skill's folder> <the step> --part <its name>=<words> --by agent:<your name>`, or `--file <its name>=<a file>`.",
-             "Where a step breaks, say that instead, `--broke \"<why>\"`, and go no further. When you are waiting for somebody, end, and say for whom and for what.", ""]
+             "Where a step breaks, go no further, and say which one and why.", ""]
     skill.body = skill.body.replace("## Done", "\n".join(lines) + "\n## Done", 1)
     return skill.text()
 

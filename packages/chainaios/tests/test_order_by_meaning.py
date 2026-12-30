@@ -303,3 +303,21 @@ def test_the_map_is_off_and_when_asked_for_stands_at_each_node_and_is_no_skill(t
     assert "make-tea" in next(d for d in maps(mapped) if d.name.startswith("0-house")).joinpath("SKILL.md").read_text(encoding="utf-8")
     run("gba", "rebuild", mapped, "--no-map")
     assert maps(mapped) == [] and check_gba(mapped)["closed"]
+
+
+def test_where_each_went_and_why_is_said_when_somebody_else_said_it(agent, skills, tmp_path):
+    (tmp_path / "order.toml").write_text(GOOD.replace('part_of = "the tree"\nwhy = "It has', 'part_of = "guests"\nwhy = "It has').replace("```\n'''", "")
+                                         .replace('why = "It has to do with no pot."\n', 'why = "It has to do with no pot."\n[heading."guests"]\nholds = "what is done when somebody comes"\npart_of = "the tree"\n'), encoding="utf-8")
+    said = run("gba", "give", agent, *skills.values(), "--told", tmp_path / "order.toml").output
+    for line in ("rinse-the-pot  →  make-tea  ·  It is done while the tea is made.", "make-tea  →  the tree  ·  It is the whole of the work.",
+                 "greet  →  guests  ·  It has to do with no pot.", "guests  →  the tree  ·  a heading: what is done when somebody comes"):
+        assert line in said, said
+
+
+def test_nobody_is_asked_about_what_the_agent_would_not_take(agent, skills, tmp_path):
+    run("gba", "give", agent, skills["greet"], "--under", "house", "--why", "it has to do with no pot")
+    asked = tmp_path / "asked"
+    program = shlex.join([sys.executable, "-c", f"open({str(asked)!r}, 'w').close()"])
+    said = run("gba", "give", agent, *skills.values(), "--ask", program, code=2).output
+    assert "'greet'" in said and "given before" in said and not asked.exists()
+    run("gba", "give", agent, *skills.values(), "--question", code=2)

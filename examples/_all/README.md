@@ -25,7 +25,7 @@ python3 examples/_all/run_all.py
 | 4 | **construct** | `accc` · `corcc` · `sccc` | `construct_language` mints the reviewer **AC + CoR + SC** in one call |
 | 5 | **organize** | `skilltree` | the cognition becomes a tree an agent walks with the Read tool — materialized, validated, searchable |
 | 6 | **steer** | `glyphsteer` | a glyph facet pins the right chunk; the marker is **stripped from the returned text** (HIDE invariant) |
-| 7 | **interpret** | `si` | the self-interpreter walks the tree to its leaves and runs a chain-dialect snippet |
+| 7 | **navigate** | `si` | the navigator walks the tree to its leaves and reads one |
 | 8 | **library** | `personapack` → `personacc` | a ready persona lints clean and is packaged as a skill |
 | 9 | **archetype** | `archetype` | the reviewer's archetype is well-formed and written as a skill |
 | 10 | **roll up** | `skillchain-compiler` | the skills made above compose into one chain, itself a skill |
@@ -36,6 +36,6 @@ python3 examples/_all/run_all.py
 
 Tests inside each package prove *that package* does what it says. `_all` shows them together. The stages that make
 something — the persona, the language, the tree, the library's persona, the archetype, the roll-up — each make the one
-type, a skill dir, and what one stage made is taken by a later one with no adapter between: the self-interpreter walks the
+type, a skill dir, and what one stage made is taken by a later one with no adapter between: the navigator walks the
 tree, the roll-up composes the archetype, the persona and the attention chain, and the registry lists the roll-up. The
 engine's stages, honeyc, the gate and the steering, work on text of their own.

@@ -185,7 +185,7 @@ def test_a_seat_refuses_a_file_of_its_name_that_no_seat_wrote_and_seats_again_ov
     said = run(*seat)
     assert said.exit_code == 1 and Path(mine).name in said.output and sums(tmp_path) == before, said.output
     (tmp_path / mine).unlink()
-    assert run(*seat, "--build-tool").exit_code == 0 and run(*seat).exit_code == 0
+    assert run(*seat).exit_code == 0 and run(*seat).exit_code == 0
 
 
 # ── the trees ────────────────────────────────────────────────────────────────────────────────────────────────────

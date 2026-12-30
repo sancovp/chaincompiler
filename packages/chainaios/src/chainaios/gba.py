@@ -1084,10 +1084,25 @@ def order_given(gba: GBA) -> "tuple[dict, dict, set]":
     return pile, {name: line for name, line in places_in(tree).items() if name not in pile}, _held_names(tree)
 
 
-def asked_about(gba: GBA, sources) -> "tuple[dict, dict, set]":
-    """As `order_given`, of skills that are about to be given, each by its folder: only those the agent does not hold yet."""
+def _held_already(name: str, given: bool) -> ValueError:
+    return ValueError(f"cannot give the skill {name!r}: the agent already has a node of that name"
+                      + (", given before; `again` puts this one in its place" if given else ", and two nodes of one name would be one folder"))
+
+
+def _was_given(gba: GBA, node: TreeNode | None) -> bool:
+    return bool(node and node.skill_src and Path(node.skill_src).parent == gba.root.parent / f".{gba.root.name}.src" / GIVEN)
+
+
+def asked_about(gba: GBA, sources, *, again: bool = False) -> "tuple[dict, dict, set]":
+    """As `order_given`, of skills that are about to be given, each by its folder: only those the agent does not hold yet. One it would not take
+    is refused here, before anybody is asked where the others go."""
     tree = _held_tree(gba)
-    held = {node.name for node in tree.nodes()}
+    nodes, names = {node.name: node for node in tree.nodes()}, _held_names(tree)
+    for source in map(Path, sources):
+        name = slugify(Skill.read(source).name) if (source / "SKILL.md").is_file() else None
+        if name in names and not (again and _was_given(gba, nodes.get(name))):
+            raise _held_already(name, _was_given(gba, nodes.get(name)))
+    held = set(nodes)
     pile = {}
     for source in map(Path, sources):
         if (source / "SKILL.md").is_file() and loads(skill := Skill.read(source)) and slugify(skill.name) not in held:
@@ -1147,11 +1162,9 @@ def give_skill(gba: GBA, *sources: str | Path, under: str | None = None, again: 
         name = slugify(skill.name)
         if name in made:
             raise ValueError(f"two of the skills given are called {name!r}, and two nodes of one name would be one folder")
-        given = name in nodes and nodes[name].skill_src and Path(nodes[name].skill_src).parent == home
+        given = _was_given(gba, nodes.get(name))
         if name == under or name in held and not (given and again):
-            raise ValueError(f"cannot give the skill {name!r}: the agent already has a node of that name"
-                             + (", given before; `again` puts this one in its place" if given else
-                                ", and two nodes of one name would be one folder"))
+            raise _held_already(name, given)
         kind = {"skillchain": "sc", "cor": "cor", "ac": "ac"}.get(skill_kind(source), "skill")
         pages = {file: (source / file).read_bytes() for file in PAGE if (source / file).is_file()}
         made[name] = (pages, skill, kind, sorted(p.name for p in source.iterdir() if p.name not in (*PAGE, WROTE)))

@@ -15,7 +15,7 @@ built on it: SkillTome encloses it, and CompiloApe (`../compiloape/DESIGN.md`) i
 - for personas, the agent tier and the agent shapes → §6 · §7 · §8
 - for goldenization, organization on SkillTree, retrieval steering and the archetype compiler → §9 · §10 · §11 · §12
 - for the chapter rung, which is SkillTome's and is no part of this project → §13
-- for the self-interpreter — the maker's build tool and the navigator — and the stamped instance → §14
+- for the self-interpreter (the SI), the one way an agent uses every compiler, the navigator, and the stamped instance → §14
 - for its marketplace: what it lists, and that its code is its own → §15
 - for the plugin, the project surface, the home, versions and publishing, and the tests → §16 · §17 · §18 · §19
 - for its maker agent and the agent slot → §20
@@ -162,6 +162,10 @@ a compiler for a new kind of chain is made by the same steps, from one file.
 - **0.8.19** — `make <file>` is `build <file>`
 - **0.8.20** — a flow keeps its steps inside an agent, and nothing made says where
 - **0.8.21** — a tree ordered by what its skills mean
+- **0.8.22** — it writes and checks, and runs nothing it made
+- **0.8.23** — one way to every compiler, which says the steps
+- **0.8.24** — a rule, a CLAUDE.md and a prompt, checked as a skill is
+- **0.8.25** — an agent made from its own files
 
 ## §0 What ChainCompiler is
 
@@ -172,14 +176,23 @@ loads, composes those skills, organizes them into a tree an agent walks, and bui
 Every check it makes is about syntax and structure. It never judges whether a thought is good — that
 boundary is deliberate, and every section below keeps it.
 
+**It is a compiler with verification, and it runs nothing it made.** What somebody wrote is checked, and written in the syntax its
+author wanted. A chain shapes how a model thinks before it writes, or which sections it writes; nobody executes one. So ChainCompiler
+keeps no record of how far somebody is in a chain, asks nobody a question and gives no permission: execution is the level of
+Dragonbones and SOMA, and a question to a person is asked by the program the agent runs in. That holds for a skillchain as for any other chain: it is written and checked here and never run; running one belongs to a
+higher level, where CartON's state machines and their like can do it. The rules, prompts and skills an AIOS holds
+are written in its syntaxes, where appropriate, and verified.
+⚠ DIFFERS: starting, seating and calling an agent, with what it may do (§20), goldenization and its grants (§9), the done-check
+(§8) and the count of used skills (§16) do more than write and check. SkillTome uses the first; each goes up to SkillTome, or out, in SkillTome's own step, and nothing is added to them here.
+
 **What it is for: it replicates itself.** ChainCompiler specializes itself and puts out an instance of itself — its
-library, its build tool and its agent, with a registry of what that instance holds — which another person fills with
+library, its self-interpreter and its agent, with a registry of what that instance holds — which another person fills with
 their own syntaxes, chains and agents and runs as their own, without changing what makes it ChainCompiler. A fork is
 the same instance with another filling.
 
-**A layer has three parts, and this is ChainCompiler's layer.** A maker agent; the maker's own build tool, used inside
-the thing being made; and a navigator at the user's own agent, over everything made at that layer. Here the maker is
-CompiloApe (§20), the build tool is the building half of the self-interpreter (§14), and the navigator moves among
+**A layer has three parts, and this is ChainCompiler's layer.** A maker agent; the one way by which an agent uses every compiler of
+the layer; and a navigator at the user's own agent, over everything made at that layer. Here the maker is
+CompiloApe (§20), the one way is the self-interpreter (§14), and the navigator moves among
 every AIOS a person has made.
 
 **A layer knows itself and what is beneath it, never what is above.** ChainCompiler stands on the base skill package
@@ -545,27 +558,16 @@ anything the agent holds, but the one of the same kind that `build` gave it befo
 **WHAT A CHAIN REQUIRES AND MAKES.** A step's page may say in its frontmatter which parts it `requires` and which it `makes`, by plain names. The two words and
 what they mean are the Tower's (`base/tower/the-tower-class/tower.py`, `Level`): a level waits until every part it requires is there, and has closed when every part it makes is.
 A chain of such steps says of itself what comes from outside, worked out by the compiler and written by nobody: every part a step requires that none before it makes. Two steps that make one part,
-and a step that requires what only a later one makes, are refused. `chaincompiler chain new <file>` makes such a chain from one file.
+and a step that requires what only a later one makes, are refused. `chaincompiler chain new <file>` makes such a chain from one file. The Tower's level waits and closes when it is run; here the two words are text on a page.
 
-A chain at work stands in one of three ways (`chaincompiler.level`, `Run`): **closed**; **waiting**, with the step that is next or the part that is asked for and of whom; **fallen**, with the
-step that broke or the no that was given, and nothing after it begins. While it waits it names every part that has still to come from outside and before which step, so what is missing is known before the first begins. A step hands in all it makes at once, and one that says it is done and lacks a part is refused by the part's name: a failure
-crosses as a failure. **Who answers stands outside the chain.** `chain who` names who may give a part, `chain give` gives it or says no with the reason, in a file of the project's of its own,
-`chaincompiler-answers.json`, so another answerer changes no letter of the chain. Where nobody is named, or the file cannot be read, nobody may; the kind is part of who somebody is, so `model:Ada` is not `human:Ada`; and
-nobody who made a part of a run answers for it, by whatever kind. A no stays, through another run too, until who said it or one who is named takes it back (`chain back`). Every answer is kept, whose it was said to be, when, and whether it came
-before or was a look afterwards.
-
-**Nothing is taken that nobody gave.** What an agent makes it hands in itself, so the record of the run is a file it can write, and that file proves nothing: a part asked for from outside counts from the answers
-alone, and a step counts only as made of the very parts that are there, so one made before its answer is made again. Which run is at work stands with the answers too: no old yes is fetched back, and another run of a chain that
-asks is begun by who is outside. An answer belongs to the chain's very words, its page, its steps and the pages of the steps beside it; one word changed, and it is told as changed. A part given as a file is held by its sum when the next step takes
-it. A choice among the steps of such a chain is a part like any other, one of its options. Two who write at once write one after the other.
-
-**What it doesn't prove.** A command cannot know who sits before it: the name after `--by` is taken as it is given. What is held is that a seated agent doesn't answer: its seat denies it the file of answers by name (§20),
-on a Mac to every program it starts, on Linux, whose sandbox takes no pattern, to its file tools alone. A program outside a seat can write there what it likes.
+**Where a chain needs a person, its page says: stop and ask.** The page tells each step with what it requires and what it makes, and what comes from outside. Whoever follows it
+never gives such a part himself: before the step that requires it he stops, asks the person he works for, and goes on with the answer. If nobody is there, he ends and says what he waits for. That is a sentence, and
+nothing more: ChainCompiler keeps no record of the answer, names nobody who may give it, and offers no way to ask. The program the agent runs in has its own. A step that broke ends the chain, and he says which one and why.
 
 **THIS IS THE AUTONOMY MANIFESTO'S PATTERN, said in the chain's language.** The manifesto is the author's paper on how work that a person runs step by step comes to run by itself: one and the same work, a gate in it
-where somebody has to answer, and a higher grade that changes who answers there and never the work. Its words and ours: *a slot, and what fills it* is a part a step `requires`, and what `makes` it; *the gate* is a part no
-step makes, asked for from outside; *who staffs it* is `chain who`, beside the chain, so the same chain is answered by a person today and by a model tomorrow, its files the same; *review afterwards in place of a gate before* is an answer kept as a look
-afterwards; *the record* is every answer with whose it was said to be. *The maker*, a whole maker of things told in one file, is COMPILE A COMPILER and MAKE A THING OF ANY KIND above for a chain and for a thing.
+where somebody has to answer, and a higher grade that changes who answers there and never the work. *A slot, and what fills it* is a part a step `requires`, and what `makes` it; *the gate* is a part no
+step makes, asked for from outside. *Who staffs it* and *the record* stand outside the chain, with whoever runs it, so the same chain serves a person today and a model tomorrow, its files the same. *The maker*, a
+whole maker of things told in one file, is COMPILE A COMPILER and MAKE A THING OF ANY KIND above, for a chain and for a thing.
 
 `chain beside` lays skills side by side and names each part one requires that none makes, and the other way round, by the names alone.
 
@@ -1155,31 +1157,45 @@ rung, and the plugin carries nothing of it.
 
 ## §14 The self-interpreter — si
 
-**si** (`packages/si`) runs the chain dialect: Python with ChainCompiler's operations injected as names
-(`forge_ac`, `forge_cor`, `forge_sc`, `construct_language`, `SkillTree`, `materialize`, `walk`,
-`build_exchange` — the market package's — `tree_to_mcp`, …). `walk` and `reachable` traverse a materialized tree by its
-breadcrumbs, resolving each relative breadcrumb at its node's folder; `read_skill` finds a skill by name
-anywhere in the tree. Both find a skill, the root among them, with or without its coordinate prefix — one that starts at
-`0`, as a tree's coordinates do, so a folder named `2024-review` is no `review` — and a folder of exactly the name first. `tree_to_mcp` turns a tree into
-an MCP server launcher, which names the tree by its whole path, or, with `relative=True`, from where its own file sits, as one that is handed on has to; and `scaffold_repo` stamps a federated node repository from a tree.
-**The self-interpreter is two tools, held by two different agents.** Its building half — `si_interpret`,
-`si_tree_to_mcp` and `si_scaffold_repo`, the server `si.build_server`, console command `si-build-server` — is the
-maker's own build tool: it is loaded in CompiloApe's sessions and in no host's, since it builds skillchains and below
-inside an AIOS that is being made. A seat asks for it: `chaincompiler agent seat --build-tool` registers it for that
-agent's sessions, and no other tool server with it (§20). Its moving half — `si_walk`, `si_reachable`, `si_read_skill`, `si_search` and
-`si_aioses`, the server `si.server`, console command `si-server`, which the plugin's launcher starts through uv (§16)
-— is the navigator at the user's own agent. `si_aioses` lists the record of every AIOS that person has made (§7), so
-the caller never has to know a tree's folder beforehand. The stamper `scaffold_repo` is a tool of the building half,
-and a person runs it as `si-stamp <name> <a tree's folder or an agent's> --out <folder>`, which checks what it stamped.
+**The SI is the one way an agent uses every compiler.** It gives back the steps of using them, bit by bit; it takes what the agent wrote,
+compiles and verifies it, and answers with the result or with what is wrong and how to mend it. It is an SDK: three functions of
+`chainaios.si`, the same for every thing that can be made. The terminal calls the same three (`chaincompiler how`, `make`, `check`), and a TreeShell makes its
+places from the SI's one list, so that entering a place brings up its instructions.
+
+| function | what it gives |
+|---|---|
+| `how(what="", step="", where=".")` | with nothing, the groups and the things; with a thing, when one wants it, what it is and the first step with an example; with a step, that step |
+| `make(what, text="", into="", where=".")` | without a text, the first step; without `into`, whether the text is right so far and what comes next, and nothing is written; with `into`, the thing checked, written, checked again where it lies, and its whole path |
+| `check(folder)` | each thing of the list that lies there: right, or what is wrong and where |
+
+Each answers with a text. They print nothing, never end the program, and keep nothing between two calls: the text the agent sends holds everything. What was not done begins with ❌. A wrong text is an answer
+and never an exception. The steps are those of using a compiler; the SI never tells an agent to do a step of the chain it made. It takes a text and a name and never a program: one that joins many calls, or carries a check of its own, is written
+in Python over the packages.
+
+**One list.** `data/si.json` in the package `chainaios`, plain JSON that is read without importing anything: the three functions once at its head, the groups, and each thing with its name, its line, the
+text `how` gives first, its steps, a whole text that passes, its package, its skills for use and for recovery, whether making it starts a model, and which thing it lies over. It is written out from the library, `how` reads this same file, and a gate refuses a stale one.
+**A higher level adds its own and can lay it over ours.** The entry-point group `chaincompiler.si`: an entry names a top-level package whose `data/si.json` has the same form, found without importing it; ChainCompiler registers itself there too.
+A thing that says `over: "chaincompiler:agent"` takes the name `agent`, and ours stays, unchanged, as `chaincompiler:agent`, so that the higher one can use it. Of two with one name and no `over` the first stands, ours before the others by their entries' names, and the second is named as left out.
+A compiler somebody made (§5) that lies where the caller works is known to the three functions too.
+
+**A rule, a CLAUDE.md and a prompt are things like any other.** Each has a fixed form, and each part of it says whether it is plain words or a chain. Plain words stay plain words. A part that is called a chain and cannot be read as one is refused, wherever it stands. What was made is checked
+again where it lies, inside an agent or not, for its form as for a change.
+
+**The navigator** (`packages/si`, the server `si.server`, console command `si-server`, which the plugin's launcher starts through uv, §16) moves among what is made, at the user's own agent, and builds nothing: `si_walk` and `si_reachable` traverse a materialized tree by its
+breadcrumbs, resolving each relative breadcrumb at its node's folder; `si_read_skill` finds a skill by name
+anywhere in the tree; `si_search` searches it; and `si_aioses` lists the record of every AIOS that person has made (§7), so
+the caller never has to know a tree's folder beforehand. A skill, the root among them, is found with or without its coordinate prefix — one that starts at
+`0`, as a tree's coordinates do, so a folder named `2024-review` is no `review` — and a folder of exactly the name first.
+
+**A tree handed on.** `tree_to_mcp` writes a tool server's launcher for a tree, which names the tree by its whole path, or, with `relative=True`, from where its own file sits, as one that is handed on has to. `scaffold_repo` stamps an instance of ChainCompiler from a tree;
+a person runs it as `si-stamp <name> <a tree's folder or an agent's> --out <folder>`, which checks what it stamped.
 What it stamps carries ChainCompiler itself: a `requirements.txt` pinning `chaincompiler-si` at the release, which
-brings the library; a `.mcp.json` registering both servers through uv; and a launcher, `serve_mcp.py`, that finds its
+brings the library; a `.mcp.json` registering the navigator through uv; and a launcher, `serve_mcp.py`, that finds its
 tree from where the folder sits and fails with an error naming what is missing when the tree is gone. It writes the
 instance's own registry and, given a parent registry on disk, registers the instance there; given a name, it records it
 as the parent's, and it refuses a repository reference or a file that is not there, since a marketplace admits a child
 only when the child names it by its own name (§15). An agent in the instance
 is bound, launched and called through the agent slot (§20).
-⚠ `si_interpret` executes arbitrary Python with the permissions of the process running the server. It is
-an execution surface: run only programs you trust.
 
 **The files.** `design/files-si-personas.md` — the files of the self-interpreter, personacc and personapack, their
 tests and evidence among them.
@@ -1247,8 +1263,7 @@ tool call), an agent (`agents/skill-improver.md`,
 which works the open reports: it makes or fixes one skill per report, checks it, and closes the report) and two
 skills for whoever asks by name (`improve-skills`, which hands that agent the queue, and `skill-dashboard`, which
 checks a folder's metadata and writes its dashboard, §15); it has no slash commands, since a skill is called the same way, `/chaincompiler:improve-skills`. The agent and the two skills carry no version pin: each
-runs `ccmarket` the way the shipped `report-missed-skill` skill says to. It registers no build tool for its installer: the building half of the self-interpreter is
-registered in the maker agent's sessions and in no host's (§14 · §20). It carries nothing of the chapter rung, which is
+runs `ccmarket` the way the shipped `report-missed-skill` skill says to. It carries nothing of the chapter rung, which is
 SkillTome's (§13).
 
 `.claude-plugin/plugin.json` and `marketplace.json` make the repository its own marketplace: the plugin, and the base skill
@@ -1606,7 +1621,7 @@ so whoever installs it gets their own folder of the agent, filled out by their c
 of it through a skill the same plugin carries, which hands the installed agent a task and returns what it made, never
 seating its persona in the host; the agent checks what it made with `chaincompiler gba check`, which asks whether the tree can be walked (§10).
 Its worked example is AEGIS, an agent made this way that mints further agents, whose personas personapack carries (§6).
-CompiloApe is this layer's maker agent and holds its build tool, the building half of the self-interpreter (§14).
+CompiloApe is this layer's maker agent, and it works through the self-interpreter (§14).
 **The agent slot** is ChainCompiler's own, general for any agent `make_gba` makes, and CompiloApe is its default
 filling. `chaincompiler agent seat <folder>` (`chainaios.slot`) is the install: it refuses a folder that is no AIOS
 with a manifest — made, or adopted (§8, THE GENERAL AIOS) — writes the launcher and the settings beside the agent, and records the binding — which agent an instance uses,
@@ -1723,10 +1738,6 @@ that start's settings, and to no other, since elsewhere a person at the terminal
 doesn't know the block, and an earlier version's launcher, which takes no such settings, are refused then. A tool server in a page outside is kept out by the
 launcher's `--strict-mcp-config`, as one in the folder's is. A settings file that names a proxy, or has Claude Code trust any answer, is taken the same way, and one that
 cannot be read is refused.
-With `--build-tool` the seat registers the building half of the self-interpreter for the agent's sessions: a file
-beside the folder, `<name>.mcp.json`, which the launcher names. Those tools run outside the sandbox the agent's commands
-run in, so a seat asks for them on purpose, and a seat made without the option removes the file. An agent seated by an
-earlier version is given this by being seated again.
 **What a seated agent makes is on its user's record.** A seated agent's commands write only in its folder and the
 project it was given, and the record of made agents is in the user's configuration folder. So the launcher names the
 record, for the run, as `kb/made-agents.json` in the agent's own folder — which every rebuild keeps — and when the run
@@ -1937,6 +1948,12 @@ A version is released whole, by the release flow, and holds everything its line 
   rewrites is whole at every moment (§3). A caller may keep a skill's name to the letter (§4). The plugin's two commands are skills (§16). Proven as every release is, and by tests that fail on the version before.
 - **0.8.21 — a tree ordered by what its skills mean.** SkillTree is set up from here by two settings, and by default a skill stands under what it is a part of, said by somebody with the reason; the map of where one is, when asked for (§10). A name written together is found by its
   single words (§10). What differs from this design is marked where it says so (§0). Proven as every release is, and by a real model that ordered made-up piles, held against an order written down before: 38 of 39 parts stood under what they are a part of, over nine throws of MiniMax-M4.
+- **0.8.22 — it writes and checks, and runs nothing it made.** The commands that kept how a chain stands and who had answered are gone, with their two files, and so is the tool server that ran any Python it was sent, with the seat's option for it (§0 · §5 · §14). A chain's page
+  says to stop and ask instead. Whoever types a word that is gone is told what to do now. And `gba give` says where each skill went and why. Proven as every release is, by tests that hold each word gone, and by the page of a chain that asks.
+- **0.8.23 — one way to every compiler, which says the steps.** The SI's three functions and its one list (§14). Proven as every release is; by each thing of the list made from its own whole text, and refused with one letter wrong; by a list of another package laid over ours, ours unchanged beneath it; and by a model
+  that was given a task and the SI, and no command.
+- **0.8.24 — a rule, a CLAUDE.md and a prompt, checked as a skill is.** Their forms, and the check of each where it lies (§14). Proven as every release is, and by real rules of the host AIOS, of different kinds, in a copy.
+- **0.8.25 — an agent made from its own files.** Its sources in a folder, made and made again (§8); the file by which Claude Code calls it, what it was made for, and what one can ask it for, by name in its folder. Proven as every release is, by CompiloApe made again so and the same.
 
 ## §22 Held ideas
 

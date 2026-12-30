@@ -48,7 +48,7 @@ def test_a_stamped_instance_carries_chaincompiler_and_serves_its_tree_from_where
     repo = scaffold_repo("inst", _tree(), tmp_path / "a")
     assert (repo / "requirements.txt").read_text() == f"chaincompiler-si=={si.__version__}\n"
     servers = json.loads((repo / ".mcp.json").read_text())["mcpServers"]
-    assert servers["self-interpreter-build"]["args"][-1] == "si-build-server"      # the build tool, by the release
+    assert list(servers) == ["self-interpreter"] and servers["self-interpreter"]["args"][-1] == "si-server"      # the navigator, by the release
     assert str(tmp_path) not in (repo / "serve_mcp.py").read_text()                # no place written into it
     moved = tmp_path / "elsewhere" / "inst"
     shutil.move(str(repo), str(moved))

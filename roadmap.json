@@ -208,7 +208,7 @@
       "items": [
         "Repo scaffolder: a tree, a registry naming its parent and a served tree ✓",
         "ChainCompiler's detector for SkillTree: how an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax are each recognized in a folder, with its row and its check ✓",
-        "The stamped instance carries ChainCompiler itself: the library, the build tool, the agent's binding, its launcher and its call ✓",
+        "The stamped instance carries ChainCompiler itself: the library, the navigator, the agent's binding, its launcher and its call ✓",
         "A stamped instance finds its tree from where its folder sits, and fails with an error when it cannot ✓",
         "A stamped instance is registered with its parent ✓",
         "The self-interpreter split: its building half the maker agent's own tool, its moving half the navigator at the user's own agent ✓",

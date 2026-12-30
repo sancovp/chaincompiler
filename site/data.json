@@ -159,7 +159,7 @@
       "items": [
         "Repo scaffolder: a tree, a registry naming its parent and a served tree \u2713",
         "ChainCompiler's detector for SkillTree: how an AIOS, a skillchain, a chain of reasoning, an attention chain and a syntax are each recognized in a folder, with its row and its check \u2713",
-        "The stamped instance carries ChainCompiler itself: the library, the build tool, the agent's binding, its launcher and its call \u2713",
+        "The stamped instance carries ChainCompiler itself: the library, the navigator, the agent's binding, its launcher and its call \u2713",
         "A stamped instance finds its tree from where its folder sits, and fails with an error when it cannot \u2713",
         "A stamped instance is registered with its parent \u2713",
         "The self-interpreter split: its building half the maker agent's own tool, its moving half the navigator at the user's own agent \u2713",
@@ -365,6 +365,17 @@
     }
   ],
   "changelog": [
+    {
+      "version": "v0.8.22",
+      "date": "2026-12-29",
+      "changes": [
+        "**Gone: `chaincompiler chain stand`, `chain make`, `chain give`, `chain back` and `chain who`,** and in Python `chaincompiler.level.Run`. Whoever types one is told so, and nothing is done. **What to do instead:** follow the chain's page. Where a chain needs something from a person, its page now says to stop and ask them, in the conversation, with whatever your agent has for asking. **A chain you made with 0.8.17 to 0.8.21 still names these commands on its page:** make it again from its file, `chaincompiler chain new <file>`, or package it again. The files `.chaincompiler-run.json` and `chaincompiler-answers.json` in your projects are read by nothing any more. They are yours, to keep or to delete.",
+        "**Stays:** `requires` and `makes` on a step, each step told on the chain's page, `chain new` and `chain beside` (\u00a75).",
+        "**Gone: the tool server `si-build-server` with `si_interpret`, `si.interpret`, and `chaincompiler agent seat --build-tool`.** They ran any Python they were sent, outside the sandbox. **What to do instead:** a program of yours imports the packages, `import accc, corcc, sccc, chainaios, skilltree`; `si-stamp` stamps an instance, and `si.tree_to_mcp` writes a tree's server. An agent you seated with that option: seat it again without it, and the entry goes. Until then its session looks for a server that isn't there. An instance you stamped earlier names that server in its `.mcp.json`, pinned to the release it was made with (\u00a714 \u00b7 \u00a720).",
+        "**`gba give` says where each skill went, and why,** and a skill the agent would refuse anyway is refused before you are asked for its place (\u00a710).",
+        "Suite: 1510 passed in `pytest packages`, 428 in `scripts/tests`, 6 in `examples/keeper`, 3 in `examples/_all`, 2 in `examples/nutrition`."
+      ]
+    },
     {
       "version": "v0.8.21",
       "date": "2026-12-29",

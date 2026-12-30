@@ -13,7 +13,7 @@ watches the run and refuses a package whose code is never executed.
     construct→ AC + CoR + SC minted in one call                   [chainaios over accc · corcc · sccc]
     organize → a breadcrumb SkillTree, materialized+validated [skilltree]
     steer    → glyph-faceted retrieval; markers hidden on return  [glyphsteer]
-    interpret→ walk the tree + run a chain-dialect snippet        [si]
+    navigate → walk the tree and read a leaf                      [si]
     library  → a ready persona packaged as a skill                [personapack → personacc]
     archetype→ the reviewer's archetype, well-formed, as a skill  [archetype]
     roll up  → what was made, composed into one skill chain       [skillchain]
@@ -154,14 +154,12 @@ def main() -> int:
     check("facet pins the negative chunk", top_is_failure, f"top → {ghits[0]['text'][:38]!r}" if ghits else "no hits")
     check("returned text is clean (HIDE invariant)", clean, "no glyph in any returned body")
 
-    # ── 7. si — self-interpreter: walk the tree + run a chain snippet ────────
-    section(7, "si — walk the materialized tree (reachable leaves) + interpret a chain snippet")
+    # ── 7. si — walk the tree and read a leaf ────────────────────────────────
+    section(7, "si — walk the materialized tree to its leaves and read one")
     reach = si.reachable(tree_root, "reviewer")
     leaf = si.read_skill(tree_root, "rubric-attn")
     check("si walks to leaves", "rubric-attn" in reach, f"{len(reach)} reachable: {reach}")
     check("si reads a leaf", leaf is not None, "rubric-attn SKILL.md read" if leaf else "leaf not found")
-    val = si.interpret("40 + 2")
-    check("si interprets", val == 42, f"40 + 2 = {val}")
 
     # ── 8. personapack → personacc — a ready persona becomes a skill ─────────
     section(8, "personapack → personacc — the library's reviewer, linted and packaged as a skill")
@@ -215,7 +213,7 @@ def main() -> int:
     print(f"\n{'═'*60}")
     print(f"  _all: {passed}/{total} checks passed — 12 stages through every package on ONE domain")
     print(f"  ({' · '.join(PACKAGES)}, over skilltree)")
-    print("  persona→honeyc→gate→construct→tree→steer→interpret→library→archetype→chain→promote→publish")
+    print("  persona→honeyc→gate→construct→tree→steer→navigate→library→archetype→chain→promote→publish")
     print(f"{'═'*60}")
     failed = [s for s, ok, _ in results if not ok]
     if failed:

@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sccc"
-version = "0.8.21"
+version = "0.8.22"
 description = "Skillchain Compiler-Compiler — chains ACs + CoRs + skills into one SKILL.md"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["chaincompiler-accc==0.8.21", "corcc==0.8.21", "chaincompiler==0.8.21", "rulecatcher==0.8.21", "skillchain-compiler==0.8.21", "agent-skilltree>=1.7.3", "click"]
+dependencies = ["chaincompiler-accc==0.8.22", "corcc==0.8.22", "chaincompiler==0.8.22", "rulecatcher==0.8.22", "skillchain-compiler==0.8.22", "agent-skilltree>=1.7.3", "click"]
 
 [project.scripts]
 sccc = "sccc.cli:main"

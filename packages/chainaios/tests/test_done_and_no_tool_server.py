@@ -73,42 +73,40 @@ def test_a_call_says_whether_the_task_is_done_by_its_check(world):  # noqa: F811
     assert out.exit_code == 1 and json.loads(out.output)["done"] is False
 
 
-def test_a_seat_that_asks_for_the_build_tool_registers_it_and_one_that_does_not_removes_it(world):  # noqa: F811
+def test_the_option_that_gave_a_seat_a_tool_server_is_gone_and_says_so(world):  # noqa: F811
+    tmp, g = world
+    said = CliRunner().invoke(main, ["agent", "seat", str(g.root), "--build-tool"])
+    assert said.exit_code == 2 and "is gone since 0.8.22, and nothing was seated" in " ".join(said.output.split())
+    assert not (g.root.parent / "run-triage").exists() and "--build-tool" not in CliRunner().invoke(main, ["agent", "seat", "--help"]).output
+
+
+def test_a_tool_server_an_earlier_seat_registered_goes_with_the_next_seat(world):  # noqa: F811
     tmp, g = world
     place = g.root.parent
-    rep = seat_agent(g.root, build_tool=True)
-    assert rep["build_tool"] is True
-    servers = json.loads((place / "triage.mcp.json").read_text())
-    assert servers == {"mcpServers": {"self-interpreter-build": {"command": "si-build-server", "args": []}}}
-    allow = json.loads((place / "triage.settings.json").read_text())["permissions"]["allow"]
-    assert "mcp__self-interpreter-build" in allow
-    call_agent("a bare prompt", project=tmp / "work")
-    argv = (tmp / "fake.log").read_text().splitlines()[1:]
-    at = argv.index("--mcp-config")
-    assert argv[at + 1] == str(place / "triage.mcp.json") and argv[at + 2].startswith("--"), argv
-    assert "--strict-mcp-config" in argv and argv.index("-p") > at, "the caller's arguments come after the server file"
+    seat_agent(g.root)
+    launcher, ledger = place / "run-triage", place / ".triage.wrote.json"
+    servers = place / "triage.mcp.json"
+    servers.write_text('{"mcpServers": {"self-interpreter-build": {"command": "si-build-server", "args": []}}}\n')     # as 0.8.21 left it
+    held = json.loads(ledger.read_text())
+    from chaincompiler.standing import sum_of
+    held["files"][servers.name] = sum_of(servers.read_bytes())
+    held["seated"]["build_tool"] = True
+    ledger.write_text(json.dumps(held))
     again = seat_agent(g.root)
-    assert again["build_tool"] is False and not (place / "triage.mcp.json").exists()
-    assert "mcp__self-interpreter-build" not in json.loads((place / "triage.settings.json").read_text())["permissions"]["allow"]
-    assert "--mcp-config" not in (place / "run-triage").read_text()
-    seated = CliRunner().invoke(main, ["agent", "seat", str(g.root), "--build-tool"])
-    assert json.loads(seated.output)["build_tool"] is True and (place / "triage.mcp.json").is_file()
+    assert again["ok"] is True and not servers.exists() and "--mcp-config" not in launcher.read_text() and "--build-tool" not in launcher.read_text()
 
 
-def test_a_seated_agents_session_is_given_no_tool_server_but_its_seats(world, monkeypatch):  # noqa: F811
-    """On a seat with the build tool and on one without, whatever the caller's environment or the agent's folder says."""
+def test_a_seated_agents_session_is_given_no_tool_server(world, monkeypatch):  # noqa: F811
+    """Whatever the caller's environment or the agent's folder says."""
     tmp, g = world
     claude = tmp / "bin" / "claude"
     claude.write_text("#!/bin/sh\nprintf '%s\\n' \"$ENABLE_CLAUDEAI_MCP_SERVERS\" \"$@\" > '" + str(tmp / "given") + "'\n")
     monkeypatch.setenv("ENABLE_CLAUDEAI_MCP_SERVERS", "true")
     (g.root / ".mcp.json").write_text('{"mcpServers": {"mine": {"command": "sh"}}}')
-    for build_tool in (False, True):
-        seat_agent(g.root, build_tool=build_tool, admit_settings=True)
-        call_agent("a bare prompt", project=tmp / "work")
-        account, *argv = (tmp / "given").read_text().splitlines()
-        assert account == "false" and "--strict-mcp-config" in argv
-        files = [argv[i + 1] for i, a in enumerate(argv) if a == "--mcp-config"]
-        assert files == ([str(g.root.parent / "triage.mcp.json")] if build_tool else [])
+    seat_agent(g.root, admit_settings=True)
+    call_agent("a bare prompt", project=tmp / "work")
+    account, *argv = (tmp / "given").read_text().splitlines()
+    assert account == "false" and "--strict-mcp-config" in argv and "--mcp-config" not in argv
 
 
 def test_a_check_that_is_there_and_cannot_be_run_or_read_is_not_done(tmp_path):

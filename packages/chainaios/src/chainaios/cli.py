@@ -97,6 +97,12 @@ def _order_told(asked_about, question: bool, told: Path | None, program: str | N
     return None
 
 
+def _say_order(found) -> None:
+    """Where each skill was put, and why, in the words of whoever said it: no program sees whether it is a good order, so a person reads it here."""
+    for name, (of, why) in {**{n: (o, f"a heading: {w}") for n, (o, w) in found.headings.items()}, **found.skills}.items():
+        click.echo(f"{name}  →  {of or 'the tree'}  ·  {why}")
+
+
 def _nobody_said(exc, command: str) -> None:
     """What has to be typed, whole, by whoever reads this: exit 3, as a chain that waits."""
     q = shlex.quote
@@ -277,43 +283,7 @@ def build(file: Path, out_dir: Path, agent_folder: Path | None, under: str | Non
 
 @main.group()
 def chain() -> None:
-    """A chain that says what each step requires and makes: make one, ask how it stands, hand in a part, answer it."""
-
-
-_PROJECT = click.option("--project", default=".", type=click.Path(exists=True, file_okay=False, path_type=Path), help="the folder the chain is run in (default: here)")
-
-
-def _split(said: tuple[str, ...], what: str) -> dict[str, str]:
-    held = [s.partition("=") for s in said]
-    if any(not eq or not name.strip() for name, eq, _ in held):
-        raise ValueError(f"{what} is written `<the part's name>=<...>`")
-    return {name.strip(): value for name, _, value in held}
-
-
-def _stands(name: str, stand: dict) -> None:
-    """How a chain stands, in words; exit 0 closed, 3 waiting, 4 fallen, so that a program can tell the three apart."""
-    if stand["state"] == "closed":
-        click.echo(f"{name}: closed")
-        for part, by in {**stand["made"], **stand["answered"]}.items():
-            click.echo(f"  {part}  ·  {by}")
-        raise SystemExit(0)
-    if stand["state"] == "fallen":
-        click.echo(f"{name}: fallen at {stand['at']}, said by {stand['by']}: {stand['why']}")
-        raise SystemExit(4)
-    if stand["asks"]:
-        click.echo(f"{name}: waiting, before {stand['step']}")
-        for ask in stand["asks"]:
-            click.echo(f"  {ask['part']} is asked for  ·  " + (f"{', '.join(ask['may_answer'])} may give it" if ask["may_answer"] else "nobody is named who gives it, so nobody may: `chain who`") + (f"  ·  {ask['changed']}" if ask.get("changed") else ""))
-    else:
-        options = stand["next"]["options"]
-        click.echo(f"{name}: {stand['step']} is next. It makes {', '.join(stand['next']['makes'])}" + (f", one of {', '.join(options)}" if options else ""))
-        for why in stand["changed"]:
-            click.echo(f"  {why}, so it is made again")
-    for ask in stand["outside"]:
-        if ask["part"] not in {a["part"] for a in stand["asks"]}:
-            click.echo(f"  later, before {ask['step']}: {ask['part']} from outside  ·  "
-                       + (f"{', '.join(ask['may_answer'])} may give it" if ask["may_answer"] else "nobody is named who gives it, so nobody may: `chain who`"))
-    raise SystemExit(3)
+    """A chain that says what each step requires and makes: make one, and lay chains side by side."""
 
 
 @chain.command("new")
@@ -328,81 +298,20 @@ def chain_new(file: Path, out_dir: Path) -> None:
     click.echo(f"  from outside: {', '.join(whole.requires) or 'nothing'}  ·  it makes: {', '.join(whole.makes)}")
 
 
-@chain.command("stand")
-@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
-@_PROJECT
-@click.option("--anew", is_flag=True, help="begin another run of it: what the one before made and was given counts no more, and stays on record. A no stays. Of a chain that asks, not for an agent in its seat")
-@says_why
-def chain_stand(folder: Path, project: Path, anew: bool) -> None:
-    """Say how the chain in FOLDER stands: closed (exit 0), waiting (3), with what is next or what is asked for and of whom, or
-    fallen (4), with where and why."""
-    from chaincompiler.level import Run
-    run = Run(folder, project, anew=anew)
-    _stands(run.name, run.stand())
+def _gone(word: str) -> click.Command:
+    """A word of before 0.8.22: it says what to do instead, and does nothing."""
+    @click.command(word, hidden=True, context_settings={"ignore_unknown_options": True, "help_option_names": []})
+    @click.argument("rest", nargs=-1, type=click.UNPROCESSED)
+    def gone(rest: tuple[str, ...]) -> None:
+        raise click.UsageError(
+            f"`chain {word}` is gone since 0.8.22, and nothing was done: ChainCompiler writes chains and checks them, and keeps nothing of how far one is. "
+            "Follow the chain's page. Where it needs something from a person, stop and ask them. A chain made before still names this word on its page: "
+            "make it again. `.chaincompiler-run.json` and `chaincompiler-answers.json` are read by nothing any more, and are yours to keep or delete.")
+    return gone
 
 
-@chain.command("make")
-@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.argument("step")
-@click.option("--part", "parts", multiple=True, metavar="NAME=WORDS", help="a part the step made, in words")
-@click.option("--file", "files", multiple=True, metavar="NAME=FILE", help="a part the step made, as a file")
-@click.option("--broke", default=None, metavar="WHY", help="the step broke: nothing after it begins")
-@click.option("--by", required=True, help="who did it: agent:<name>, model:<name> or human:<name>")
-@_PROJECT
-@says_why
-def chain_make(folder: Path, step: str, parts: tuple[str, ...], files: tuple[str, ...], broke: str | None, by: str, project: Path) -> None:
-    """Hand in what STEP made, all it makes at once. A step that lacks one is refused by the part's name, and so is one whose
-    requirements nobody gave."""
-    from chaincompiler.level import Run
-    run = Run(folder, project)
-    if broke is not None:
-        _stands(run.name, run.fall(step, broke, by))
-    _stands(run.name, run.make(step, {**{n: {"value": v, "file": None} for n, v in _split(parts, "--part").items()},
-                                      **{n: {"value": None, "file": v} for n, v in _split(files, "--file").items()}}, by))
-
-
-@chain.command("give")
-@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.argument("part")
-@click.argument("words", required=False)
-@click.option("--file", default=None, type=click.Path(path_type=Path), help="the part is this file, in place of WORDS")
-@click.option("--no", default=None, metavar="WHY", help="say no to it, with the reason: the chain falls there")
-@click.option("--by", required=True, help="who answers, human:<name> or model:<name>: your word for it, since a command cannot know who sits there")
-@_PROJECT
-@says_why
-def chain_give(folder: Path, part: str, words: str | None, file: Path | None, no: str | None, by: str, project: Path) -> None:
-    """Answer a chain: give it PART, which it asks for from outside, or say no. Not for one who isn't named for it (`chain who`), nor for one
-    who made a part of this run, nor for an agent in its seat. Given a second time by somebody else, it is a look afterwards: the part stays, or the chain
-    falls. A no stays until it is taken back (`chain back`)."""
-    from chaincompiler.level import Run
-    run = Run(folder, project)
-    _stands(run.name, run.give(part, by, value=words, file=file, no=no))
-
-
-@chain.command("back")
-@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.argument("part")
-@click.option("--by", required=True, help="who takes it back: who said it, or one who is named for the part")
-@_PROJECT
-@says_why
-def chain_back(folder: Path, part: str, by: str, project: Path) -> None:
-    """Take back a no to PART. The chain then stands as it did before it was said; both stay on record."""
-    from chaincompiler.level import Run
-    run = Run(folder, project)
-    _stands(run.name, run.back(part, by))
-
-
-@chain.command("who")
-@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.argument("part")
-@click.argument("named", nargs=-1, required=True)
-@_PROJECT
-@says_why
-def chain_who(folder: Path, part: str, named: tuple[str, ...], project: Path) -> None:
-    """Say who may give PART: NAMED, human:<name> or model:<name>. It stands beside the chain and not in it."""
-    from chaincompiler.level import Run
-    Run(folder, project).who(part, list(named))
-    click.echo(f"{part}: {', '.join(named)} may give it")
+for _word in ("stand", "make", "give", "back", "who"):
+    chain.add_command(_gone(_word))
 
 
 @chain.command("beside")
@@ -639,7 +548,7 @@ def gba_give(root: Path, skills: tuple[Path, ...], under: str | None, why: str |
     if question or told or program:
         if under or order:
             raise ValueError("--under and --order say the place themselves: leave them out with --question, --told and --ask")
-        order = _order_told(asked_about(g, skills), question, told, program, most)
+        order = _order_told(asked_about(g, skills, again=again), question, told, program, most)
         if question:
             return
     try:
@@ -652,6 +561,8 @@ def gba_give(root: Path, skills: tuple[Path, ...], under: str | None, why: str |
             click.echo(f"      the one it replaces was changed since it was given, or left no sign by which to tell: it is kept as {copy}")
         if given["left"]:
             click.echo(f"      its page alone is given; beside it stood {', '.join(given['left'])}")
+    if told or program:
+        _say_order(order)
     click.echo(f"  {g.report['indexed_skills']} skills now")
 
 
@@ -919,9 +830,7 @@ def agent() -> None:
 @click.option("--project", type=click.Path(file_okay=False, path_type=Path), default=None,
               help="the project, for --scope project (default: here)")
 @click.option("--make-default", is_flag=True, default=False, help="make this agent the binding's default")
-@click.option("--build-tool", is_flag=True, default=False,
-              help="load the building half of the self-interpreter in the agent's sessions; its tools run outside "
-                   "the sandbox the agent's commands run in")
+@click.option("--build-tool", is_flag=True, default=False, hidden=True)
 @click.option("--admit-settings", is_flag=True, default=False,
               help="seat a folder that brings Claude Code settings of its own (.claude/settings.json), once you have read "
                    "them: every session of the agent loads them")
@@ -936,8 +845,11 @@ def agent_seat(folder: Path, scope: str, project: Path | None, make_default: boo
     binding."""
     import json
     from .slot import Refused, seat
+    if build_tool:
+        raise click.UsageError("`--build-tool` is gone since 0.8.22, and nothing was seated: the tool server it loaded ran any Python it was sent. "
+                               "Leave the option out. The agent uses `chaincompiler`, and Python over the packages, inside its sandbox.")
     try:
-        report = seat(folder, scope=scope, project=project, make_default=make_default, build_tool=build_tool,
+        report = seat(folder, scope=scope, project=project, make_default=make_default,
                       admit_settings=admit_settings, desk=desk, mine_beside=keep_mine_beside, check=check)
     except Refused as exc:
         click.echo(json.dumps({"ok": False, "why": str(exc)}, indent=2))
@@ -1131,8 +1043,7 @@ def tree_order(folder: Path, question: bool, told: Path | None, program: str | N
     kept = put_in_order(agent, found) if agent else stands.put(found)
     for copy in kept or []:
         click.echo(f"as it was before: {copy}")
-    for name, (of, why) in {**{n: (o, f"a heading: {w}") for n, (o, w) in found.headings.items()}, **found.skills}.items():
-        click.echo(f"{name}  →  {of or 'the tree'}  ·  {why}")
+    _say_order(found)
 
 
 @main.group()

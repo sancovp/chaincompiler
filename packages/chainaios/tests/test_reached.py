@@ -157,7 +157,7 @@ def test_the_command_it_tells_keeps_the_seat_as_it_was(world, tmp_path, before):
     root, desk, project = world.folder.parents[1], tmp_path / 'a "desk" of $mine', tmp_path / "a project"
     desk.mkdir()
     project.mkdir()
-    seat_agent(root, scope="project", project=project, desk=desk, build_tool=True)
+    seat_agent(root, scope="project", project=project, desk=desk)
     was = {f.name: f.read_text() for f in root.parent.iterdir() if f.is_file() and f.name != ".triage.wrote.json"}
     lists = {f: f.read_text() for f in (tmp_path / "config", project / ".claude") for f in f.glob("*.json")}
     world.says(world.folder, env={"ANTHROPIC_MODEL": "b"}, admit=False)
@@ -340,12 +340,12 @@ def test_the_way_on_seats_it_as_it_was_seated(world, tmp_path, desk):
     at = root.parent / desk if desk else None
     if at:
         at.mkdir()
-    seat_agent(root, desk=at, scope="project", project=project, build_tool=True)
+    seat_agent(root, desk=at, scope="project", project=project)
     run, given = asked_by(world, python=tmp_path / "gone")
     assert given is None
     typed = shlex.split(run.stderr.split("have now: ")[1].strip())
     assert typed[:3] == ["chaincompiler", "agent", "seat"] and typed[3] == str(root)
-    assert typed[4:] == [*(["--desk", str(at)] if at else []), "--scope", "project", "--project", str(project), "--build-tool"]
+    assert typed[4:] == [*(["--desk", str(at)] if at else []), "--scope", "project", "--project", str(project)]
 
 
 def test_one_that_says_nothing_of_the_question_has_not_answered(world, tmp_path):
@@ -888,7 +888,7 @@ def test_a_yes_to_a_linked_skill_holds_when_the_agent_is_seated_again(world, tmp
     assert list(asked(world)) == [".claude/skills/sing"], "nobody was asked yet"
     seat_agent(world.folder.parents[1], admit_settings=True)
     (world.folder.parents[1] / "CLAUDE.md").write_text("a newer version\n")
-    assert asked(world) == {} and asked(world, build_tool=True) == {}, "asked once"
+    assert asked(world) == {} and asked(world, make_default=True) == {}, "asked once"
     world.call()
 
 

@@ -2,7 +2,7 @@
 
 What is stamped is a folder another person fills and runs as their own: the tree, a marketplace registry that lists
 it, a tool-server launcher that finds the tree from where the folder sits, and ChainCompiler itself by requirement —
-the library, the build tool and the agent slot's commands come with `chaincompiler-si` at this release, which
+the library, the navigator and the agent slot's commands come with `chaincompiler-si` at this release, which
 `requirements.txt` pins and `.mcp.json` runs through uv. When the parent is a registry on disk, the instance is
 registered in it as a child.
 """
@@ -26,10 +26,9 @@ A skill tree with ChainCompiler beside it, registered under `{parent}`.
 
 - **Walk it** — start at `.claude/skills/{root}/SKILL.md` and Read each breadcrumb to descend.
 - **Serve it** — `python serve_mcp.py` serves this tree's skills as tools, from wherever this folder sits.
-- **Build in it** — `.mcp.json` registers ChainCompiler's build tool (`si-build-server`) and its navigator
-  (`si-server`), each run from PyPI through uv at the release `requirements.txt` pins; `pip install -r
-  requirements.txt` installs the same library, with the `chaincompiler` command (`chaincompiler gba new` makes an
-  agent here, `chaincompiler agent seat` and `chaincompiler agent call` seat and call it).
+- **Build in it** — `pip install -r requirements.txt` installs ChainCompiler at the release it was stamped from, with the
+  `chaincompiler` command (`chaincompiler gba new` makes an agent here, `chaincompiler agent seat` and `chaincompiler
+  agent call` seat and call it); `.mcp.json` registers its navigator (`si-server`), run from PyPI through uv.
 - **Marketplace** — `registry.json` lists what this instance holds; `ccmarket registry publish` adds to it.
 """
 
@@ -59,8 +58,7 @@ def scaffold_repo(name: str, tree: SkillTree | str | Path, out_dir: str | Path,
     place_tree(tree, repo, {                                    # the instance's skill tree (breadcrumbs), and what goes with it
         "serve_mcp.py": launcher_here(repo, root, repo / "serve_mcp.py", name=f"node:{name}"),       # finds its tree from here
         "requirements.txt": f"chaincompiler-si=={__version__}\n",
-        ".mcp.json": json.dumps({"mcpServers": {
-            "self-interpreter": uvx("si-server"), "self-interpreter-build": uvx("si-build-server")}}, indent=2) + "\n",
+        ".mcp.json": json.dumps({"mcpServers": {"self-interpreter": uvx("si-server")}}, indent=2) + "\n",
         "README.md": _NODE_README.format(name=name, parent=parent_name or "(root)", root=root)})
     reg = repo / "registry.json"
     if not reg.exists():                                        # what was entered in it since stays

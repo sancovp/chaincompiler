@@ -41,7 +41,6 @@ from importlib import resources
 from pathlib import Path
 
 from chaincompiler import refuse_others
-from chaincompiler.level import ANSWERS
 from chaincompiler.skillpack import _ACTS
 from chaincompiler.standing import keep_beside, leave, left, sum_of
 
@@ -69,16 +68,15 @@ GIVEN = ("Bash", "Read", "Write", "Edit", "NotebookEdit", "Glob", "Grep", "Skill
 # every Bash command runs sandboxed — it may write only in the session's working folders and Claude Code's own
 # temporary folder — and none may ask to leave the sandbox
 # The binding says which program a call starts, outside any sandbox, and it may lie in a folder the agent works in: so no
-# file of its name is the agent's to write, wherever it lies, by a command or by Claude Code's own file tools. The answers to a chain
-# lie in the project too, and who made a thing doesn't answer for it: no file of that name is the agent's either
+# file of its name is the agent's to write, wherever it lies, by a command or by Claude Code's own file tools
 SANDBOX = {"enabled": True, "autoAllowBashIfSandboxed": True, "allowUnsandboxedCommands": False}
-DENIED = [f"Edit(//**/{name})" for name in (BINDING, ADMITTED, ANSWERS)]
+DENIED = [f"Edit(//**/{name})" for name in (BINDING, ADMITTED)]
 
 
 def _sandbox(*bindings: Path) -> dict:
-    """The sandbox of a seat, which writes no binding, no yes and no answer: any on macOS, and on Linux, whose sandbox takes no pattern for a
+    """The sandbox of a seat, which writes no binding and no yes: any on macOS, and on Linux, whose sandbox takes no pattern for a
     path, the files named here, each by its whole path."""
-    return {**SANDBOX, "filesystem": {"denyWrite": [*(f"/**/{name}" for name in (BINDING, ADMITTED, ANSWERS)), *dict.fromkeys(map(str, bindings))]}}
+    return {**SANDBOX, "filesystem": {"denyWrite": [*(f"/**/{name}" for name in (BINDING, ADMITTED)), *dict.fromkeys(map(str, bindings))]}}
 BASE_ENV = ("HOME", "USER", "LOGNAME", "PATH", "LANG", "TERM", "TMPDIR")
 # the user's login and network settings, so the agent signs in as the host's user does
 AUTH_ENV = ("CLAUDE_CONFIG_DIR", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
@@ -88,11 +86,6 @@ AUTH_ENV = ("CLAUDE_CONFIG_DIR", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "A
             "AWS_BEARER_TOKEN_BEDROCK", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy",
             "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE")
 _LAUNCHER = resources.files("chainaios") / "data" / "agent-slot" / "launcher.sh"
-# the maker's own build tool (DESIGN.md §14): the server a seated agent is given only when its seat asks for it. Its
-# tools run with the agent's own permissions, outside the sandbox its Bash commands run in.
-BUILD_SERVER = "self-interpreter-build"
-BUILD_COMMAND = "si-build-server"
-
 
 class Refused(Exception):
     """A seat or a call that cannot be made, with the reason; nothing was changed. `asks` names what a seat needs a yes for, each thing with
@@ -609,7 +602,7 @@ def _seated_with(folder: Path) -> tuple[str, str]:
     place, name, unknown = folder.parent, folder.name, ""
     told = left(place / f".{name}.wrote.json").get("seated")
     if not isinstance(told, dict):
-        told = {"build_tool": (place / f"{name}.mcp.json").is_file()}
+        told = {}
         settings = _read(place / f"{name}.settings.json") if (place / f"{name}.settings.json").is_file() else {}
         try:
             lists = [Path(p) for p in settings["sandbox"]["filesystem"]["denyWrite"] if not p.startswith("/**/")]
@@ -626,7 +619,7 @@ def _seated_with(folder: Path) -> tuple[str, str]:
             told["desk"] = os.path.normpath(place / at)
     said = [f"--desk {shlex.quote(told['desk'])}"] if told.get("desk") else []
     said += [f"--scope project --project {shlex.quote(told['project'])}"] if told.get("project") else []
-    return " ".join([*said, *(["--build-tool"] if told.get("build_tool") else [])]), unknown
+    return " ".join(said), unknown
 
 
 def _yes_given(folder: Path) -> dict[str, str]:
@@ -832,14 +825,11 @@ def _tools_beside(place: Path, name: str) -> str | None:
 
 
 def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None = None,
-         make_default: bool = False, build_tool: bool = False, admit_settings: bool | dict[str, str] = False,
+         make_default: bool = False, admit_settings: bool | dict[str, str] = False,
          desk: str | Path | None = None, mine_beside: bool = False, check: bool = False) -> dict:
     """Seat the agent whose folder is `folder` (any AIOS with a manifest — made or adopted): write its launcher and its settings beside
     it and record its binding — in `project`'s `.claude/` (scope `project`) or the user's configuration folder (scope
-    `user`). The agent's sessions load no tool server of the user's or of any folder's. With `build_tool`, they load
-    the building half of the self-interpreter: a file beside the folder, `<name>.mcp.json`, registers it, the launcher names that file, and the
-    settings allow its tools. Those tools run outside the sandbox the agent's Bash commands run in, so a seat asks
-    for them on purpose; a seat made without `build_tool` removes the file. An agent made here has no Claude Code settings
+    `user`). The agent's sessions load no tool server. An agent made here has no Claude Code settings
     of its own; a folder adopted from elsewhere may, and its sessions would load them, so it is seated only with
     `admit_settings`, by whoever has read them: True for all of it, or what `Refused.asks` named, for those things as they were then. A yes to a link
     among its words or pages that gives nothing holds for later seats of the same folder, as long as it leads to the same thing. `desk` is the one folder it works in when a person
@@ -918,17 +908,11 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
         return {"ok": True, "name": name, "folder": str(folder), "checked": "nothing was written"}
     mine = standing if told is None else [place / f for f in theirs]                       # no sums: an earlier version's, all kept beside
     kept = dict(zip(mine, keep_beside(mine)))
-    if build_tool:
-        servers.write_text(json.dumps({"mcpServers": {BUILD_SERVER: {"command": BUILD_COMMAND, "args": []}}},
-                                      indent=2) + "\n", encoding="utf-8")
-    elif servers.is_file():
-        servers.unlink()
-    # a session loads no tool server but its seat's. The file stands before another option, since the option that takes
-    # it would take the caller's prompt for one more
-    with_servers = "--strict-mcp-config " + ('--mcp-config "$here/$name.mcp.json" ' if build_tool else "")
+    if servers.is_file():
+        servers.unlink()                                       # a seat of before 0.8.22 could register a tool server there
+    with_servers = "--strict-mcp-config "                      # a session loads no tool server
     typed = lambda path: f'$(quoted "{_from_here(path, place)}")'                # quoted as it is told, so what stands beside the agent moves with it
-    again = [*([f" --desk {typed(desk)}"] if desk else []), *([f" --scope project --project {typed(project)}"] if scope == "project" else []),
-             *([" --build-tool"] if build_tool else [])]
+    again = [*([f" --desk {typed(desk)}"] if desk else []), *([f" --scope project --project {typed(project)}"] if scope == "project" else [])]
     launcher.write_text(_LAUNCHER.read_text(encoding="utf-8").replace("{{NAME}}", name).replace(
         "{{AGENT}}", f'--agent "$name" ' if agent_def.is_file() else "").replace("{{SERVERS}}", with_servers).replace(
         "{{TOOLS}}", f'--tools "{",".join(GIVEN)}" ').replace(
@@ -939,14 +923,14 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
     settings.write_text(json.dumps({
         "claudeMdExcludes": excludes_above(folder),
         "permissions": {"defaultMode": "acceptEdits",
-                        "allow": TOOLS + ([f"mcp__{BUILD_SERVER}"] if build_tool else []), "deny": DENIED},
+                        "allow": TOOLS, "deny": DENIED},
         "sandbox": _sandbox(where / BINDING, *([Folder(desk).devdir / BINDING] if desk else []), config_dir().resolve() / ADMITTED),
         "disableAllHooks": True,                               # a hook runs outside the sandbox, in the folder the session stands in: in no seat, and by nobody's yes
         "disableSkillShellExecution": True,                    # a command in a page's text would run before anybody reads it: in no seat, and by nobody's yes
     }, indent=2) + "\n", encoding="utf-8")
     leave(ledger, place, [launcher.name, settings.name, servers.name], settings=json.loads(settings.read_text(encoding="utf-8")),
           own=sums,                                                 # as it was admitted: what changed since is asked about at the next start
-          seated={"desk": str(desk) if desk else None, "project": str(project) if scope == "project" else None, "build_tool": build_tool})
+          seated={"desk": str(desk) if desk else None, "project": str(project) if scope == "project" else None})
     for file, copy in list(kept.items()):
         if file.is_file() and copy.read_bytes() == file.read_bytes():
             kept.pop(file).unlink()                                     # it was the same: nothing to look at
@@ -963,7 +947,7 @@ def seat(folder: str | Path, *, scope: str = "user", project: str | Path | None 
     write_whole(binding_file, binding)
     _keep_yes(folder, {name: sums[name] for name, names in brings.items() if _linked_words(name, names)})
     return {"ok": True, "name": name, "folder": str(folder), "launcher": str(launcher), "settings": str(settings),
-            "binding": str(binding_file), "default": binding["default"], "build_tool": build_tool, "own_settings": brings, "tools": tools,
+            "binding": str(binding_file), "default": binding["default"], "own_settings": brings, "tools": tools,
             "not_looked_into": [*sorted(NOT_LOOKED_IN), "folders that a link outside its .claude leads to"],
             "desk": str(desk) if desk else None,
             "kept_beside": [str(copy) for copy in kept.values()],

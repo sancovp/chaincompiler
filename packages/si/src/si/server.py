@@ -1,4 +1,4 @@
-"""The navigator — the moving half of the self-interpreter, as an MCP server (DESIGN.md §14).
+"""The navigator, as an MCP server (DESIGN.md §14).
 
 It moves over trees that are already made, and builds nothing:
   - si_walk(root_dir, root_name)      traverse a materialized tree
@@ -7,8 +7,7 @@ It moves over trees that are already made, and builds nothing:
   - si_search(root_dir, query)        BM25 over a tree, optionally coordinate-scoped
   - si_aioses(query)                  the record of every AIOS made on this machine
 
-This is the server the ChainCompiler plugin registers, at the user's own agent. The building half — running a chain
-program, turning a tree into a tool server, stamping an instance — is `si.build_server`, the maker agent's own tool.
+This is the server the ChainCompiler plugin registers, at the user's own agent.
 
 Run:  python -m si.server   (or the `si-server` console script)
 

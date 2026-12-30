@@ -51,7 +51,7 @@ def test_a_folder_that_brings_settings_of_its_own_is_seated_only_when_they_are_a
     (own / "settings.json").write_text('{"hooks": {}, "enabledPlugins": {}}')
     (g.root / ".mcp.json").write_text("not json")
     with pytest.raises(Refused, match=r"settings\.json \(enabledPlugins, hooks\).*\.mcp\.json \(\(not read\)\)"):
-        seat_agent(g.root, build_tool=True)
+        seat_agent(g.root)
     assert {p.name: p.read_bytes() for p in place.iterdir() if p.is_file()} == before, "a refused seat changed something"
     refused = CliRunner().invoke(main, ["agent", "seat", str(g.root)])
     assert refused.exit_code == 1 and "--admit-settings" in json.loads(refused.output)["why"]
@@ -268,17 +268,16 @@ def test_the_seat_says_to_keep_a_projects_list_out_of_git(world):
 
 def test_no_seated_agent_may_write_the_list_that_says_what_a_call_starts(world):
     """A call starts what the binding names, outside any sandbox, and the binding may lie where the agent works."""
-    from chaincompiler.level import ANSWERS
     from chainaios.slot import ADMITTED, BINDING
     tmp, g = world
     desk = tmp / "desk"
     desk.mkdir()
     for ask, lists in (({}, [tmp / "config" / BINDING]), ({"scope": "project", "project": tmp / "bin"}, [tmp / "bin/.claude" / BINDING]),
                        ({"desk": desk}, [tmp / "config" / BINDING, desk / ".claude" / BINDING]),
-                       ({"scope": "project", "project": desk, "desk": desk, "build_tool": True}, [desk / ".claude" / BINDING])):
+                       ({"scope": "project", "project": desk, "desk": desk}, [desk / ".claude" / BINDING])):
         settings = json.loads(Path(seat_agent(g.root, **ask)["settings"]).read_text())
-        assert settings["permissions"]["deny"] == [f"Edit(//**/{name})" for name in (BINDING, ADMITTED, ANSWERS)], "by Claude Code's own file tools"
-        assert settings["sandbox"]["filesystem"]["denyWrite"] == [*(f"/**/{name}" for name in (BINDING, ADMITTED, ANSWERS)), *(str(p.resolve()) for p in lists),
+        assert settings["permissions"]["deny"] == [f"Edit(//**/{name})" for name in (BINDING, ADMITTED)], "by Claude Code's own file tools"
+        assert settings["sandbox"]["filesystem"]["denyWrite"] == [*(f"/**/{name}" for name in (BINDING, ADMITTED)), *(str(p.resolve()) for p in lists),
                                                                   str((tmp / "config").resolve() / ADMITTED)], "by a command"
         assert settings["sandbox"]["enabled"] is True and settings["sandbox"]["allowUnsandboxedCommands"] is False
 

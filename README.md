@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-1531%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-1510%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -32,21 +32,19 @@ LLMs learn **in-context** — give the model a notation and it thinks in that no
 
 ## What it is for: it replicates itself
 
-ChainCompiler is built to specialize itself and put out an instance of itself — its library, its build tool and its
+ChainCompiler is built to specialize itself and put out an instance of itself — its library, its navigator and its
 agent, with a registry of what that instance holds — which another person fills with their own syntaxes, chains and
 agents and runs as their own, without changing what makes it ChainCompiler. A fork is the same instance with another
-filling. The build tool's stamper (`scaffold_repo`, the tool `si_scaffold_repo`) puts such an instance out from a skill
+filling. The stamper (`si-stamp`, in Python `si.scaffold_repo`) puts such an instance out from a skill
 tree: a folder of its own holding the tree, a `requirements.txt` pinning `chaincompiler-si` at the release, a
-`.mcp.json` registering both servers through uv, a launcher, `serve_mcp.py`, that finds the instance's tree from where
+`.mcp.json` registering the navigator through uv, a launcher, `serve_mcp.py`, that finds the instance's tree from where
 the folder sits and names what is missing when the tree is gone, and a registry of its own, joined under a parent's when one is
 named. It stands on the base skill
 package for Claude Code and on SkillTree, adds to the native skill system without replacing it, and holds nothing of
 what is built on it. How far that is built is the roadmap's P11.
 
-Its layer has three parts: a **maker agent**, CompiloApe, which makes things with ChainCompiler; the maker's **build
-tool**, the building half of the self-interpreter (`si-build-server`), used inside the thing being made and never
-registered by the plugin; and a **navigator** at your own agent, the other half (`si-server`), which the plugin
-registers, moving among every AIOS you have made. A layer knows itself and what is beneath it, never what is above:
+Beside its compilers stand a **maker agent**, CompiloApe, which makes things with ChainCompiler, and a **navigator** at your own
+agent (`si-server`), which the plugin registers, moving among every AIOS you have made. A layer knows itself and what is beneath it, never what is above:
 ChainCompiler knows the base skill package and SkillTree, and nothing built on ChainCompiler. So the chapter rung — a
 tome's chapters and volumes, the package `skill2framework` and its stage skills — is SkillTome's, the layer above, and
 this folder holds none of it.
@@ -363,7 +361,7 @@ It moves only with a release: `claude plugin marketplace update chaincompiler`, 
 chaincompiler@chaincompiler`, brings an install to the newest one.
 
 Every session then carries the plugin's skills, its usage hook and its `skill-improver` agent, the base skill package `paia-base-kit` installed beside it, and the
-navigator half of its self-interpreter MCP server, whose five tools read any skill tree you point them at:
+navigator, an MCP server named `self-interpreter`, whose five tools read any skill tree you point them at:
 `si_walk` walks it by its breadcrumbs, `si_reachable` lists every skill reachable from its root, `si_read_skill` finds
 a skill by name and returns its body, `si_search` searches it, optionally inside one branch, and `si_aioses` lists every
 AIOS made on this machine that the record of made agents holds. Claude Code starts the plugin's
@@ -383,7 +381,7 @@ command, the check, and how a person starts it. Beside them the plugin ships `ba
 ChainCompiler ends as this plugin: what it makes and holds, a person gets by installing it. Its dependency, the base
 skill package, is named by the range `>=0.2.0` and listed in this repository's marketplace at its public address
 (`https://github.com/sancovp/paia-base-kit.git`), so it installs with no SSH key to GitHub. On a new machine the first
-session waits for the server: uv installs the libraries it needs first, so the self-interpreter's tools can answer more
+session waits for the server: uv installs the libraries it needs first, so the navigator's tools can answer more
 than a minute after the session starts, and a call made sooner waits for them. To run package code yourself from a
 plugin install, use the plugin's `run.py`, as each skill does: `python3 <the plugin's folder>/run.py --with <package>
 python3 <file>` for its Python, `… --with chainaios chaincompiler …` for a command such as `chaincompiler`. It runs the
@@ -402,16 +400,11 @@ pip install glyphsteer chaincompiler-market personapack chaincompiler-archetype 
 ```
 
 - the first two lines: an environment of its own, since a Mac has no `pip` outside one; in a new Terminal, the second line again
-- `pip install chaincompiler-si`: the self-interpreter, with the agent tier and the three chain compilers
+- `pip install chaincompiler-si`: the navigator, with the agent tier and the three chain compilers
 - `pip install glyphsteer chaincompiler-market personapack …`: the packages beside the tiers
 
-The build tool runs the chain dialect: `si_interpret` runs Python with ChainCompiler's operations injected as names
-(`forge_ac`, `forge_cor`, `forge_sc`, `construct_language`, `SkillTree`, `materialize`, `walk`, …), and `si_tree_to_mcp`
-turns a tree into an MCP server launcher.
-
-⚠ The self-interpreter's build tool, `si-build-server`, holds `si_interpret`, which executes arbitrary Python with the
-permissions of the process running the server: run only programs you trust. The plugin registers only the navigator,
-`si-server`, which holds no such tool.
+ChainCompiler checks what you write and writes it in its syntax. It runs nothing it made: a chain shapes how a model thinks, and
+where one needs a person, its page says to stop and ask.
 
 **It watches its own use.** The plugin's usage hook logs every skill a session uses; `ccmarket usage` counts them,
 `ccmarket dashboard` writes one page of the skills and how often each was used, and `ccmarket check-metadata` checks
@@ -519,7 +512,7 @@ writes nothing, not even `aios.json`. A warning of `aios check` — a skillchain
 the folder holds none of — leaves the AIOS usable and says what would complete it; an error exits 1. `agent seat` takes any AIOS that carries a manifest (`aios.json` or `gba.json`) and refuses one that does not; it
 records its binding in the project's `.claude/` with `--scope project` (the project a folder other than the agent's
 own), and in your own Claude Code configuration folder without it, where every project you call from finds it;
-a seated agent's commands write only in its own folder and the project it was given; `--build-tool` also gives the seated agent's sessions the building half of the self-interpreter, `si-build-server`, whose tools — `si_interpret` among them — run outside that sandbox, so ask for it on purpose; the
+a seated agent's commands write only in its own folder and the project it was given; the
 agent's launcher (`run-<agent>`) and its settings file are written beside the agent's folder either way. `agent call`
 hands the task to a Claude Code session through that launcher, with the caller's environment left out, so it needs
 Claude Code signed in, or another model named with `--model`, `--at` and `--key-from`; the agents a seated agent makes are recorded in its `kb/made-agents.json` while it runs and
@@ -737,6 +730,21 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.8.22 — 2026-12-29
+
+**ChainCompiler checks what you write and writes it in its syntax. It runs nothing it made, and since this version it no longer keeps how far a chain is, or who has said yes.** That was put in with 0.8.17 and is taken out again (§0).
+
+- **Gone: `chaincompiler chain stand`, `chain make`, `chain give`, `chain back` and `chain who`,** and in Python `chaincompiler.level.Run`. Whoever types one is told so, and nothing is done.
+  **What to do instead:** follow the chain's page. Where a chain needs something from a person, its page now says to stop and ask them, in the conversation, with whatever your agent has for asking.
+  **A chain you made with 0.8.17 to 0.8.21 still names these commands on its page:** make it again from its file, `chaincompiler chain new <file>`, or package it again. The files `.chaincompiler-run.json` and `chaincompiler-answers.json`
+  in your projects are read by nothing any more. They are yours, to keep or to delete.
+- **Stays:** `requires` and `makes` on a step, each step told on the chain's page, `chain new` and `chain beside` (§5).
+- **Gone: the tool server `si-build-server` with `si_interpret`, `si.interpret`, and `chaincompiler agent seat --build-tool`.** They ran any Python they were sent, outside the sandbox. **What to do instead:** a program of yours imports the packages, `import accc,
+  corcc, sccc, chainaios, skilltree`; `si-stamp` stamps an instance, and `si.tree_to_mcp` writes a tree's server. An agent you seated with that option: seat it again without it, and the entry goes. Until then its session looks for a server that isn't there. An
+  instance you stamped earlier names that server in its `.mcp.json`, pinned to the release it was made with (§14 · §20).
+- **`gba give` says where each skill went, and why,** and a skill the agent would refuse anyway is refused before you are asked for its place (§10).
+- Suite: 1510 passed in `pytest packages`, 428 in `scripts/tests`, 6 in `examples/keeper`, 3 in `examples/_all`, 2 in `examples/nutrition`.
 
 ### v0.8.21 — 2026-12-29
 
@@ -2100,11 +2108,11 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `glyphsteer` | retrieval steering |
 | `archetype` | archetype-as-state-machine compiler |
 | `market` (`ccmarket`) | the exchange, the reports queue, the usage count, the dashboard, the metadata gate, the registry, its gate and promotion, and its federation |
-| `si` | the self-interpreter: the navigator, the build tool and the stamper |
+| `si` | the navigator, and the stamper |
 | `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.7.3; import `skilltree`) |
 
-**1531 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
+**1510 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
 
 ### Not done yet (honestly)
 
