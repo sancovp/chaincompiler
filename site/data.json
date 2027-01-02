@@ -366,6 +366,21 @@
   ],
   "changelog": [
     {
+      "version": "v0.8.25",
+      "date": "2027-01-02",
+      "changes": [
+        "**A prompt and a `CLAUDE.md` are made and checked like everything else** (0.8.24). `chaincompiler how prompt` shows one whole: the prompt builder's blocks in their order, as JSON, with no part that has to be there. A field no block has, a slot nobody filled, a block that says nothing and a chain with a bracket left open are named before a model sees them. A prompt is kept as the builder's own template, which gives the same text every time. `chaincompiler make claude_md` writes a folder's `CLAUDE.md` from the same blocks, and never over yours (\u00a714).",
+        "**`check` looks at every `CLAUDE.md` below a folder, also one you wrote by hand:** each line that sets out to be a chain has to be one. Plain words stay plain words. **A rule isn't checked yet.**",
+        "**An agent out of a folder of its own sources.** Each of its parts in a file, and an `agent.toml` that names them: `chaincompiler build <folder> --out <place>` tries it, and places it only when every check holds. Made again with `--replace` it keeps its `kb/`, and the folder as it was stands whole beside it. `examples/lighthouse` is one to copy (\u00a78).",
+        "**Such an agent says by name what it was made for and what one can ask it for,** `unit` and `asked`, in its `gba.json`. Claude Code can call it also when you wrote no definition: it gets one from its persona and its lines on when.",
+        "**For a package with a list of its own:** a thing may say by which `file` its folder is known, and `check` finds it by that; what is no skill is refused by an agent's tree with where it goes instead; the three functions say whether they start a model.",
+        "`check` no longer calls an agent wrong because a package inside its folder holds a copy of it without its sources: the copy is told as one.",
+        "`chaincompiler --version`, and that of the compilers' own commands, answers from the plugin too. It ended in an error there.",
+        "`gba new` and everything made before stay as they are. In Python `make_gba` takes `unit` and `asked` besides.",
+        "Suite: 1727 passed in `pytest packages`, 433 in `scripts/tests`, 6 in `examples/keeper`, 3 in `examples/_all`, 2 in `examples/nutrition`."
+      ]
+    },
+    {
       "version": "v0.8.23",
       "date": "2027-01-01",
       "changes": [

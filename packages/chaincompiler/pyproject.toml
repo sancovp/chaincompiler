@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chaincompiler"
-version = "0.8.23"
+version = "0.8.25"
 description = "The printing press for agent cognition chains: learn → gate → compile → prime"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 # honeyc + the *CC are vendored in this monorepo (packages/); install.sh wires them.
 # agent-prompt-engineering is the published prompt-engine BASE chaincompiler imports DOWN onto.
-dependencies = ["click", "honeyc==0.8.23", "rulecatcher==0.8.23", "agent-skilltree>=1.7.3", "agent-prompt-engineering>=0.3.0"]
+dependencies = ["click", "honeyc==0.8.25", "rulecatcher==0.8.25", "agent-skilltree>=1.7.3", "agent-prompt-engineering>=0.3.0"]
 
 
 # NOTE: the `chaincompiler` CLI command moved to the `chainaios` package (its AIOS subcommands are

@@ -56,8 +56,9 @@ AN_AGENT = ("**An agent that works by it**, whenever such work comes: make it wi
             "by hand.")
 
 
-# the four that make a thing of the self-interpreter's list: their page says what the list says, one text and not two (DESIGN.md §14)
-MAKES = {"forge-attention-chain": "attention_chain", "forge-cor": "chain_of_reasoning", "forge-skillchain": "skill_chain", "construct-language": "language"}
+# those that make a thing of the self-interpreter's list: their page says what the list says, one text and not two (DESIGN.md §14)
+MAKES = {"forge-attention-chain": "attention_chain", "forge-cor": "chain_of_reasoning", "forge-skillchain": "skill_chain", "construct-language": "language",
+         "make-prompt": "prompt"}
 
 
 def by_the_si(name: str) -> tuple[str, str]:
@@ -65,7 +66,7 @@ def by_the_si(name: str) -> tuple[str, str]:
     thing = next(t for t in THINGS if t.name == MAKES[name])
     when = thing.when.removeprefix("Take this ").rstrip(".")
     steps = "\n\n".join(f"{n}. `{step}`: {text}" for n, (step, text) in enumerate(thing.steps, 1))
-    needs, first = "", ""
+    needs, first, lies = "", "", "skills" if thing.file == "SKILL.md" else "prompts"
     if name == "forge-skillchain":
         needs = "Each step has to be a skill that is there already, so here the two are made first.\n\n"
         first = "".join(f"cat > {t.name}.txt <<'TEXT'\n{t.whole.rstrip()}\nTEXT\nchaincompiler make {t.name} {t.name}.txt --into skills\n"
@@ -73,7 +74,7 @@ def by_the_si(name: str) -> tuple[str, str]:
     return f"{when} - make {'an' if thing.called[0] in 'aeiou' else 'a'} {thing.called}. {thing.says}", (
         f"{thing.when} {thing.says}\n\n## Its text\n\n{steps}\n\n{needs}## Make it\n\nWrite the text into a file and hand it in. Without `--into` it is only looked at: it says what is wrong, or what "
         f"is still missing. This one is whole:\n\n```bash\n{first}cat > {thing.name}.txt <<'TEXT'\n{thing.whole.rstrip()}\nTEXT\nchaincompiler make {thing.name} {thing.name}.txt\n"
-        f"chaincompiler make {thing.name} {thing.name}.txt --into skills\nchaincompiler check skills\n```\n\n`chaincompiler how` names everything else that can be made this way.\n\n## In a program of your own\n")
+        f"chaincompiler make {thing.name} {thing.name}.txt --into {lies}\nchaincompiler check {lies}\n```\n\n`chaincompiler how` names everything else that can be made this way.\n\n## In a program of your own\n")
 
 
 def with_run_line(cap: Capability, specs: list[str]) -> Capability:

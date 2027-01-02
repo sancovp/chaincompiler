@@ -1,7 +1,7 @@
 {
  "form": 1,
  "of": "personacc",
- "release": "0.8.23",
+ "release": "0.8.25",
  "groups": [
   {
    "name": "personas",

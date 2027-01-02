@@ -135,6 +135,7 @@ class Thing:
     next: str = ""                                       # where it can go once it is made; `{name}` is what it was called
     make_at: str = ""                                    # of a package that is not ChainCompiler's core: `module:function` of `write`
     check_at: str = ""                                   # and of `again`
+    file: str = "SKILL.md"                               # the file by which its folder is known, which a look for it goes by
 
     @property
     def called(self) -> str:
@@ -154,7 +155,8 @@ class Thing:
                 "steps": [{"name": name, "text": text} for name, text in self.steps], "whole": self.whole, "package": self.package,
                 "skills": [{"name": name, "plugin": plugin, "for": what} for name, plugin, what in self.skills],
                 "starts_a_model": self.starts_a_model, "over": self.over, "next": self.next,
-                **({"make": self.make_at} if self.make_at else {}), **({"check": self.check_at} if self.check_at else {})}
+                **({"make": self.make_at} if self.make_at else {}), **({"check": self.check_at} if self.check_at else {}),
+                **({"file": self.file} if self.file != "SKILL.md" else {})}
 
 
 def listed(of: str, release: str, groups: list[dict], things: list[Thing], functions: dict | None = None) -> dict:

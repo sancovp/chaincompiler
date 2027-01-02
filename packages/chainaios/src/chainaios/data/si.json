@@ -1,7 +1,7 @@
 {
  "form": 1,
  "of": "chaincompiler",
- "release": "0.8.23",
+ "release": "0.8.25",
  "functions": {
   "how": {
    "import_path": "chainaios.si",
@@ -12,6 +12,7 @@
     "step": "str",
     "where": "str"
    },
+   "starts_a_model": false,
    "says": "How a thing is made. With nothing: what can be made. With a thing's name: when one wants it, what it is, and the first step with an example. With a step: that step."
   },
   "make": {
@@ -24,6 +25,7 @@
     "into": "str",
     "where": "str"
    },
+   "starts_a_model": null,
    "says": "Make a thing from its text. Without `into` the text is checked and the next step is told, and nothing is written. With `into`, a folder told from `where`, the thing is checked, written there and checked again; an agent's folder takes it into its tree."
   },
   "check": {
@@ -33,6 +35,7 @@
    "args": {
     "folder": "str"
    },
+   "starts_a_model": false,
    "says": "Look at everything in a folder that was made here: right, or what is wrong and how it is mended."
   }
  },
@@ -44,6 +47,10 @@
   {
    "name": "agents",
    "says": "Somebody who works by such chains: a folder one goes into and becomes."
+  },
+  {
+   "name": "prompts",
+   "says": "What a model is told, block by block."
   },
   {
    "name": "kinds",
@@ -212,6 +219,54 @@
    "starts_a_model": false,
    "over": "",
    "next": "It takes more chains: make one `into` its folder."
+  },
+  {
+   "name": "prompt",
+   "group": "prompts",
+   "says": "What a model is told once: an ordered row of blocks, kept as a folder that gives the same text every time.",
+   "first": "Take this WHEN the same words are to go to a model again and again, and nobody may send them broken.\nWhat a model is told once: an ordered row of blocks, kept as a folder that gives the same text every time.\n\nStep 1 of 2, `blocks`: Write its blocks in their order, as JSON, each by its `type`: `Role` (`role`, `mission`), `Text` (`text`), `Heading` (`text`, `level`), `Section` (`heading`, `body`), `BulletList` (`items`, `title`), `KeyValue` (`pairs`, `title`), `Fenced` (`content`, `lang`), `Template` (`template` with its `{slots}`, `values`), `AttentionChain` (`foci`, `held`), `ChainOfReasoning` (`name`, `foci`, `held`, `cues`, `decision`), `SkillChain` (`steps`, `goal`), `Group` (`pieces`). No block has to be there. In a chain's fields a step is its name alone; a chain in the words of another block is written whole. For example:\n\n{\"name\": \"plant-doctor\",\n \"description\": \"Says what a plant lacks, from what somebody sees on it\",\n \"blocks\": [\n  {\"type\": \"Role\", \"role\": \"a plant doctor\", \"mission\": \"say what one plant lacks\"},\n  {\"type\": \"AttentionChain\", \"foci\": [\"FeelTheSoil\", \"LookUnderTheLeaves\"], \"held\": \"SayWhatItLacks\"},\n  {\"type\": \"Section\", \"heading\": \"Answer\", \"body\": \"One sentence on what it lacks, and one on what to do today.\"}\n ]}\n\n\nAfter it: `name`. Send what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "blocks",
+     "text": "Write its blocks in their order, as JSON, each by its `type`: `Role` (`role`, `mission`), `Text` (`text`), `Heading` (`text`, `level`), `Section` (`heading`, `body`), `BulletList` (`items`, `title`), `KeyValue` (`pairs`, `title`), `Fenced` (`content`, `lang`), `Template` (`template` with its `{slots}`, `values`), `AttentionChain` (`foci`, `held`), `ChainOfReasoning` (`name`, `foci`, `held`, `cues`, `decision`), `SkillChain` (`steps`, `goal`), `Group` (`pieces`). No block has to be there. In a chain's fields a step is its name alone; a chain in the words of another block is written whole. For example:\n\n{\"name\": \"plant-doctor\",\n \"description\": \"Says what a plant lacks, from what somebody sees on it\",\n \"blocks\": [\n  {\"type\": \"Role\", \"role\": \"a plant doctor\", \"mission\": \"say what one plant lacks\"},\n  {\"type\": \"AttentionChain\", \"foci\": [\"FeelTheSoil\", \"LookUnderTheLeaves\"], \"held\": \"SayWhatItLacks\"},\n  {\"type\": \"Section\", \"heading\": \"Answer\", \"body\": \"One sentence on what it lacks, and one on what to do today.\"}\n ]}\n"
+    },
+    {
+     "name": "name",
+     "text": "`name` what it is called, small letters and hyphens, and `description` one line on what it does, both beside `blocks`."
+    }
+   ],
+   "whole": "{\"name\": \"plant-doctor\",\n \"description\": \"Says what a plant lacks, from what somebody sees on it\",\n \"blocks\": [\n  {\"type\": \"Role\", \"role\": \"a plant doctor\", \"mission\": \"say what one plant lacks\"},\n  {\"type\": \"AttentionChain\", \"foci\": [\"FeelTheSoil\", \"LookUnderTheLeaves\"], \"held\": \"SayWhatItLacks\"},\n  {\"type\": \"Section\", \"heading\": \"Answer\", \"body\": \"One sentence on what it lacks, and one on what to do today.\"}\n ]}\n",
+   "package": "chaincompiler",
+   "skills": [
+    {
+     "name": "make-prompt",
+     "plugin": "chaincompiler",
+     "for": "use"
+    }
+   ],
+   "starts_a_model": false,
+   "over": "",
+   "next": "Its text, in Python: `from prompt_engineering import render_template; render_template(\"{name}\", base=<the folder it lies in>)`.",
+   "file": "template.json"
+  },
+  {
+   "name": "claude_md",
+   "group": "prompts",
+   "says": "The `CLAUDE.md` of a folder, which Claude Code reads when it works there, written from blocks as a prompt is.",
+   "first": "Take this WHEN whoever works in a folder is to be told what it is and how to go about it.\nThe `CLAUDE.md` of a folder, which Claude Code reads when it works there, written from blocks as a prompt is.\n\nStep 1 of 1, `blocks`: Write its blocks in their order, as JSON, each by its `type`: `Role` (`role`, `mission`), `Text` (`text`), `Heading` (`text`, `level`), `Section` (`heading`, `body`), `BulletList` (`items`, `title`), `KeyValue` (`pairs`, `title`), `Fenced` (`content`, `lang`), `Template` (`template` with its `{slots}`, `values`), `AttentionChain` (`foci`, `held`), `ChainOfReasoning` (`name`, `foci`, `held`, `cues`, `decision`), `SkillChain` (`steps`, `goal`), `Group` (`pieces`). No block has to be there. In a chain's fields a step is its name alone; a chain in the words of another block is written whole. For example:\n\n{\"blocks\": [\n  {\"type\": \"Heading\", \"text\": \"The shed\", \"level\": 1},\n  {\"type\": \"Text\", \"text\": \"What the street lends and gets back: each tool, who has it, and since when.\"},\n  {\"type\": \"KeyValue\", \"title\": \"What is here\", \"pairs\": {\"tools.csv\": \"a line for each tool\", \"lent/\": \"a page for each loan\"}},\n  {\"type\": \"AttentionChain\", \"foci\": [\"AskWhatFor\", \"LookAtTheTool\"], \"held\": \"HandItOver\"}\n]}\n\n\nSend what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "blocks",
+     "text": "Write its blocks in their order, as JSON, each by its `type`: `Role` (`role`, `mission`), `Text` (`text`), `Heading` (`text`, `level`), `Section` (`heading`, `body`), `BulletList` (`items`, `title`), `KeyValue` (`pairs`, `title`), `Fenced` (`content`, `lang`), `Template` (`template` with its `{slots}`, `values`), `AttentionChain` (`foci`, `held`), `ChainOfReasoning` (`name`, `foci`, `held`, `cues`, `decision`), `SkillChain` (`steps`, `goal`), `Group` (`pieces`). No block has to be there. In a chain's fields a step is its name alone; a chain in the words of another block is written whole. For example:\n\n{\"blocks\": [\n  {\"type\": \"Heading\", \"text\": \"The shed\", \"level\": 1},\n  {\"type\": \"Text\", \"text\": \"What the street lends and gets back: each tool, who has it, and since when.\"},\n  {\"type\": \"KeyValue\", \"title\": \"What is here\", \"pairs\": {\"tools.csv\": \"a line for each tool\", \"lent/\": \"a page for each loan\"}},\n  {\"type\": \"AttentionChain\", \"foci\": [\"AskWhatFor\", \"LookAtTheTool\"], \"held\": \"HandItOver\"}\n]}\n"
+    }
+   ],
+   "whole": "{\"blocks\": [\n  {\"type\": \"Heading\", \"text\": \"The shed\", \"level\": 1},\n  {\"type\": \"Text\", \"text\": \"What the street lends and gets back: each tool, who has it, and since when.\"},\n  {\"type\": \"KeyValue\", \"title\": \"What is here\", \"pairs\": {\"tools.csv\": \"a line for each tool\", \"lent/\": \"a page for each loan\"}},\n  {\"type\": \"AttentionChain\", \"foci\": [\"AskWhatFor\", \"LookAtTheTool\"], \"held\": \"HandItOver\"}\n]}\n",
+   "package": "chaincompiler",
+   "skills": [],
+   "starts_a_model": false,
+   "over": "",
+   "next": "`check` looks at each chain in it again, also when somebody wrote on in it. A chain is all it can look at there: plain words stay plain words.",
+   "file": "CLAUDE.md"
   },
   {
    "name": "compiler",

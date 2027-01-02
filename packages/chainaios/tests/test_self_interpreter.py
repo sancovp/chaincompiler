@@ -42,8 +42,10 @@ def test_the_file_is_what_the_library_tells_and_is_read_without_importing_anythi
     assert json.loads(file.read_text(encoding="utf-8")) == si.told(), "run scripts/build_si_list.py"
     row = {"name", "group", "says", "first", "steps", "whole", "package", "skills", "starts_a_model", "over", "next"}
     told = json.loads(file.read_text(encoding="utf-8"))
-    assert all(set(t) == row and t["starts_a_model"] is False for t in told["things"]) and set(told["functions"]) == {"how", "make", "check"}
+    assert all(set(t) - {"file"} == row and t["starts_a_model"] is False for t in told["things"]) and set(told["functions"]) == {"how", "make", "check"}
     assert {t["group"] for t in told["things"]} == {g["name"] for g in told["groups"]}
+    assert {t["name"]: t["file"] for t in told["things"] if "file" in t} == {"prompt": "template.json", "claude_md": "CLAUDE.md"}, "a skill's page is the rule, and only another file is named"
+    assert {n: f["starts_a_model"] for n, f in told["functions"].items()} == {"how": False, "make": None, "check": False}
 
 
 @pytest.mark.parametrize("name", ALL)
@@ -96,6 +98,13 @@ def test_its_whole_text_passes_is_written_only_into_a_folder_and_is_right_there(
     ("agent", "⇒ |HandItOver|", "|HandItOver|", "`hand-it-over:`"),
     ("compiler", 'order = "alarm steps+ end"', 'order = "steps+ end"', "❌"),
     ("thing_of_a_kind", "Tray: the cellar", "Trays: the cellar", "Trays"),
+    ("prompt", '"LookUnderTheLeaves"]', '"LookUnderTheLeaves"', "cannot be read as JSON"),
+    ("prompt", '"type": "Role"', '"type": "Rolle"', "block 1 has the type 'Rolle'"),
+    ("prompt", '"mission"', '"task"', "block 1, Role: `task` means nothing there"),
+    ("prompt", '"FeelTheSoil"', '"[FeelTheSoil"', "block 2, AttentionChain: the step '[FeelTheSoil' holds a sign of a chain"),
+    ("prompt", '"One sentence on', '"[FeelTheSoil ⇒ |SayIt|\\nOne sentence on', "block 3, Section: line 2"),
+    ("claude_md", ', "held": "HandItOver"', "", "block 4, AttentionChain has nothing it comes to"),
+    ("claude_md", '"text": "What the street lends and gets back: each tool, who has it, and since when."', '"text": ""', "block 2, Text says nothing"),
 ])
 def test_one_thing_wrong_is_named_and_nothing_is_written(here, name, right, wrong, says):
     assert right in ALL[name].whole
@@ -107,6 +116,7 @@ def test_one_thing_wrong_is_named_and_nothing_is_written(here, name, right, wron
 @pytest.mark.parametrize("name, text, step", [
     ("attention_chain", "[LookAtIt] ⇒ |SayWhatItIs|", "name"), ("attention_chain", "name: look", "chain"), ("attention_chain", "[LookAtIt] ⇒ |SayWhatItIs|\nname: look", "name"),
     ("chain_of_reasoning", "[HearIt] ⇒ |AnswerIt|\nname: a\nwhen: WHEN asked\nHearIt: I hear", "name"),
+    ("prompt", '{"blocks": [{"type": "Role", "role": "a cook"}]}', "name"), ("prompt", '{"name": "cook", "description": "cooks"}', "blocks"), ("claude_md", "{}", "blocks"),
     ("agent", "name: Lender\ndomain: lending\nblurb: lends\nmoves: [HearIt] ⇒ |AnswerIt|", "atoms"), ("agent", "name: Lender", "name")])
 def test_a_text_that_is_right_so_far_is_told_what_comes_next(here, name, text, step):
     said = answers.make(name, text, into="made")
@@ -141,6 +151,67 @@ def test_a_steps_own_name_may_stand_before_what_it_asks_for(here, name, plain, h
     assert whole.count(plain) == 1 and answers.make(name, whole.replace(plain, headed), into="headed").ok and answers.make(name, whole, into="plain").ok
     told = lambda folder: {k: v for k, v in files(here / folder).items() if not k.endswith((".json", ".db"))}
     assert told("headed") == told("plain")
+
+
+def test_a_prompt_is_the_builders_own_and_gives_its_text(here):
+    from prompt_engineering import render_template
+    assert answers.make("prompt", ALL["prompt"].whole, into="prompts").ok
+    text = render_template("plant-doctor", base=here / "prompts")
+    assert text.startswith("You are a plant doctor.") and "[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ |SayWhatItLacks|" in text
+    (here / "prompts/plant-doctor/03-section.json").write_text('{"type": "Section", "heading": "Answer", "body": "[FeelTheSoil ⇒ |SayIt|"}', encoding="utf-8")
+    assert "prompts/plant-doctor (prompt) is wrong" in check(".") and "no chain" in check(".")
+    (here / "prompts/plant-doctor/03-section.json").unlink()
+    assert "`03-section.json` is named in template.json" in check(".")
+
+
+def test_a_claude_md_is_looked_at_wherever_it_lies_and_nobodys_is_written_over(here):
+    (here / "shed").mkdir()
+    page = here / "shed" / "CLAUDE.md"
+    page.write_text("# The shed\n\nWhat the street lends.\n", encoding="utf-8")
+    assert answers.make("claude_md", ALL["claude_md"].whole, into="shed").ok is False and page.read_text(encoding="utf-8").endswith("lends.\n")
+    assert answers.make("claude_md", ALL["claude_md"].whole, into="other").ok
+    said = check(".")
+    assert "other (claude_md) is right" in said and "1 CLAUDE.md hold no chain, so nothing in them was looked at" in said, said
+    page.write_text("# The shed\n\n```rune\n[AskWhatFor] ⇒ HandItOver|\n```\n\n```bash\n[ -f a ] ⇒ b\n```\n\nsee [the list](tools.csv) ⇒ it\n", encoding="utf-8")
+    said = check(".")
+    assert said.startswith("❌ 1 wrong, 1 right") and "line 4, '[AskWhatFor] ⇒ HandItOver|', is no chain" in said and said.count("is no chain") == 1, said
+
+
+def test_a_claude_md_made_here_is_right_though_it_holds_no_chain_and_one_by_hand_is_said_to_hold_none(here):
+    """Seen with a model: it made one in plain words, looked, and was told that nothing there was made here."""
+    plain = '{"blocks": [{"type": "Heading", "text": "The shop"}, {"type": "Text", "text": "Read prices.csv before you write an offer."}]}'
+    assert answers.make("claude_md", plain, into=".").ok
+    assert "(claude_md) is right" in check(".") and not check(".").startswith("❌")
+    (here / "CLAUDE.md").write_text("# mine\n", encoding="utf-8")
+    (here / ".chaincompiler-wrote.json").unlink()
+    assert "1 CLAUDE.md hold no chain" in check(".") and "no chain, so nothing in them was looked at" in check(".")
+    assert how("CLAUDE.md") == how("claude_md")
+
+
+def test_a_strangers_template_json_is_left_alone(here):
+    (here / "site").mkdir()
+    (here / "site" / "template.json").write_text('{"blocks": [{"colour": "red"}]}', encoding="utf-8")
+    assert "holds nothing that was made here" in check(".")
+
+
+@pytest.mark.parametrize("name", ["prompt", "claude_md", "agent"])
+def test_what_is_no_skill_goes_into_no_agents_tree_and_one_is_told_so(here, name):
+    assert answers.make("agent", ALL["agent"].whole, into=".").ok
+    (root,) = [p.parent for p in here.glob("*/gba.json")]
+    before = files(here)
+    assert f"{name} is nothing an agent holds in its tree" in make(name, ALL[name].whole, into=str(root)) and files(here) == before
+
+
+def test_a_copy_of_an_agent_packed_inside_it_is_told_as_one_and_an_agent_that_lives_there_is_looked_at(here):
+    import shutil
+    assert answers.make("agent", ALL["agent"].whole, into=".").ok
+    (root,) = [p.parent for p in here.glob("*/gba.json")]
+    copy = root / "package" / "aios"
+    shutil.copytree(root, copy, ignore=shutil.ignore_patterns("package"))
+    said = check(".")
+    assert said.startswith("All right in ") and "1 copy of an agent, packed inside another without its sources, was not looked at" in said, said
+    shutil.copytree(here / f".{root.name}.src", copy.parent / ".aios.src")                     # with its sources beside it, it is an agent like any other
+    assert "package/aios (agent)" in check(".")
 
 
 def test_an_agent_says_in_its_own_words_who_it_is(here):

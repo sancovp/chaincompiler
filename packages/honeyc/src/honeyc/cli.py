@@ -5,6 +5,7 @@ from pathlib import Path
 
 import click
 
+from . import __version__
 from .check import check_program
 from .emit_cypher import emit_cypher
 from .emit_prolog import emit_prolog
@@ -22,7 +23,7 @@ def _read(path):
 
 
 @click.group()
-@click.version_option(message="honeyc %(version)s")
+@click.version_option(__version__, message="honeyc %(version)s")
 def main() -> None:
     """HoneyC — a compiler for Dense Rune-Chain Notation."""
 

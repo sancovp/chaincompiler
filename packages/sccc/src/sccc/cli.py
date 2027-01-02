@@ -8,7 +8,7 @@ import click
 
 from chaincompiler.forge import says
 
-from . import forge, lint, package, resolve_steps
+from . import __version__, forge, lint, package, resolve_steps
 from .notation import SEED_SEQUENCES
 
 _STUB_SKILL = """---
@@ -21,7 +21,7 @@ Summarize the input into 3 sentences and state the single most important takeawa
 
 
 @click.group()
-@click.version_option(message="sccc %(version)s")
+@click.version_option(__version__, message="sccc %(version)s")
 def main() -> None:
     """Skillchain Compiler-Compiler — the highest composite (AC + CoR + skills)."""
 

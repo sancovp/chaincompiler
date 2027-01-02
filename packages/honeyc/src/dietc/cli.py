@@ -9,6 +9,7 @@ from pathlib import Path
 
 import click
 
+from . import __version__
 from .engine import compile_day
 from .load import load_modules, load_profile
 from .render import render_prose
@@ -20,7 +21,7 @@ _modules_opt = click.option("--modules", type=click.Path(exists=True, dir_okay=F
 
 
 @click.group()
-@click.version_option(message="dietc %(version)s")
+@click.version_option(__version__, message="dietc %(version)s")
 def main() -> None:
     """DietC — modular nutrition compiler on HoneyC. Not medical advice.
 

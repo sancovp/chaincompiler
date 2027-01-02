@@ -12,7 +12,7 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-1606%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-1727%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
@@ -384,6 +384,9 @@ print(how("agent"))
 print(make("attention_chain", "[FeelTheSoil] ⇒ [LookUnderTheLeaves] |SayWhatItLacks|"))      # an arrow is missing: it says where
 ```
 
+**A prompt, and the `CLAUDE.md` of a folder,** are made from the prompt builder's blocks, as JSON; `how prompt` shows one whole. A field no block has, a slot nobody filled and a chain with a bracket left open are named before a model ever sees them.
+`check` looks at each chain in every `CLAUDE.md` below a folder, also in one you wrote by hand. A rule isn't checked yet.
+
 What was not done begins with ❌. Nothing is kept between two calls, and nothing that was made is ever run. A compiler you made yourself is there too, where its folder lies.
 
 **Your own things in the list.** A package of yours names itself in the entry-point group `chaincompiler.si` and holds a `data/si.json` of the same form; `chaincompiler.answer` has all it takes (`Thing`, `listed`). A thing
@@ -558,7 +561,7 @@ a seated agent's commands write only in its own folder and the project it was gi
 agent's launcher (`run-<agent>`) and its settings file are written beside the agent's folder either way. `agent call`
 hands the task to a Claude Code session through that launcher, with the caller's environment left out, so it needs
 Claude Code signed in, or another model named with `--model`, `--at` and `--key-from`; the agents a seated agent makes are recorded in its `kb/made-agents.json` while it runs and
-carried into your record when its launcher ends (`chaincompiler agent record` does the same by hand). `gba new`, `aios new` and `aios adopt` also record each folder in the record of made agents,
+carried into your record when its launcher ends (`chaincompiler agent record` does the same by hand). `gba new`, `make agent`, `build` on an agent's folder, `aios new` and `aios adopt` also record each folder in the record of made agents,
 `chaincompiler-aioses.json` in your Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), or wherever
 `CHAINCOMPILER_AIOS_RECORD` names. It holds one row for each agent, its name, its domain, its folder's path and when it was
 made, and nothing of what the agent says or does; it is read to list your agents (`si_aioses`), and it stays on your
@@ -714,6 +717,26 @@ place. A craft the agent does not have is refused by name, and so is a workshop 
 [`dinner.toml`](examples/kinds/dinner.toml) is quite another kind, by the same command. `build` runs nothing a file says, and refuses words Claude Code would act on as a page loads. The page
 is still something an agent follows: read a stranger's file before you give it. Key by key: `design/the-deep-compilers.md`.
 
+### Make an agent out of a folder
+
+For an agent you hand on, or make again whenever you change something: each of its parts in a file, and an `agent.toml` that names them.
+[`examples/lighthouse`](examples/lighthouse/agent.toml) is one, small enough to copy.
+
+```bash
+chaincompiler build examples/lighthouse --out agents
+```
+
+It makes the agent in `agents/lighthouse`, tries it first, and places it only when every check holds. Change a file and make it again with `--replace`: what
+the agent wrote into its `kb/` stays, and the folder as it was stands whole beside it. An agent may ask whoever installs it for something, a file to fill in: give it with
+`--with <file>`. Finished skills go into a folder that `given` names. Before the agent is made somebody says what each is a part of:
+`chaincompiler build <folder> --question` prints the form; filled in it is `order.toml`, and `order = "order.toml"` names it. What each key of `agent.toml` means stands in the design (§8, AN AGENT OUT OF A FOLDER).
+
+Claude Code calls the agent by the file it gets in `.claude/agents/`: your own, which `definition` names, or one written from its persona and its lines on when. Was it made for using
+something you published, `unit = "<its name>"` says so, and the agent's `gba.json` keeps it. `asked` says what somebody can ask the agent for, by the names of its families and finished skills;
+`asks` is the other way round, what the agent asks whoever installs it for.
+
+An agent is instructions that Claude follows. Read the files of one that a stranger made before you build it.
+
 ### A trial piece: the keeper, an agent you can talk to
 
 [`examples/keeper`](examples/keeper/README.md) is one thing tried from end to end, and not all that ChainCompiler
@@ -772,6 +795,23 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.8.25 — 2027-01-02
+
+What was to be 0.8.24 is in it: that version never went out by itself.
+
+- **A prompt and a `CLAUDE.md` are made and checked like everything else** (0.8.24). `chaincompiler how prompt` shows one whole: the prompt builder's blocks in their order, as JSON, with no part that has to be there. A field no block has, a slot nobody filled,
+  a block that says nothing and a chain with a bracket left open are named before a model sees them. A prompt is kept as the builder's own template, which gives the same text every time. `chaincompiler make claude_md` writes a folder's `CLAUDE.md` from the same
+  blocks, and never over yours (§14).
+- **`check` looks at every `CLAUDE.md` below a folder, also one you wrote by hand:** each line that sets out to be a chain has to be one. Plain words stay plain words. **A rule isn't checked yet.**
+- **An agent out of a folder of its own sources.** Each of its parts in a file, and an `agent.toml` that names them: `chaincompiler build <folder> --out <place>` tries it, and places it only when every check holds. Made again with `--replace` it keeps its `kb/`, and the
+  folder as it was stands whole beside it. `examples/lighthouse` is one to copy (§8).
+- **Such an agent says by name what it was made for and what one can ask it for,** `unit` and `asked`, in its `gba.json`. Claude Code can call it also when you wrote no definition: it gets one from its persona and its lines on when.
+- **For a package with a list of its own:** a thing may say by which `file` its folder is known, and `check` finds it by that; what is no skill is refused by an agent's tree with where it goes instead; the three functions say whether they start a model.
+- `check` no longer calls an agent wrong because a package inside its folder holds a copy of it without its sources: the copy is told as one.
+- `chaincompiler --version`, and that of the compilers' own commands, answers from the plugin too. It ended in an error there.
+- `gba new` and everything made before stay as they are. In Python `make_gba` takes `unit` and `asked` besides.
+- Suite: 1727 passed in `pytest packages`, 433 in `scripts/tests`, 6 in `examples/keeper`, 3 in `examples/_all`, 2 in `examples/nutrition`.
 
 ### v0.8.23 — 2027-01-01
 
@@ -2172,7 +2212,7 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.7.3; import `skilltree`) |
 
-**1606 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
+**1727 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
 
 ### Not done yet (honestly)
 

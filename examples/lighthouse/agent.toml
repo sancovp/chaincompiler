@@ -1,0 +1,14 @@
+# An agent told by its parts, each in a file of its own beside this one. `chaincompiler build examples/lighthouse --out agents` makes it
+domain = "lighthouse"                  # what it is an agent of; its folder is called so, unless --name says otherwise
+persona = "keeper.json"                # its name, a line on who it is, and the moves it goes through when it works
+role = "who.md"                        # its CLAUDE.md: {{PERSONA}}, {{MOVES}} and {{NAME}} are filled in
+rules = ["rule-03-kb-reward.md"]       # its own words in place of a rule every agent gets: rule-<the name of that rule>
+
+# Its ways of working, two or more examples of each. It holds the first; the others teach what is like it
+[chains.fog]
+examples = "fog.ac"
+when = "WHEN fog comes in"
+
+[chains.lamp-at-dusk]
+examples = "dusk.ac"
+when = "WHEN the sun is down"

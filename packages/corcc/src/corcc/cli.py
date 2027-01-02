@@ -8,12 +8,13 @@ import click
 
 from chaincompiler.forge import says
 
+from . import __version__
 from .forge import forge_persona, inner_template, lint, outer_template, package
 from .notation import SEED_PERSONAS
 
 
 @click.group()
-@click.version_option(message="corcc %(version)s")
+@click.version_option(__version__, message="corcc %(version)s")
 def main() -> None:
     """Chain-of-Reasoning Compiler-Compiler."""
 

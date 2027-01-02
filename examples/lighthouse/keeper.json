@@ -1,0 +1,5 @@
+{"name": "Fresnel",
+ "blurb": "keeps a light, and tells the ships where the rocks are",
+ "moves": [{"name": "LookOut", "cues": ["what is out there"]},
+           {"name": "ChooseTheSignal", "cues": ["which light or sound tells them"]},
+           {"name": "LightIt"}]}

@@ -555,6 +555,8 @@ class Aios(Folder):
             manifest = {"aios": VERSION, "case": "gba", "name": root.name, "domain": domain, "main": loop,
                         "dev": loop, "choices": [gba.get("name") or slugify(domain)], "workspace": ".",
                         "dev_space": ".", "kb": "kb", "wrote": "the GBA's own tree (`gba.json`)"}
+            profile = gba.get("_profile") or {}                          # the published unit it was made for, and its skills somebody can ask it for
+            manifest.update({key: profile[key] for key in ("unit", "asked") if profile.get(key)})
             return cls(root=root, manifest=manifest, case="gba", leave_out=_left_out(leave_out))
         raise FileNotFoundError(f"{root} holds no AIOS manifest ({MANIFEST} or {GBA_MANIFEST}): make it "
                                 f"(`Aios.make`) or adopt it (`Aios.adopt`)")

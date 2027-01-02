@@ -5,7 +5,7 @@ and what writes a tool server's launcher for a tree and stamps an instance of Ch
 """
 from __future__ import annotations
 
-__version__ = "0.8.23"
+__version__ = "0.8.25"
 
 from .mcp_tree import build_tree_server, tree_to_mcp
 from .runtime import reachable, read_skill, walk

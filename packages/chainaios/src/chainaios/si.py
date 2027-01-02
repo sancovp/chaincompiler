@@ -48,6 +48,11 @@ class Entry:
     def whole_name(self) -> str:
         return f"{self.of}:{self.name}"
 
+    @property
+    def file(self) -> str:
+        """The file by which its folder is known."""
+        return self.row.get("file") or "SKILL.md"
+
     def _own(self, what: str) -> Callable | None:
         if self.thing is not None:
             return {"make": self.thing.write, "check": self.thing.again}[what]
@@ -209,7 +214,7 @@ def _all(where: Path) -> Lists:
 
 
 def _named(what: str) -> str:
-    return re.sub(r"[\s-]+", "_", what.strip().lower())
+    return re.sub(r"[\s.-]+", "_", what.strip().lower())
 
 
 def _find(held: Lists, what: str, making: bool = False) -> Entry | Answer:
@@ -329,10 +334,10 @@ def _into_agent(entry: Entry, text: str, agent: Path, where: Path, place: dict[s
     from .gba import give_skill, load_gba
     from .order import NobodySaid
     from .things import ASIDE
-    if entry.row["group"] == "agents" or entry.name == "compiler_family":
-        raise Refused(Fault(f"{entry.name} is nothing an agent holds in its tree", "name another folder, beside it"))
     with tempfile.TemporaryDirectory(prefix=ASIDE) as tmp:
         made = entry.write(text, Path(tmp).resolve(), where)
+        if entry.row["group"] == "agents" or not made or not all((folder / "SKILL.md").is_file() for folder in made):       # a tree holds skills
+            raise Refused(Fault(f"{entry.name} is nothing an agent holds in its tree", "name another folder, beside it"))
         gba = load_gba(agent)
         under = place.get("under")
         try:
@@ -373,7 +378,7 @@ def _make(what: str, text: str = "", into: str = "", where: str = ".") -> Answer
     if wrong:
         return Answer("It was written, and it is not right where it lies:\n" + "\n".join(f"  {folder}: {'; '.join(map(str, f))}" for folder, f in wrong.items()),
                       ok=False, what=entry.name, wrong=[one for f in wrong.values() for one in f], wrote=wrote)
-    shown = [folder / "SKILL.md" if (folder / "SKILL.md").is_file() else folder for folder in wrote]
+    shown = [next((folder / f for f in (entry.file, "SKILL.md") if (folder / f).is_file()), folder) for folder in wrote]
     return Answer("\n".join(["Made and checked:", *(f"  {p}" for p in shown)]) + _then(entry, wrote), what=entry.name, wrote=shown)
 
 
@@ -385,18 +390,23 @@ def _check(folder: str) -> Answer:
     held = _all(top)
     kinds = list({e.whole_name: e for e in held.by_name.values()}.values())
     names = {e.whole_name: name for name, e in held.names().items()}
-    agents = [p.parent for p in Folder(top).files_named("gba.json")]
+    every = [p.parent for p in Folder(top).files_named("gba.json")]
+    # one that was packed inside another goes without its sources, which lie beside an agent: it is a copy, and the one it was taken from is looked at
+    copies = [a for a in every if any(other in a.parents for other in every) and not (a.parent / f".{a.name}.src").is_dir()]
+    agents = [a for a in every if a not in copies]
     inside = [f for a in agents for f in (a, a.parent / f".{a.name}.src")]
-    places = [*agents, *(p.parent for p in Folder(top).files_named("SKILL.md") if not any(i == p.parent or i in p.parents for i in inside))]
-    lines, wrong, right, strange = [], [], 0, 0
-    for place in places:
+    known_by = ["SKILL.md", *sorted({e.file for e in kinds if e.row["group"] != "agents"} - {"SKILL.md"})]
+    places = [(a, "") for a in agents] + [(p.parent, file) for file in known_by for p in Folder(top).files_named(file) if not any(i == p.parent or i in p.parents for i in inside)]
+    lines, wrong, right, bad, strange, silent = [], [], 0, 0, 0, 0
+    for place, file in places:
         shown = "." if place == top else place.relative_to(top).as_posix()
-        whose = [e for e in reversed(kinds) if (e.row["group"] == "agents") is (place in agents)]
+        whose = [e for e in reversed(kinds) if (e.file == file if file else e.row["group"] == "agents") and (not file or e.row["group"] != "agents")]
         for entry in whose:                              # a higher level's own look comes before the one it lies over
             found = entry.again(place)
             if found is None:
                 continue
             if found:
+                bad += 1
                 wrong += found
                 lines.append(f"  {shown} ({names.get(entry.whole_name, entry.whole_name)}) is wrong:")
                 lines += [f"    {fault}" for fault in found]
@@ -405,11 +415,14 @@ def _check(folder: str) -> Answer:
                 lines.append(f"  {shown} ({names.get(entry.whole_name, entry.whole_name)}) is right")
             break
         else:
-            strange += 1
+            strange += file == "SKILL.md"
+            silent += file == "CLAUDE.md"
+    packed = f"{len(copies)} {'copy of an agent' if len(copies) == 1 else 'copies of agents'}, packed inside another without {'its' if len(copies) == 1 else 'their'} sources, {'was' if len(copies) == 1 else 'were'} not looked at"
+    others = ([packed] if copies else []) + ([f"{strange} skills of other makers were not looked at"] if strange else []) + ([f"{silent} CLAUDE.md hold no chain, so nothing in them was looked at"] if silent else [])
     if not lines:
-        return Answer(f"Nothing was checked: {top} holds nothing that was made here" + (f", and {strange} skills of other makers" if strange else "") + ".", ok=False)
-    head = f"{len(places) - strange - right} wrong, {right} right in {top}" if wrong else f"All right in {top}: {right}"
-    return Answer("\n".join([head + (f". {strange} skills of other makers were not looked at." if strange else "."), *lines]), ok=not wrong, wrong=wrong)
+        return Answer(". ".join([f"Nothing was checked: {top} holds nothing that was made here", *others]) + ".", ok=False)
+    head = f"{bad} wrong, {right} right in {top}" if wrong else f"All right in {top}: {right}"
+    return Answer("\n".join([". ".join([head, *others]) + ".", *lines]), ok=not wrong, wrong=wrong)
 
 
 def _answered(what: str, run: Callable[[], Answer], undone: str = "Not done") -> Answer:
@@ -458,7 +471,9 @@ def told() -> dict:
     """ChainCompiler's own list, as it is written into `data/si.json` (`scripts/build_si_list.py`)."""
     from . import __version__
     from .things import GROUPS, OURS, THINGS
-    functions = {f.__name__: {"import_path": __name__, "function_name": f.__name__, "is_async": False, "args": args, "says": " ".join(f.__doc__.split())}
+    functions = {f.__name__: {"import_path": __name__, "function_name": f.__name__, "is_async": False, "args": args,
+                               "starts_a_model": None if f is make else False,             # what a list above ours makes may start one
+                               "says": " ".join(f.__doc__.split())}
                  for f, args in ((how, {"what": "str", "step": "str", "where": "str"}), (make, {"what": "str", "text": "str", "into": "str", "where": "str"}),
                                  (check, {"folder": "str"}))}
     return listed(OURS, __version__, GROUPS, THINGS, functions)

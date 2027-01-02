@@ -73,6 +73,6 @@ Details `../DESIGN.md`. Each row declares one id: the id, what the thing is and 
 | **V0.8.21** | a tree ordered by what its skills mean — [§21](../DESIGN.md) |
 | **V0.8.22** | it writes and checks, and runs nothing it made — [§21](../DESIGN.md) |
 | **V0.8.23** | one way to every compiler, which says the steps — [§21](../DESIGN.md) |
-| **V0.8.24** | a rule, a CLAUDE.md and a prompt, checked as a skill is — [§21](../DESIGN.md) |
+| **V0.8.24** | a prompt and a CLAUDE.md, checked as a skill is; a rule isn't yet — [§21](../DESIGN.md) |
 | **V0.8.25** | an agent made from its own files — [§21](../DESIGN.md) |
 | **V0.8.20** | a flow keeps its steps inside an agent, and nothing made says where — [§21](../DESIGN.md) |

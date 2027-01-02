@@ -13,6 +13,7 @@ import click
 from accc import IN_A_LINE
 from corcc.notation import Move, PersonaSpec
 
+from . import __version__
 from .construct import construct_language
 
 # A sample domain persona: triage an incident → decide severity.
@@ -49,6 +50,36 @@ def advise(domain: str, atoms: tuple[str, ...]) -> None:
     for said in filter(None, map(advice, named.values() if isinstance(named, dict) else named)):
         click.echo(f"  {said} What was made stands as it is: a chain written anew goes beside it by `gba construct`, or "
                    "into an agent of another folder.")
+
+
+def _build_agent(folder: Path, place: Path, name: str | None, answers: tuple[Path, ...], replace: bool, discard_grown: bool, question: bool) -> None:
+    """Make an agent out of the folder of its sources, and say how each check went."""
+    from .maker import FILE, Sources, make
+    from .order import MOST
+    if not (folder / FILE).is_file():
+        raise ValueError(f"{folder} is nothing `build` can make anything of. It takes a file that tells a thing of a kind (examples/kinds/dinner.toml is one), the page of a thing "
+                         f"made before, or the folder of an agent's sources, which has an {FILE} in it")
+    sources = Sources.read(folder)
+    if question:
+        _order_told((sources.pile(), {}, set()), True, None, None, MOST)
+        return
+    if sources.given and sources.order is None:
+        q = shlex.quote(str(folder))
+        click.echo(f"Nothing was made. An agent's tree is ordered by what its skills mean, and nobody has said where these finished skills stand: {', '.join(sources.pile())}. Do one of these.\n\n"
+                   f"Each its own place: the form this prints, filled in, goes into {folder / 'order.toml'}, and `order = \"order.toml\"` into {FILE}:\n  chaincompiler build {q} --question\n\n"
+                   f"Under the root, and nobody asked: `order = \"as-given\"` in {FILE}", err=True)
+        raise SystemExit(3)
+    said = make(sources, place, name or sources.domain, answers={a.name: a.read_text(encoding="utf-8") for a in answers}, replace=replace, discard_grown=discard_grown)
+    failed = [check for check, ok in said["checks"].items() if not ok]
+    if failed:
+        bad = [row["line"] for rows in said["corpus_gates"].values() for row in rows if not row["clean"]]
+        raise ValueError(f"nothing was placed: {', '.join(failed)} did not hold" + (f". These examples are unlike the others of their family: {'; '.join(bad)}" if bad else ""))
+    click.echo(f"{said['name']}: the agent {said['persona']}  →  {said['folder']}")
+    click.echo(f"  {len(said['checks'])} checks held  ·  {said['gba']['indexed_skills']} skills" + ("" if said["recorded"] else f"  ·  not on the record of made agents: {said['record_error']}"))
+    for skill, files in said["left_beside_given"].items():
+        click.echo(f"  {skill} was given with its page; what lies beside that did not go along: {', '.join(files)}")
+    if said["kept"]:
+        click.echo(f"  the one before stands whole in {said['kept']}")
 
 
 def _order_options(command):
@@ -152,7 +183,7 @@ class CommandLast(click.Command):
 
 
 @click.group()
-@click.version_option(message="cc %(version)s")
+@click.version_option(__version__, message="cc %(version)s")
 def main() -> None:
     """ChainCompiler — the umbrella over ACCC / CORCC / SCCC."""
 
@@ -237,16 +268,31 @@ def persona_step(skill_dir: Path, advance: bool, confirm: bool, restart: bool) -
 
 
 @main.command("build")
-@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("file", type=click.Path(exists=True, path_type=Path))
 @click.option("--out", "out_dir", default=".", type=click.Path(file_okay=False, path_type=Path), show_default=True,
               help="the folder the made thing's own folder is put in")
 @click.option("--give", "agent_folder", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None,
               help="the folder of an agent that holds it from now on; made again, it takes the place of the one before")
 @_order_options
+@click.option("--name", default=None, help="of an agent's sources: the name of its folder, which is the name it is called by (default: what its sources call it)")
+@click.option("--with", "answers", multiple=True, type=click.Path(exists=True, dir_okay=False, path_type=Path), help="of an agent's sources: a file they ask you for, filled in")
+@click.option("--replace", is_flag=True, help="of an agent's sources: make it again where it stands; its kb/ is kept, and the old folder whole beside it")
+@click.option("--discard-grown", is_flag=True, help="with --replace: without what it grew since, which stays in the old folder")
+@click.option("--question", is_flag=True, help="of an agent's sources: print the text that asks where each of its finished skills stands, and do nothing else")
 @says_why
-def build(file: Path, out_dir: Path, agent_folder: Path | None, under: str | None, why: str | None, order: str | None) -> None:
+def build(file: Path, out_dir: Path, agent_folder: Path | None, under: str | None, why: str | None, order: str | None, name: str | None,
+          answers: tuple[Path, ...], replace: bool, discard_grown: bool, question: bool) -> None:
     """Build the thing FILE tells: a workshop, a dinner, any kind of thing whose file says what it is made of and how its page looks.
-    FILE is such a file, or the page of a thing made before. Everything is tried first, and what does not fit is named."""
+    FILE is such a file, or the page of a thing made before. Everything is tried first, and what does not fit is named.
+
+    FILE may also be the folder of an agent's sources, with an `agent.toml` in it: the agent is made into --out."""
+    if file.is_dir():
+        if agent_folder or under or why or order:
+            raise ValueError("--give, --under, --why and --order are for a thing that is given to an agent, and this is a folder")
+        _build_agent(file, out_dir, name, answers, replace, discard_grown, question)
+        return
+    if name or answers or replace or discard_grown or question:
+        raise ValueError("--name, --with, --replace, --discard-grown and --question are for the folder of an agent's sources, and this is a file")
     from chaincompiler import slugify
     from chaincompiler.kind import Thing
     thing = Thing.load(file)

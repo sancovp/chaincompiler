@@ -4,6 +4,7 @@ Each says when one wants it, how its text is written, and which compiler takes i
 plain text becomes what they are given. The self-interpreter tries every one in a folder that is gone afterwards before it writes."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import re
 import tempfile
@@ -13,8 +14,9 @@ import corcc
 import sccc
 from accc.acts import IN_A_LINE
 from accc.render import attention_block, parse_ac
-from chaincompiler import slugify
+from chaincompiler import prompt, slugify
 from chaincompiler.answer import Fault, Refused, Said, Thing, Unfinished
+from chaincompiler.standing import place_texts, wrote
 from corcc.notation import Move, PersonaSpec
 from skilltree import Skill
 
@@ -22,6 +24,7 @@ OURS = "chaincompiler"
 GROUPS = [
     {"name": "chains", "says": "Ways to think or to go about something, written so that they can be checked."},
     {"name": "agents", "says": "Somebody who works by such chains: a folder one goes into and becomes."},
+    {"name": "prompts", "says": "What a model is told, block by block."},
     {"name": "kinds", "says": "A new kind of chain or of thing, told in one file, and the compiler for it."},
 ]
 _NAMED = "`name:` what it is called, small letters and hyphens. `when:` when somebody wants it, a sentence that begins with WHEN"
@@ -439,6 +442,91 @@ page = """
 }}"""
 '''
 
+# ── a prompt, and a CLAUDE.md ──
+_ROW = ("Write its blocks in their order, as JSON, each by its `type`: `Role` (`role`, `mission`), `Text` (`text`), `Heading` (`text`, `level`), `Section` (`heading`, `body`), `BulletList` (`items`, `title`), "
+        "`KeyValue` (`pairs`, `title`), `Fenced` (`content`, `lang`), `Template` (`template` with its `{slots}`, `values`), `AttentionChain` (`foci`, `held`), `ChainOfReasoning` (`name`, `foci`, `held`, `cues`, "
+        "`decision`), `SkillChain` (`steps`, `goal`), `Group` (`pieces`). No block has to be there. In a chain's fields a step is its name alone; a chain in the words of another block is written whole. For example:\n\n")
+_PLANT_PROMPT = """{"name": "plant-doctor",
+ "description": "Says what a plant lacks, from what somebody sees on it",
+ "blocks": [
+  {"type": "Role", "role": "a plant doctor", "mission": "say what one plant lacks"},
+  {"type": "AttentionChain", "foci": ["FeelTheSoil", "LookUnderTheLeaves"], "held": "SayWhatItLacks"},
+  {"type": "Section", "heading": "Answer", "body": "One sentence on what it lacks, and one on what to do today."}
+ ]}
+"""
+_SHED = """{"blocks": [
+  {"type": "Heading", "text": "The shed", "level": 1},
+  {"type": "Text", "text": "What the street lends and gets back: each tool, who has it, and since when."},
+  {"type": "KeyValue", "title": "What is here", "pairs": {"tools.csv": "a line for each tool", "lent/": "a page for each loan"}},
+  {"type": "AttentionChain", "foci": ["AskWhatFor", "LookAtTheTool"], "held": "HandItOver"}
+]}
+"""
+
+
+def _told_in_json(text: str, known: tuple[str, ...]) -> dict:
+    try:
+        said = json.loads(text)
+    except ValueError as exc:
+        raise Refused(Fault(f"it cannot be read as JSON: {exc}", "a text in it stands between double quotes, and a new line within one is written \\n")) from None
+    if not isinstance(said, dict):
+        raise Refused(Fault("it is no table of named parts", 'begin it `{"blocks": [`'))
+    wrong = [Fault(f"`{key}` means nothing here", f"there are {', '.join(f'`{k}`' for k in known)}") for key in said if key not in known]
+    if "blocks" in said:
+        wrong += prompt.faults(said["blocks"])
+    if wrong:
+        raise Refused(*wrong)
+    return said
+
+
+def _prompt(text: str, into: Path, where: Path) -> list[Path]:
+    said = _told_in_json(text, ("name", "description", "blocks"))
+    name = said.get("name")
+    if name is not None and (not isinstance(name, str) or not re.search(r"[A-Za-z0-9]", name)):
+        raise Refused(Fault(f"`name` is {name!r}", "it needs a letter or a digit"))
+    for step in ("blocks", "name", "description"):
+        if not said.get(step):
+            raise Unfinished("blocks" if step == "blocks" else "name")
+    folder = into / slugify(name)
+    place_texts(folder, prompt.template(slugify(name), said["blocks"], str(said["description"])))
+    return [folder]
+
+
+def _prompt_again(folder: Path) -> list[Fault] | None:
+    try:
+        told = json.loads((folder / "template.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    names = told.get("blocks") if isinstance(told, dict) else None
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) and n.endswith(".json") for n in names):
+        return None                                          # a `template.json` of some other program's
+    gone = [Fault(f"`{n}` is named in template.json, and lies nowhere beside it", "write it, or take its name out") for n in names if not (folder / n).is_file()]
+    if gone:
+        return gone
+    blocks = []
+    for n in names:
+        try:
+            blocks.append(json.loads((folder / n).read_text(encoding="utf-8")))
+        except ValueError as exc:
+            gone.append(Fault(f"{n} cannot be read as JSON: {exc}"))
+    return gone or prompt.faults(blocks)
+
+
+def _claude_md(text: str, into: Path, where: Path) -> list[Path]:
+    said = _told_in_json(text, ("blocks",))
+    if not said.get("blocks"):
+        raise Unfinished("blocks")
+    place_texts(into, {"CLAUDE.md": prompt.render_prompt(*said["blocks"]).rstrip() + "\n"})
+    return [into]
+
+
+def _claude_md_again(folder: Path) -> list[Fault] | None:
+    """Each chain in it, whoever wrote it. One that holds none is right where it was made here, and says nothing that could be looked at where it was not."""
+    from .aios import Folder
+    file = Folder(folder).claude_md
+    text = file.read_text(encoding="utf-8", errors="replace") if file.is_file() else ""
+    return prompt.chains_wrong(text) if prompt.chains_in(text) or "CLAUDE.md" in wrote(folder, by="chaincompiler") else None
+
+
 THINGS = [
     Thing("attention_chain", "chains", "A few acts in their order, and what they come to. It is not said aloud: it steers how somebody thinks.",
           "Take this WHEN something is to be looked at or done in the same order each time.",
@@ -488,6 +576,17 @@ THINGS = [
           "hand-it-over: [AskWhatFor] ⇒ [LookAtTheLadder] ⇒ |HandItOver| — WHEN a tool is lent\n",
           _agent, _agent_again, "chainaios", (("make-agent", OURS, "use"),),
           next="It takes more chains: make one `into` its folder."),
+    Thing("prompt", "prompts", "What a model is told once: an ordered row of blocks, kept as a folder that gives the same text every time.",
+          "Take this WHEN the same words are to go to a model again and again, and nobody may send them broken.",
+          (("blocks", _ROW + _PLANT_PROMPT),
+           ("name", "`name` what it is called, small letters and hyphens, and `description` one line on what it does, both beside `blocks`.")),
+          _PLANT_PROMPT, _prompt, _prompt_again, "chaincompiler", (("make-prompt", OURS, "use"),), file="template.json",
+          next="Its text, in Python: `from prompt_engineering import render_template; render_template(\"{name}\", base=<the folder it lies in>)`."),
+    Thing("claude_md", "prompts", "The `CLAUDE.md` of a folder, which Claude Code reads when it works there, written from blocks as a prompt is.",
+          "Take this WHEN whoever works in a folder is to be told what it is and how to go about it.",
+          (("blocks", _ROW + _SHED),),
+          _SHED, _claude_md, _claude_md_again, "chaincompiler", file="CLAUDE.md",
+          next="`check` looks at each chain in it again, also when somebody wrote on in it. A chain is all it can look at there: plain words stay plain words."),
     Thing("compiler", "kinds", "A compiler for a new kind of chain, made from one file; what it makes is a skill like any other.",
           "Take this WHEN steps have sorts of their own that no chain here has, and more than one such chain will be made.",
           (("name", "Write its file whole, as TOML: `name`, `kind`, `title` and `about`, what such a chain is; `[parts]`, each part by the sign it is known by; `order`, how they follow each other; `refuses`, chains it must not take; `[writes]`, the page a made one gets; "

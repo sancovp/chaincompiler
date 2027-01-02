@@ -9,6 +9,7 @@ import click
 
 from chaincompiler.forge import chains, says
 
+from . import __version__
 from .acts import IN_A_LINE, advice
 from .forge import forge, gate, grammar, prime
 from .notation import SEED_LANGUAGES
@@ -16,7 +17,7 @@ from .render import parse_ac
 
 
 @click.group()
-@click.version_option(message="accc %(version)s")
+@click.version_option(__version__, message="accc %(version)s")
 def main() -> None:
     """Attention-Chain Compiler-Compiler."""
 

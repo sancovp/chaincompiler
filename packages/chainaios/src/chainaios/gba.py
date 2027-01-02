@@ -781,7 +781,7 @@ def refuse_where_one_stands(root: str | Path) -> None:
 def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: str = "",
              role_block: str | None = None, rule_blocks: dict | None = None,
              persona=None, seats: list | None = None, record: bool = True,
-             order: str | None = None, map: bool | None = None) -> GBA:
+             order: str | None = None, map: bool | None = None, unit: str | None = None, asked: list[str] | None = None) -> GBA:
     """Emit a persistent GBA AIOS dir: CLAUDE.md + live SkillTree + persisted index + KB.
     `role_block` / `rule_blocks` override the defaults (e.g. an HBA) and persist as a `_profile`
     in the manifest, so they survive every re-materialize (construct doesn't clobber identity).
@@ -796,7 +796,8 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
     that cannot be seated is refused here, before anything is written, and so is a folder that holds anything and no agent of
     ours: an agent of ours is made again in its place. A make that fails leaves nothing of the
     agent where nothing stood. `record=False` leaves the agent off the record of made agents (one that is made to be
-    looked at and removed). `order` and `map` are the two settings of its tree (`settings_of`)."""
+    looked at and removed). `order` and `map` are the two settings of its tree (`settings_of`). `unit` is the name of the published unit
+    it was made for, and `asked` the names of its skills somebody can ask it for; both are kept in the manifest's `_profile`."""
     refuse_other(order)
     for one in (persona, *(seats or [])):
         _one_line(one)
@@ -818,7 +819,7 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
     else:
         _refuse_what_is_not_ours(root)
     with leaves_nothing(root, src):
-        gba = _make(domain, root, src, atoms, blurb, role_block, rule_blocks, persona, seats, order, map)
+        gba = _make(domain, root, src, atoms, blurb, role_block, rule_blocks, persona, seats, order, map, unit, asked)
     if not record:
         gba.report["recorded"] = False
         return gba
@@ -831,7 +832,8 @@ def make_gba(domain: str, root: str | Path, *, atoms: list[str] | dict, blurb: s
 
 
 def _make(domain: str, root: Path, src: Path, atoms: list[str] | dict, blurb: str, role_block: str | None,
-          rule_blocks: dict | None, persona, seats: list | None, order: str | None = None, map: bool | None = None) -> GBA:
+          rule_blocks: dict | None, persona, seats: list | None, order: str | None = None, map: bool | None = None,
+          unit: str | None = None, asked: list[str] | None = None) -> GBA:
     """What `make_gba` writes: the agent's folder at `root` and its gated bodies at `src`."""
     root.mkdir(parents=True, exist_ok=True)
     src.mkdir(parents=True, exist_ok=True)
@@ -859,8 +861,8 @@ def _make(domain: str, root: Path, src: Path, atoms: list[str] | dict, blurb: st
     tree.root.children.append(TreeNode(slugify(f"{domain}-loop"), "sc", skill_src=str(loop_src),
                                        description=f"the {domain} default workflow — walk it"))
 
-    if role_block or rule_blocks or seated:
-        tree.root.extra["_profile"] = {"role": role_block, "rules": rule_blocks, **({"persona": seated} if seated else {})}
+    if role_block or rule_blocks or seated or unit or asked:
+        tree.root.extra["_profile"] = {"role": role_block, "rules": rule_blocks, **({"persona": seated} if seated else {}), **({"unit": unit} if unit else {}), **({"asked": asked} if asked else {})}
 
     _set(tree, order, map)
     gba = GBA(domain=domain, root=root, closed=sysd.closed, report=dict(sysd.report))
