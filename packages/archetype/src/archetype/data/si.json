@@ -1,0 +1,33 @@
+{
+ "form": 1,
+ "of": "archetype",
+ "release": "0.8.23",
+ "groups": [
+  {
+   "name": "personas",
+   "says": "Who somebody is, told so that it can be checked."
+  }
+ ],
+ "things": [
+  {
+   "name": "archetype",
+   "group": "personas",
+   "says": "A figure and what it goes through: how it shows itself, what it denies, what holds both, and whom it becomes.",
+   "first": "Take this WHEN a figure is to change as a story or a work goes on, and not to stay one and the same.\nA figure and what it goes through: how it shows itself, what it denies, what holds both, and whom it becomes.\n\nStep 1 of 1, `name`: Write `name:` one word, and `when:` when somebody wants it, a sentence that begins with WHEN. Known ones, such as Sage, Hero or Trickster, bring their own nature. Of any other, or to change it: `persona:` how it shows itself, `shadow:` what it denies, `self:` what holds both, `becoming:` who comes after it. `domain:` and `substrate:` say where it lives. For example:\n    name: Sage\n    when: WHEN a claim is reviewed: know it, and act on it\n    domain: reviewing claims\n\nSend what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "name",
+     "text": "Write `name:` one word, and `when:` when somebody wants it, a sentence that begins with WHEN. Known ones, such as Sage, Hero or Trickster, bring their own nature. Of any other, or to change it: `persona:` how it shows itself, `shadow:` what it denies, `self:` what holds both, `becoming:` who comes after it. `domain:` and `substrate:` say where it lives. For example:\n    name: Sage\n    when: WHEN a claim is reviewed: know it, and act on it\n    domain: reviewing claims"
+    }
+   ],
+   "whole": "name: Sage\nwhen: WHEN a claim is reviewed: know it, and act on it\ndomain: reviewing claims\n",
+   "package": "chaincompiler-archetype",
+   "skills": [],
+   "starts_a_model": false,
+   "over": "",
+   "next": "",
+   "make": "archetype.si:make",
+   "check": "archetype.si:check"
+  }
+ ]
+}

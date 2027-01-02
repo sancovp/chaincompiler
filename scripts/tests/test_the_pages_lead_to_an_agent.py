@@ -61,6 +61,18 @@ def test_a_skill_made_as_the_page_shows_says_when_it_is_wanted(skill, tmp_path):
     assert "**Say when it is wanted.**" in page(skill)
 
 
+@pytest.mark.parametrize("skill", ("forge-attention-chain", "forge-cor", "forge-skillchain", "construct-language"))
+def test_a_makers_page_says_when_it_is_wanted_and_its_own_commands_make_one(skill, tmp_path):
+    from chainaios.si import how
+    said = yaml.safe_load(page(skill).split("---")[1])["description"]
+    assert said.startswith("WHEN ") and len(said) <= 1024
+    (block,) = re.findall(r"^```bash\n(.*?)^```", page(skill), re.S | re.M)
+    ran = shell(tmp_path, block)
+    assert ran.returncode == 0 and "Nothing is written yet" in ran.stdout and "Made and checked:" in ran.stdout and "All right in" in ran.stdout, ran.stdout + ran.stderr
+    first = how(re.search(r"^chaincompiler make (\w+) \S+\.txt$", block, re.M)[1])
+    assert first.split("\n")[0] in page(skill), "the page and the list say one text"
+
+
 def test_the_page_is_found_by_what_somebody_wants():
     said = yaml.safe_load(page("make-agent").split("---")[1])["description"]
     assert said.startswith("WHEN somebody wants an agent") and len(said) <= 1024

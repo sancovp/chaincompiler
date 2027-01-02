@@ -393,7 +393,7 @@ class ChainCompiler:
         whole. So a compiler goes wherever a skill goes, and `read_spec` reads it back from the page alone."""
         file = toml_text(self.spec())
         runs = [len(run) for run in re.findall(r"`+", file)]
-        return skill_markdown(slugify(self.name), f"Make {self.one} from a chain. {' '.join(self.about.split())}", PAGE.format(
+        return skill_markdown(slugify(self.name), f"WHEN {self.one} is wanted, make it from a chain with this compiler. {' '.join(self.about.split())}", PAGE.format(
             about=self.about, one=self.one, example=shlex.quote(next(iter(self.examples.values()))[0]),
             words="Each term is one word of letters A to Z, digits and `_`.\n" if self.one_word else "",
             parts="\n".join(f"- {part}: `{'` or `'.join(_forms(written))}`" for part, written in self.parts.items()),

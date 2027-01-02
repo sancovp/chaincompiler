@@ -523,10 +523,11 @@ def _lords_named(tree: SkillTree, node: TreeNode) -> list[str]:
     return out
 
 
-def _persona_role_block(domain: str, persona, others: list[str] = ()) -> str:
+def _persona_role_block(domain: str, persona, others: list[str] = (), blocks: str = "") -> str:
     """A role block derived from a CUSTOM CoR persona (not the bandit): who you ARE in this
     domain, with the melt-gauge loop (the ordered moves; the last is the held convergence).
-    Rendered through `SeatedRoleSyntax`; `persona` is anything with a `name`, a `blurb` and `moves` named."""
+    Rendered through `SeatedRoleSyntax`; `persona` is anything with a `name`, a `blurb` and `moves` named. `blocks` is
+    more on who it is, a text that stands beneath that."""
     moves = " → ".join(m if isinstance(m, str) else m.name for m in persona.moves)
     return SeatedRoleSyntax(
         identity=Text(text="\n".join([
@@ -534,6 +535,7 @@ def _persona_role_block(domain: str, persona, others: list[str] = ()) -> str:
             "",
             f"You are the **{persona.name}**, the base agent of this directory: the compiled "
             f"chain-of-reasoning for `{domain}`. {persona.blurb}.",
+            *(["", blocks] if blocks else []),
         ])),
         gauge=Text(text=(
             f"Your reasoning is the melt-gauge **{moves}** — perform the moves in order on every "

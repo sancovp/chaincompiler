@@ -12,13 +12,25 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-1510%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-1606%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
 <img src="assets/architecture.svg" alt="ChainCompiler architecture" width="820"/>
 
 </div>
+
+---
+
+**Three words are enough to begin: `how`, `make`, `check`.** Ask `how` what can be made, and how: a way to think, a way to decide, a persona, an agent, a new kind of thing. Write what it asks for, and `make` says what is wrong or
+writes it, as a skill or a folder Claude Code loads. `check` looks at what lies in a folder. An agent uses the same three.
+
+```bash
+uv tool install chainaios --with personacc --with chaincompiler-archetype
+chaincompiler how
+```
+
+What each says, with a whole example: [How anything here is made](#how-anything-here-is-made-how-make-check).
 
 ---
 
@@ -346,6 +358,36 @@ skilltree validate my-tree
 The manifest is the org chart — **edit it however you want, rebuild, and every breadcrumb + dir regenerates.**
 
 ---
+
+## How anything here is made: `how`, `make`, `check`
+
+You need to know three words. `how` says what can be made and, for one thing, when you want it and its first step. `make` takes your text: it says what is wrong and how to mend it, or what is still missing. Say `--into`
+a folder, and it writes the thing there and looks at it once more. `check` looks at a folder later.
+
+```bash
+chaincompiler how
+chaincompiler how attention_chain
+cat > plant.txt <<'TEXT'
+name: look-at-the-plant
+when: WHEN a house plant wilts: find out what it lacks
+[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|
+TEXT
+chaincompiler make attention_chain plant.txt --into skills
+chaincompiler check skills
+```
+
+In Python they are functions that give a text back, so an agent can be handed them as they are:
+
+```python
+from chainaios.si import check, how, make
+print(how("agent"))
+print(make("attention_chain", "[FeelTheSoil] ⇒ [LookUnderTheLeaves] |SayWhatItLacks|"))      # an arrow is missing: it says where
+```
+
+What was not done begins with ❌. Nothing is kept between two calls, and nothing that was made is ever run. A compiler you made yourself is there too, where its folder lies.
+
+**Your own things in the list.** A package of yours names itself in the entry-point group `chaincompiler.si` and holds a `data/si.json` of the same form; `chaincompiler.answer` has all it takes (`Thing`, `listed`). A thing
+of yours that says `"over": "chaincompiler:agent"` is what `agent` means from then on, and ours stays beneath it as `chaincompiler:agent`.
 
 ## Quickstart
 
@@ -730,6 +772,24 @@ hierarchicalize    PRODUCES SelfView           (BANDIT rolls the move over its O
 ---
 
 ## Changelog
+
+### v0.8.23 — 2027-01-01
+
+- **Three words for everything that can be made here: `how`, `make`, `check`.** `chaincompiler how` names the things; `how agent` says when you want one, what it is, and its first step with an example. `make agent my.txt` says what is wrong and
+  how to mend it, or what is still missing, and writes nothing; with `--into <a folder>` it writes the thing and looks at it where it lies. `check <a folder>` looks again whenever you like. The same three are functions,
+  `chainaios.si`, each giving a text back, so an agent can be handed them as they are (§14).
+- **Eleven things:** an attention chain, a chain of reasoning, a skill chain, a chain that asks, a language, an agent, a compiler, a family of compilers, a thing of a kind, and, with `personacc` and `archetype` installed, a persona and an
+  archetype. A compiler you made is there where its folder lies. `--into` an agent's folder puts the thing into its tree, once you say what it is a part of (`under:`, `why:`).
+- **One list, `data/si.json`,** which anybody can read without importing a thing. A package of yours can bring a list of its own, and lay a thing over one of ours; ours stays beneath it, unchanged (§14).
+- **The pages `forge-attention-chain`, `forge-cor`, `forge-skillchain` and `construct-language` say when you want such a thing and what its steps are.** They were a piece of Python and one line (§16).
+- **A chain that belongs to a bigger one says so where every skill says when it is wanted:** `WHEN <that chain> comes to this step`. The steps that `chain new` and `construct-language` make for themselves carry it, where they said only what they attend to. A made compiler's page says when
+  it is wanted.
+- **An agent says who it is in your own words,** beside its chains: `role:`, `voice:`, `rules:`, or a kind of your own.
+- **All or nothing, and nobody's page written over.** Where a making breaks off halfway, what it had written is taken back. A page you changed by hand since is left as it is, and you are told. Once a thing is made, the last line says where it can
+  go next.
+- **What is wrong is told before what is missing**, and always by the name of its line, with how it is mended.
+- `chaincompiler make <file>.toml` still tells you that it is `build`. Every command there was is there.
+- Suite: 1606 passed in `pytest packages`, 433 in `scripts/tests`, 6 in `examples/keeper`, 3 in `examples/_all`, 2 in `examples/nutrition`.
 
 ### v0.8.22 — 2026-12-29
 
@@ -2112,7 +2172,7 @@ Everything code could reach of what the design marked owed or not built, in one 
 | `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.7.3; import `skilltree`) |
 
-**1510 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
+**1606 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
 
 ### Not done yet (honestly)
 

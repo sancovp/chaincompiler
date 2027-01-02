@@ -1,0 +1,271 @@
+{
+ "form": 1,
+ "of": "chaincompiler",
+ "release": "0.8.23",
+ "functions": {
+  "how": {
+   "import_path": "chainaios.si",
+   "function_name": "how",
+   "is_async": false,
+   "args": {
+    "what": "str",
+    "step": "str",
+    "where": "str"
+   },
+   "says": "How a thing is made. With nothing: what can be made. With a thing's name: when one wants it, what it is, and the first step with an example. With a step: that step."
+  },
+  "make": {
+   "import_path": "chainaios.si",
+   "function_name": "make",
+   "is_async": false,
+   "args": {
+    "what": "str",
+    "text": "str",
+    "into": "str",
+    "where": "str"
+   },
+   "says": "Make a thing from its text. Without `into` the text is checked and the next step is told, and nothing is written. With `into`, a folder told from `where`, the thing is checked, written there and checked again; an agent's folder takes it into its tree."
+  },
+  "check": {
+   "import_path": "chainaios.si",
+   "function_name": "check",
+   "is_async": false,
+   "args": {
+    "folder": "str"
+   },
+   "says": "Look at everything in a folder that was made here: right, or what is wrong and how it is mended."
+  }
+ },
+ "groups": [
+  {
+   "name": "chains",
+   "says": "Ways to think or to go about something, written so that they can be checked."
+  },
+  {
+   "name": "agents",
+   "says": "Somebody who works by such chains: a folder one goes into and becomes."
+  },
+  {
+   "name": "kinds",
+   "says": "A new kind of chain or of thing, told in one file, and the compiler for it."
+  }
+ ],
+ "things": [
+  {
+   "name": "attention_chain",
+   "group": "chains",
+   "says": "A few acts in their order, and what they come to. It is not said aloud: it steers how somebody thinks.",
+   "first": "Take this WHEN something is to be looked at or done in the same order each time.\nA few acts in their order, and what they come to. It is not said aloud: it steers how somebody thinks.\n\nStep 1 of 2, `chain`: Write the chain on one line, each term an act that begins with its verb, an order somebody could obey: `[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|`, never `[Soil] ⇒ [Leaves] ⇒ [Place] ⇒ |Diagnosis|`. The last one stands between bars: it is what all of it comes to. One word each, letters, digits and `_`.\n\nAfter it: `name`. Send what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "chain",
+     "text": "Write the chain on one line, each term an act that begins with its verb, an order somebody could obey: `[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|`, never `[Soil] ⇒ [Leaves] ⇒ [Place] ⇒ |Diagnosis|`. The last one stands between bars: it is what all of it comes to. One word each, letters, digits and `_`."
+    },
+    {
+     "name": "name",
+     "text": "`name:` what it is called, small letters and hyphens. `when:` when somebody wants it, a sentence that begins with WHEN. Is it a part of a bigger chain, its `when:` says so: `WHEN <that chain> comes to this step`. For example:\n    name: look-at-the-plant\n    when: WHEN a house plant wilts: find out what it lacks"
+    }
+   ],
+   "whole": "name: look-at-the-plant\nwhen: WHEN a house plant wilts: find out what it lacks\n[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|\n",
+   "package": "chaincompiler-accc",
+   "skills": [
+    {
+     "name": "forge-attention-chain",
+     "plugin": "chaincompiler",
+     "for": "use"
+    }
+   ],
+   "starts_a_model": false,
+   "over": "",
+   "next": "It can be a step of a `skill_chain`, as `[ac:{name}]`. An agent takes it into its tree: make it once more `into` that agent's folder."
+  },
+  {
+   "name": "chain_of_reasoning",
+   "group": "chains",
+   "says": "It is said aloud as one paragraph that goes through its moves in order and ends in a decision.",
+   "first": "Take this WHEN something has to be decided, and the reasons are to be heard the same way each time.\nIt is said aloud as one paragraph that goes through its moves in order and ends in a decision.\n\nStep 1 of 2, `moves`: Write its moves as a chain on one line, each one word that begins with its verb. The last, between bars, is where it decides:\n    [HearTheWish] ⇒ [WeighTheRisk] ⇒ |GiveTheAnswer|\n\nAfter it: `name`. Send what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "moves",
+     "text": "Write its moves as a chain on one line, each one word that begins with its verb. The last, between bars, is where it decides:\n    [HearTheWish] ⇒ [WeighTheRisk] ⇒ |GiveTheAnswer|"
+    },
+    {
+     "name": "name",
+     "text": "`name:` what it is called, small letters and hyphens. `when:` when somebody wants it, a sentence that begins with WHEN. Then a line for each move, a few words it is said with. For example:\n    name: lend-or-not\n    when: WHEN a neighbour asks to borrow something: decide whether it is lent\n    HearTheWish: she asks for\n    WeighTheRisk: what could go wrong is\n    GiveTheAnswer: so I say"
+    }
+   ],
+   "whole": "name: lend-or-not\nwhen: WHEN a neighbour asks to borrow something: decide whether it is lent\n[HearTheWish] ⇒ [WeighTheRisk] ⇒ |GiveTheAnswer|\nHearTheWish: she asks for\nWeighTheRisk: what could go wrong is\nGiveTheAnswer: so I say\n",
+   "package": "corcc",
+   "skills": [
+    {
+     "name": "forge-cor",
+     "plugin": "chaincompiler",
+     "for": "use"
+    }
+   ],
+   "starts_a_model": false,
+   "over": "",
+   "next": "It can be a step of a `skill_chain`, as `[cor:{name}]`. An agent takes it into its tree: make it once more `into` that agent's folder."
+  },
+  {
+   "name": "skill_chain",
+   "group": "chains",
+   "says": "Skills that are there already, done one after another: one page that says the order.",
+   "first": "Take this WHEN a work goes through several skills, always in the same order.\nSkills that are there already, done one after another: one page that says the order.\n\nStep 1 of 2, `sequence`: Write the steps on one line, each its kind and the name of a skill that is there where you work (`where`): `[ac:x]` an attention chain, `[cor:x]` a chain of reasoning, `[skill:x]` any other, `[choice:x]` one of those under that node of an agent's tree. What it comes to stands between bars:\n    [ac:look-at-the-plant] ⇒ [cor:lend-or-not] ⇒ |ThePlantIsCaredFor|\n\nAfter it: `name`. Send what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "sequence",
+     "text": "Write the steps on one line, each its kind and the name of a skill that is there where you work (`where`): `[ac:x]` an attention chain, `[cor:x]` a chain of reasoning, `[skill:x]` any other, `[choice:x]` one of those under that node of an agent's tree. What it comes to stands between bars:\n    [ac:look-at-the-plant] ⇒ [cor:lend-or-not] ⇒ |ThePlantIsCaredFor|"
+    },
+    {
+     "name": "name",
+     "text": "`name:` what it is called, small letters and hyphens. `when:` when somebody wants it, a sentence that begins with WHEN. Is it a part of a bigger chain, its `when:` says so: `WHEN <that chain> comes to this step`."
+    }
+   ],
+   "whole": "name: care-for-the-plant\nwhen: WHEN a plant is brought in: look at it, then decide\n[ac:look-at-the-plant] ⇒ [cor:lend-or-not] ⇒ |ThePlantIsCaredFor|\n",
+   "package": "sccc",
+   "skills": [
+    {
+     "name": "forge-skillchain",
+     "plugin": "chaincompiler",
+     "for": "use"
+    }
+   ],
+   "starts_a_model": false,
+   "over": "",
+   "next": "It can itself be a step of a `skill_chain`, as `[skill:{name}]`. An agent takes it into its tree: make it once more `into` that agent's folder."
+  },
+  {
+   "name": "chain_that_asks",
+   "group": "chains",
+   "says": "A chain whose steps say what each needs and what each gives, so that its page says where to stop and ask somebody.",
+   "first": "Take this WHEN steps hand things on to each other, or somebody has to say yes on the way.\nA chain whose steps say what each needs and what each gives, so that its page says where to stop and ask somebody.\n\nStep 1 of 1, `name`: Write it whole as a TOML file: `name`, `description` (when it is wanted), `result`, and for each step `[step.<its name>]` with `chain`, or `skill`, the folder of one that is there; `requires`, what has to be there before it, and `makes`, what is there after it, each a name in small letters, digits and hyphens, commas between two. What no step makes comes from a person. For example:\n\nname = \"lend-a-tool\"\ndescription = \"WHEN somebody asks to borrow a tool, hear what it is for, have it allowed, and answer.\"\nresult = \"TheAnswerIsWritten\"\n\n[step.hear-it]\nchain = \"[ListenToTheRequest] ⇒ [AskWhatItIsFor] ⇒ |SayWhatIsAsked|\"\nrequires = \"request\"\nmakes = \"purpose\"\n\n[step.write-the-answer]\nchain = \"[ReadWhatWasAllowed] ⇒ [ChooseTheWords] ⇒ |WriteTheAnswer|\"\nrequires = \"purpose, permission\"\nmakes = \"answer\"\n\n\nSend what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "name",
+     "text": "Write it whole as a TOML file: `name`, `description` (when it is wanted), `result`, and for each step `[step.<its name>]` with `chain`, or `skill`, the folder of one that is there; `requires`, what has to be there before it, and `makes`, what is there after it, each a name in small letters, digits and hyphens, commas between two. What no step makes comes from a person. For example:\n\nname = \"lend-a-tool\"\ndescription = \"WHEN somebody asks to borrow a tool, hear what it is for, have it allowed, and answer.\"\nresult = \"TheAnswerIsWritten\"\n\n[step.hear-it]\nchain = \"[ListenToTheRequest] ⇒ [AskWhatItIsFor] ⇒ |SayWhatIsAsked|\"\nrequires = \"request\"\nmakes = \"purpose\"\n\n[step.write-the-answer]\nchain = \"[ReadWhatWasAllowed] ⇒ [ChooseTheWords] ⇒ |WriteTheAnswer|\"\nrequires = \"purpose, permission\"\nmakes = \"answer\"\n"
+    }
+   ],
+   "whole": "name = \"lend-a-tool\"\ndescription = \"WHEN somebody asks to borrow a tool, hear what it is for, have it allowed, and answer.\"\nresult = \"TheAnswerIsWritten\"\n\n[step.hear-it]\nchain = \"[ListenToTheRequest] ⇒ [AskWhatItIsFor] ⇒ |SayWhatIsAsked|\"\nrequires = \"request\"\nmakes = \"purpose\"\n\n[step.write-the-answer]\nchain = \"[ReadWhatWasAllowed] ⇒ [ChooseTheWords] ⇒ |WriteTheAnswer|\"\nrequires = \"purpose, permission\"\nmakes = \"answer\"\n",
+   "package": "chainaios",
+   "skills": [],
+   "starts_a_model": false,
+   "over": "",
+   "next": "An agent takes it into its tree: make it once more `into` that agent's folder."
+  },
+  {
+   "name": "language",
+   "group": "chains",
+   "says": "An attention chain, a persona that reasons by it, and the skill chain that joins the two: three skills in one go.",
+   "first": "Take this WHEN one kind of work needs both an order of looking and somebody who decides.\nAn attention chain, a persona that reasons by it, and the skill chain that joins the two: three skills in one go.\n\nStep 1 of 3, `attention_chain`: Write the way to think as a chain on one line, each term an act that begins with its verb, an order somebody could obey: `[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|`, never `[Soil] ⇒ [Leaves] ⇒ [Place] ⇒ |Diagnosis|`.\n\nAfter it: `persona`, then `name`. Send what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "attention_chain",
+     "text": "Write the way to think as a chain on one line, each term an act that begins with its verb, an order somebody could obey: `[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|`, never `[Soil] ⇒ [Leaves] ⇒ [Place] ⇒ |Diagnosis|`."
+    },
+    {
+     "name": "persona",
+     "text": "Write who decides: `persona:` a name, `moves:` the moves as a chain, and a line for each move, a few words it is said with."
+    },
+    {
+     "name": "name",
+     "text": "`name:` what it is called, small letters and hyphens. `when:` when somebody wants it, a sentence that begins with WHEN."
+    }
+   ],
+   "whole": "name: plant-care\nwhen: WHEN a plant is ill: look at it and decide what is done\n[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|\npersona: Gardener\nmoves: [HearTheSigns] ⇒ [WeighTheCauses] ⇒ |ChooseTheCure|\nHearTheSigns: I see\nWeighTheCauses: it may be\nChooseTheCure: so we\n",
+   "package": "chainaios",
+   "skills": [
+    {
+     "name": "construct-language",
+     "plugin": "chaincompiler",
+     "for": "use"
+    }
+   ],
+   "starts_a_model": false,
+   "over": "",
+   "next": "Each of the three can be a step of a `skill_chain`. An agent takes it into its tree: make it once more `into` that agent's folder."
+  },
+  {
+   "name": "agent",
+   "group": "agents",
+   "says": "A persona with chains of its own, in a folder one goes into and becomes: who it is, its rules, its skills in a tree, its memory.",
+   "first": "Take this WHEN work of one kind keeps coming, and somebody is to do it who knows how.\nA persona with chains of its own, in a folder one goes into and becomes: who it is, its rules, its skills in a tree, its memory.\n\nStep 1 of 2, `name`: Write who it is: `name:`, `domain:` what it is an agent of, one or two words, `blurb:` a line on what it does, `moves:` how it reasons, a chain. For example:\n    name: Lender\n    domain: lending\n    blurb: lends what stands in the shed, and gets it back\n    moves: [HearTheWish] ⇒ [WeighTheRisk] ⇒ |GiveTheAnswer|\n  A line for a move, `HearTheWish: she asks for`, says with what words; it may be left out. More of who it is goes in blocks of plain words, each by its kind: `role:`, `voice:`, `rules:`, or a kind of your own.\n\nAfter it: `atoms`. Send what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "name",
+     "text": "Write who it is: `name:`, `domain:` what it is an agent of, one or two words, `blurb:` a line on what it does, `moves:` how it reasons, a chain. For example:\n    name: Lender\n    domain: lending\n    blurb: lends what stands in the shed, and gets it back\n    moves: [HearTheWish] ⇒ [WeighTheRisk] ⇒ |GiveTheAnswer|\n  A line for a move, `HearTheWish: she asks for`, says with what words; it may be left out. More of who it is goes in blocks of plain words, each by its kind: `role:`, `voice:`, `rules:`, or a kind of your own."
+    },
+    {
+     "name": "atoms",
+     "text": "Write its atoms, the chains it thinks by, a line for each: a name and a chain, and after a long dash when it is wanted:\n    hand-it-over: [AskWhatFor] ⇒ [LookAtTheLadder] ⇒ |HandItOver| — WHEN a tool is lent"
+    }
+   ],
+   "whole": "name: Lender\ndomain: lending\nblurb: lends what stands in the shed, and gets it back\nmoves: [HearTheWish] ⇒ [WeighTheRisk] ⇒ |GiveTheAnswer|\nhand-it-over: [AskWhatFor] ⇒ [LookAtTheLadder] ⇒ |HandItOver| — WHEN a tool is lent\n",
+   "package": "chainaios",
+   "skills": [
+    {
+     "name": "make-agent",
+     "plugin": "chaincompiler",
+     "for": "use"
+    }
+   ],
+   "starts_a_model": false,
+   "over": "",
+   "next": "It takes more chains: make one `into` its folder."
+  },
+  {
+   "name": "compiler",
+   "group": "kinds",
+   "says": "A compiler for a new kind of chain, made from one file; what it makes is a skill like any other.",
+   "first": "Take this WHEN steps have sorts of their own that no chain here has, and more than one such chain will be made.\nA compiler for a new kind of chain, made from one file; what it makes is a skill like any other.\n\nStep 1 of 1, `name`: Write its file whole, as TOML: `name`, `kind`, `title` and `about`, what such a chain is; `[parts]`, each part by the sign it is known by; `order`, how they follow each other; `refuses`, chains it must not take; `[writes]`, the page a made one gets; `[examples]`, whole chains of the kind. It is tried on them before it is written. `order` names the parts as they follow each other: `x+` one or more, `x*` any number, `x?` one or none, `(x|y)` one of the two. A part is written `[word:*]`, `[*]` or `|*|`, the `*` whatever stands there; it has no blanks of its own (where it needs two, who and what, take `thing_of_a_kind`). In the page `{x}` is its words, and `{x*…}` writes what stands before its own closing brace once for each x; a piece within a piece closes before the outer one, `{x*… {y*…}}`, with `{it}` its words and `{n}` its number. For example:\n\nname = \"firedrillcc\"\nkind = \"drill\"\ntitle = \"drill\"\nabout = \"This is a **drill**: what sets it off, what is done, one thing after another, and what is so when it is over.\"\norder = \"alarm steps+ end\"\nrefuses = [\n    \"[StateTheGoal] ⇒ [ListTheConstraints] ⇒ |ChooseThePlan|\",\n    \"[when:The bell rings] ⇒ |Everybody is out|\",\n]\n\n[parts]\nalarm = \"[when:*]\"\nsteps = \"[do:*]\"\nend = \"|*|\"\n\n[writes]\ndescription = \"WHEN {alarm}: lead the people through the drill {name}, until {end}.\"\nblock = \"\"\"\nIt is set off when: {alarm}\n{steps*\n{n}. {it}}\n\nIt is over when: {end}\n\nSay one step, wait until it is done, and only then say the next.\"\"\"\n\n[examples]\nhouse = [\n    \"[when:The bell rings] ⇒ [do:Leave everything where it is] ⇒ [do:Take the nearest stairs] ⇒ |Everybody is out|\",\n    \"[when:Smoke is seen] ⇒ [do:Ring the bell] ⇒ |Everybody has heard it|\",\n]\n\n\nSend what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "name",
+     "text": "Write its file whole, as TOML: `name`, `kind`, `title` and `about`, what such a chain is; `[parts]`, each part by the sign it is known by; `order`, how they follow each other; `refuses`, chains it must not take; `[writes]`, the page a made one gets; `[examples]`, whole chains of the kind. It is tried on them before it is written. `order` names the parts as they follow each other: `x+` one or more, `x*` any number, `x?` one or none, `(x|y)` one of the two. A part is written `[word:*]`, `[*]` or `|*|`, the `*` whatever stands there; it has no blanks of its own (where it needs two, who and what, take `thing_of_a_kind`). In the page `{x}` is its words, and `{x*…}` writes what stands before its own closing brace once for each x; a piece within a piece closes before the outer one, `{x*… {y*…}}`, with `{it}` its words and `{n}` its number. For example:\n\nname = \"firedrillcc\"\nkind = \"drill\"\ntitle = \"drill\"\nabout = \"This is a **drill**: what sets it off, what is done, one thing after another, and what is so when it is over.\"\norder = \"alarm steps+ end\"\nrefuses = [\n    \"[StateTheGoal] ⇒ [ListTheConstraints] ⇒ |ChooseThePlan|\",\n    \"[when:The bell rings] ⇒ |Everybody is out|\",\n]\n\n[parts]\nalarm = \"[when:*]\"\nsteps = \"[do:*]\"\nend = \"|*|\"\n\n[writes]\ndescription = \"WHEN {alarm}: lead the people through the drill {name}, until {end}.\"\nblock = \"\"\"\nIt is set off when: {alarm}\n{steps*\n{n}. {it}}\n\nIt is over when: {end}\n\nSay one step, wait until it is done, and only then say the next.\"\"\"\n\n[examples]\nhouse = [\n    \"[when:The bell rings] ⇒ [do:Leave everything where it is] ⇒ [do:Take the nearest stairs] ⇒ |Everybody is out|\",\n    \"[when:Smoke is seen] ⇒ [do:Ring the bell] ⇒ |Everybody has heard it|\",\n]\n"
+    }
+   ],
+   "whole": "name = \"firedrillcc\"\nkind = \"drill\"\ntitle = \"drill\"\nabout = \"This is a **drill**: what sets it off, what is done, one thing after another, and what is so when it is over.\"\norder = \"alarm steps+ end\"\nrefuses = [\n    \"[StateTheGoal] ⇒ [ListTheConstraints] ⇒ |ChooseThePlan|\",\n    \"[when:The bell rings] ⇒ |Everybody is out|\",\n]\n\n[parts]\nalarm = \"[when:*]\"\nsteps = \"[do:*]\"\nend = \"|*|\"\n\n[writes]\ndescription = \"WHEN {alarm}: lead the people through the drill {name}, until {end}.\"\nblock = \"\"\"\nIt is set off when: {alarm}\n{steps*\n{n}. {it}}\n\nIt is over when: {end}\n\nSay one step, wait until it is done, and only then say the next.\"\"\"\n\n[examples]\nhouse = [\n    \"[when:The bell rings] ⇒ [do:Leave everything where it is] ⇒ [do:Take the nearest stairs] ⇒ |Everybody is out|\",\n    \"[when:Smoke is seen] ⇒ [do:Ring the bell] ⇒ |Everybody has heard it|\",\n]\n",
+   "package": "chaincompiler",
+   "skills": [],
+   "starts_a_model": false,
+   "over": "",
+   "next": "Where its folder lies, `{name}` can be made like anything else here: ask `how` for it."
+  },
+  {
+   "name": "compiler_family",
+   "group": "kinds",
+   "says": "What several compilers share, found by comparing them, and a blank form for the next one.",
+   "first": "Take this WHEN two compilers or more are made alike, and there will be another.\nWhat several compilers share, found by comparing them, and a blank form for the next one.\n\nStep 1 of 1, `name`: Write `name:` one word for the family, and `members:` its compilers, each by its folder or its file from where you work, commas between them:\n    name: drills\n    members: firedrillcc, floodcc\n\nSend what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "name",
+     "text": "Write `name:` one word for the family, and `members:` its compilers, each by its folder or its file from where you work, commas between them:\n    name: drills\n    members: firedrillcc, floodcc"
+    }
+   ],
+   "whole": "name: drills\nmembers: firedrillcc, floodcc\n",
+   "package": "chaincompiler",
+   "skills": [],
+   "starts_a_model": false,
+   "over": "",
+   "next": "Fill in the form, and `chaincompiler compiler new <the form> --family <the family's file>` makes the next compiler."
+  },
+  {
+   "name": "thing_of_a_kind",
+   "group": "kinds",
+   "says": "A thing with parts, and parts in them, and what such a thing is, both in one file: a dinner, a workshop, a seed box.",
+   "first": "Take this WHEN what is wanted is no row of steps but has parts that have parts of their own.\nA thing with parts, and parts in them, and what such a thing is, both in one file: a dinner, a workshop, a seed box.\n\nStep 1 of 1, `name`: Write its file whole, as TOML: `name`; `this`, a line for each part, what stands indented under a line being that part's; and `[kind]`, what such a thing is: how each line is written, what must be refused, and its page. `order` names the parts as they follow each other: `x+` one or more, `x*` any number, `x?` one or none, `(x|y)` one of the two. A part that holds others is a table of its own, as deep as the thing goes: `parts = { shelf = { line = \"Shelf: {place}\", order = \"jar+\", parts = { jar = \"{what} | {grams}\" } } }`. In the page `{x}` is its words, and `{x*…}` writes what stands before its own closing brace once for each x; a piece within a piece closes before the outer one, `{x*… {y*…}}`. For example:\n\nname = \"spring-seeds\"\nthis = \"\"\"\nTray: the window sill\n  Tomato | 1 cm deep, 8 weeks\n  Basil | on top, 6 weeks\nTray: the cellar\n  Leek | 1 cm deep, 10 weeks\n\"\"\"\n\n[kind]\ntitle = \"seed box\"\nabout = \"Which seeds stand in which tray, and what each needs.\"\norder = \"tray+\"\nrefuses = [\"Tomato | 1 cm deep\", \"Tray: the window sill\"]\n\n[kind.parts.tray]\nline = \"Tray: {place}\"\norder = \"seed+\"\nparts = { seed = \"{name} | {needs:, }\" }\n\n[kind.writes]\ndescription = \"Say what is sown where, WHEN somebody sows or asks for a seed.\"\npage = \"\"\"\n# {name}\n\n{tray*## {place}\n{seed*- {name}: {needs:, }\n}}\"\"\"\n\n\nSend what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "name",
+     "text": "Write its file whole, as TOML: `name`; `this`, a line for each part, what stands indented under a line being that part's; and `[kind]`, what such a thing is: how each line is written, what must be refused, and its page. `order` names the parts as they follow each other: `x+` one or more, `x*` any number, `x?` one or none, `(x|y)` one of the two. A part that holds others is a table of its own, as deep as the thing goes: `parts = { shelf = { line = \"Shelf: {place}\", order = \"jar+\", parts = { jar = \"{what} | {grams}\" } } }`. In the page `{x}` is its words, and `{x*…}` writes what stands before its own closing brace once for each x; a piece within a piece closes before the outer one, `{x*… {y*…}}`. For example:\n\nname = \"spring-seeds\"\nthis = \"\"\"\nTray: the window sill\n  Tomato | 1 cm deep, 8 weeks\n  Basil | on top, 6 weeks\nTray: the cellar\n  Leek | 1 cm deep, 10 weeks\n\"\"\"\n\n[kind]\ntitle = \"seed box\"\nabout = \"Which seeds stand in which tray, and what each needs.\"\norder = \"tray+\"\nrefuses = [\"Tomato | 1 cm deep\", \"Tray: the window sill\"]\n\n[kind.parts.tray]\nline = \"Tray: {place}\"\norder = \"seed+\"\nparts = { seed = \"{name} | {needs:, }\" }\n\n[kind.writes]\ndescription = \"Say what is sown where, WHEN somebody sows or asks for a seed.\"\npage = \"\"\"\n# {name}\n\n{tray*## {place}\n{seed*- {name}: {needs:, }\n}}\"\"\"\n"
+    }
+   ],
+   "whole": "name = \"spring-seeds\"\nthis = \"\"\"\nTray: the window sill\n  Tomato | 1 cm deep, 8 weeks\n  Basil | on top, 6 weeks\nTray: the cellar\n  Leek | 1 cm deep, 10 weeks\n\"\"\"\n\n[kind]\ntitle = \"seed box\"\nabout = \"Which seeds stand in which tray, and what each needs.\"\norder = \"tray+\"\nrefuses = [\"Tomato | 1 cm deep\", \"Tray: the window sill\"]\n\n[kind.parts.tray]\nline = \"Tray: {place}\"\norder = \"seed+\"\nparts = { seed = \"{name} | {needs:, }\" }\n\n[kind.writes]\ndescription = \"Say what is sown where, WHEN somebody sows or asks for a seed.\"\npage = \"\"\"\n# {name}\n\n{tray*## {place}\n{seed*- {name}: {needs:, }\n}}\"\"\"\n",
+   "package": "chaincompiler",
+   "skills": [],
+   "starts_a_model": false,
+   "over": "",
+   "next": "The next one of its kind is the same file with another `name` and another `this`."
+  }
+ ]
+}

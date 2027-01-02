@@ -26,6 +26,12 @@ def _label(term: object) -> str:
     raise ValueError(f"it holds a term that is no word: {FOCUS}")
 
 
+def when_it_comes(whole: str, chain: str) -> str:
+    """The line of a chain that is a part of a bigger one, `whole`: like any skill's it says when it is wanted, when that chain comes to it."""
+    foci, held = parse_ac(chain)
+    return f"WHEN {whole} comes to this step: {', '.join(foci)}" + (f", to {held}" if held else "")
+
+
 def parse_ac(ac: str) -> tuple[list[str], str | None]:
     """Return (ordered foci, held focus) for an attention chain, read as the gate reads it: a comment beside it is none
     of it. Raises `ValueError`, in one line, for any other text: one the grammar does not read, one with something in it

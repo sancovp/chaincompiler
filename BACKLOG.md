@@ -17,6 +17,14 @@ An AIOS is a reflective folder, and that is part of how it works in this layer, 
 - [x] every read, write and check of an AIOS's folder in this layer through the class, the two walks among them (`chainaios/aios.py` `Folder`, `_walk`), and no one-off function that finds an AIOS's files beside it — version 0.8.14
 - [ ] an agent's `kb/` in one format, where three are written today (the rule block `03-kb-reward.md`'s graded notes, `aios.py`'s `kb/<node>/<option>.md` marks, `bandit.py`'s `glyphs:` header), joined with how OnionMorph makes an agent — the author's call, talked through before its design is written
 
+## One way to every compiler, which says the steps (v0.8.23, `DESIGN.md` §14 · §21)
+
+- [x] `how`, `make` and `check`, in Python and in a terminal, each an answer in words (§14).
+- [x] The one list, `data/si.json`, written out from the library, read without importing (§14).
+- [x] A higher package's list beside ours and laid over it, ours unchanged beneath (§14).
+- [x] The four makers' pages say when one wants the thing and its steps, from the same text as the list (§16).
+- [x] A model given a task and the three functions, and no command: MiniMax-M4, 29 December, on the words as they stand, 24 throws over eight tasks in a person's words: 23 the kind wanted, all 24 right by `check`, and each of the 15 that met a refusal got out of it.
+
 ## It writes and checks, and runs nothing it made (v0.8.22, `DESIGN.md` §0 · §5 · §14 · §21)
 
 - [x] The commands that kept how a chain stands and who had answered, taken out with their two files; each word typed says what to do instead (§5).

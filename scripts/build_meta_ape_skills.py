@@ -16,10 +16,11 @@ import tempfile
 from pathlib import Path
 
 from accc import HOW_TO_WRITE
+from chainaios.things import THINGS
 from prompt_engineering import Capability, APE_CAPABILITIES, emit_meta_ape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from uvline import python_line                           # noqa: E402  (the one wording of a skill's uv line)
+from uvline import command_line, python_line             # noqa: E402  (the one wording of a skill's uv line)
 
 REPO = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO / "skills"
@@ -55,12 +56,36 @@ AN_AGENT = ("**An agent that works by it**, whenever such work comes: make it wi
             "by hand.")
 
 
+# the four that make a thing of the self-interpreter's list: their page says what the list says, one text and not two (DESIGN.md §14)
+MAKES = {"forge-attention-chain": "attention_chain", "forge-cor": "chain_of_reasoning", "forge-skillchain": "skill_chain", "construct-language": "language"}
+
+
+def by_the_si(name: str) -> tuple[str, str]:
+    """A thing's line and its page: when one wants it, its steps, and the three calls that make it."""
+    thing = next(t for t in THINGS if t.name == MAKES[name])
+    when = thing.when.removeprefix("Take this ").rstrip(".")
+    steps = "\n\n".join(f"{n}. `{step}`: {text}" for n, (step, text) in enumerate(thing.steps, 1))
+    needs, first = "", ""
+    if name == "forge-skillchain":
+        needs = "Each step has to be a skill that is there already, so here the two are made first.\n\n"
+        first = "".join(f"cat > {t.name}.txt <<'TEXT'\n{t.whole.rstrip()}\nTEXT\nchaincompiler make {t.name} {t.name}.txt --into skills\n"
+                        for t in THINGS if t.name in ("attention_chain", "chain_of_reasoning"))
+    return f"{when} - make {'an' if thing.called[0] in 'aeiou' else 'a'} {thing.called}. {thing.says}", (
+        f"{thing.when} {thing.says}\n\n## Its text\n\n{steps}\n\n{needs}## Make it\n\nWrite the text into a file and hand it in. Without `--into` it is only looked at: it says what is wrong, or what "
+        f"is still missing. This one is whole:\n\n```bash\n{first}cat > {thing.name}.txt <<'TEXT'\n{thing.whole.rstrip()}\nTEXT\nchaincompiler make {thing.name} {thing.name}.txt\n"
+        f"chaincompiler make {thing.name} {thing.name}.txt --into skills\nchaincompiler check skills\n```\n\n`chaincompiler how` names everything else that can be made this way.\n\n## In a program of your own\n")
+
+
 def with_run_line(cap: Capability, specs: list[str]) -> Capability:
     """The capability with its uv line stated before its body, so the skill says how a plugin install runs it."""
-    body = in_acts(cap.body)
+    body, line = in_acts(cap.body), cap.description
+    if cap.name in MAKES:
+        line, page = by_the_si(cap.name)
+        body = f"{page}\n{body}"
     if any(sign in body for sign in ("⇒", "'foci'", "Move(")):                      # a page where a chain is written says how one is written
         body = "\n\n".join([HOW_TO_WRITE, body, *filter(None, [SAY_WHEN.get(cap.name)]), TO_ITS_AGENT.get(cap.name, AN_AGENT)])
-    return Capability(cap.name, cap.description, BASE_FIRST + "\n\n" + python_line(specs) + "\n\n" + body)
+    runs = [command_line("chainaios", "chaincompiler") + " Below it stands short, as `chaincompiler`."] if cap.name in MAKES else []
+    return Capability(cap.name, line, "\n\n".join([BASE_FIRST, *runs, python_line(specs), body]))
 
 
 # the terms of the examples APE's catalog shows, as acts: a chain copied from a page should move whoever reads it
@@ -75,10 +100,11 @@ def in_acts(body: str) -> str:
 
 
 # ── the *CC build-function catalog (made of CC/*CC objects: accc / corcc / sccc / chainaios) ──────────
+# each line that says when one wants it is the self-interpreter's (`by_the_si`), so none stands here
 CC_CAPABILITIES = [
     Capability(
         "forge-attention-chain",
-        "ACCC — forge an attention-chain language, gate candidates against it, package it as a SKILL.md.",
+        "",
         "An attention chain is an INNER 'how to think' template. ACCC is made FROM chaincompiler's forge.\n\n"
         "```python\n"
         "import accc\n"
@@ -90,7 +116,7 @@ CC_CAPABILITIES = [
     ),
     Capability(
         "forge-cor",
-        "CORCC — forge a chain-of-reasoning persona (NESTS an attention chain); lint + package it.",
+        "",
         "A CoR is a SPOKEN paragraph that ends in a decision; it nests a forged AC. CORCC is made FROM ACCC.\n\n"
         "```python\n"
         "import corcc\n"
@@ -103,7 +129,7 @@ CC_CAPABILITIES = [
     ),
     Capability(
         "forge-skillchain",
-        "SCCC — forge a skill-chain language — resolve [ac|cor|skill] steps to packages and roll them up.",
+        "",
         "An SC chains forged AC/CoR/skill steps toward a goal. SCCC is made FROM CORCC+ACCC+chaincompiler. Every step "
         "must already be a skill dir in `skills_dir` (or your skills), so this makes its two steps first.\n\n"
         "```python\n"
@@ -120,7 +146,7 @@ CC_CAPABILITIES = [
     ),
     Capability(
         "construct-language",
-        "Construct a whole cognition-language for a domain (AC + CoR + SC) in one call (the AIOS top-door).",
+        "",
         "Mint a domain's attention chain, chain-of-reasoning, and a skill chain that chains them — a new "
         "domain language pre-powered with AC + CoR. Lives in chainaios (ABOVE the *CC).\n\n"
         "```python\n"

@@ -170,7 +170,7 @@ def stubs(d: Path) -> int:
     return sum(1 for p in d.rglob("SKILL.md") if STUB_RE.search(p.read_text(encoding="utf-8", errors="replace")))
 
 
-def part_generated(root: Path, py: str, steps: tuple[str, ...] = ("site", "skills", "legend", "gbas", "devskills", "server")) -> list[str]:
+def part_generated(root: Path, py: str, steps: tuple[str, ...] = ("site", "lists", "skills", "legend", "gbas", "devskills", "server")) -> list[str]:
     top, prefix = toplevel(root)
     found = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -189,6 +189,10 @@ def part_generated(root: Path, py: str, steps: tuple[str, ...] = ("site", "skill
                                  "generated file left untracked")
                 elif not (copy / rel).is_file() or (copy / rel).read_bytes() != (committed / rel).read_bytes():
                     found.append(f"{rel} is stale — `update_site.py` writes it otherwise")
+        if "lists" in steps:
+            r = run([py, "scripts/build_si_list.py", "--check"], copy)
+            if r.returncode:
+                found.append(f"a list of the self-interpreter's is not what its sources make: {tail(r)}")
         if "skills" in steps:
             r = run([py, "scripts/build_meta_ape_skills.py"], copy)
             if r.returncode:

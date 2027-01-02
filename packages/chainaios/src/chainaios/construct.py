@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import accc
+from accc.render import when_it_comes
 import corcc
 import sccc
 from chaincompiler.skillpack import refuse_page, slugify
@@ -49,10 +50,11 @@ def construct_language(
     refuse_page(Path(skills_dir) / slugify(cor_persona.name), {"kind": "chain-of-reasoning"})
     refuse_chain(Path(out_dir) / slugify(domain))
     _forge_gated(ac_name, ac_chain, db=db, strict=strict)      # vocabulary pinned, and the chain gated against it
-    ac = accc.package(ac_name, ac_chain, out_dir=skills_dir)
+    ac = accc.package(ac_name, ac_chain, out_dir=skills_dir, description=when_it_comes(slugify(domain), ac_chain))
 
     persona = corcc.forge_persona(cor_persona, db=db)
-    cor = corcc.package(persona, out_dir=skills_dir)
+    moves = [m.name for m in cor_persona.moves]
+    cor = corcc.package(persona, out_dir=skills_dir, description=f"WHEN {slugify(domain)} comes to this step: say aloud {', '.join(moves[:-1])}, to {moves[-1]}")
 
     seq = sequence or f"[ac:{ac.parent.name}] ⇒ [cor:{cor.parent.name}] ⇒ |{domain.capitalize()}|"
     sccc.forge(domain, [seq], db=db)

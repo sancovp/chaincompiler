@@ -53,7 +53,7 @@ def test_every_command_and_every_skill_it_names_is_there():
     skills = re.findall(r"`([a-z-]+)`", in_claude)
     assert len(skills) == 9 and all((REPO / "skills" / s / "SKILL.md").is_file() for s in skills), skills
     commands = re.findall(r"`([a-z]+(?: [a-z]+)?)`", "\n".join(l for l in typed.split("In Python")[0].splitlines() if l.startswith("- ")))
-    assert len(commands) == 14
+    assert len(commands) == 17
     for command in commands:
         at = main
         for word in command.split():

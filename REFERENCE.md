@@ -12,13 +12,25 @@
 
 <br/>
 
-![tests](https://img.shields.io/badge/tests-1510%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
+![tests](https://img.shields.io/badge/tests-1606%20passing-16a34a) ![python](https://img.shields.io/badge/python-3.11%2B-3b6fd4) ![license](https://img.shields.io/badge/license-MIT-3b6fd4) ![type](https://img.shields.io/badge/one%20type-skill%20dir-16a34a) ![status](https://img.shields.io/badge/content%20judged-never-9a9a96)
 
 <br/>
 
 <img src="assets/architecture.svg" alt="ChainCompiler architecture" width="820"/>
 
 </div>
+
+---
+
+**Three words are enough to begin: `how`, `make`, `check`.** Ask `how` what can be made, and how: a way to think, a way to decide, a persona, an agent, a new kind of thing. Write what it asks for, and `make` says what is wrong or
+writes it, as a skill or a folder Claude Code loads. `check` looks at what lies in a folder. An agent uses the same three.
+
+```bash
+uv tool install chainaios --with personacc --with chaincompiler-archetype
+chaincompiler how
+```
+
+What each says, with a whole example: [How anything here is made](#how-anything-here-is-made-how-make-check).
 
 ---
 
@@ -346,6 +358,36 @@ skilltree validate my-tree
 The manifest is the org chart — **edit it however you want, rebuild, and every breadcrumb + dir regenerates.**
 
 ---
+
+## How anything here is made: `how`, `make`, `check`
+
+You need to know three words. `how` says what can be made and, for one thing, when you want it and its first step. `make` takes your text: it says what is wrong and how to mend it, or what is still missing. Say `--into`
+a folder, and it writes the thing there and looks at it once more. `check` looks at a folder later.
+
+```bash
+chaincompiler how
+chaincompiler how attention_chain
+cat > plant.txt <<'TEXT'
+name: look-at-the-plant
+when: WHEN a house plant wilts: find out what it lacks
+[FeelTheSoil] ⇒ [LookUnderTheLeaves] ⇒ [AskWhereItStood] ⇒ |SayWhatItLacks|
+TEXT
+chaincompiler make attention_chain plant.txt --into skills
+chaincompiler check skills
+```
+
+In Python they are functions that give a text back, so an agent can be handed them as they are:
+
+```python
+from chainaios.si import check, how, make
+print(how("agent"))
+print(make("attention_chain", "[FeelTheSoil] ⇒ [LookUnderTheLeaves] |SayWhatItLacks|"))      # an arrow is missing: it says where
+```
+
+What was not done begins with ❌. Nothing is kept between two calls, and nothing that was made is ever run. A compiler you made yourself is there too, where its folder lies.
+
+**Your own things in the list.** A package of yours names itself in the entry-point group `chaincompiler.si` and holds a `data/si.json` of the same form; `chaincompiler.answer` has all it takes (`Thing`, `listed`). A thing
+of yours that says `"over": "chaincompiler:agent"` is what `agent` means from then on, and ours stays beneath it as `chaincompiler:agent`.
 
 ## Quickstart
 
@@ -753,7 +795,7 @@ What each release changed: [CHANGELOG.md](CHANGELOG.md).
 | `skillchain-compiler` (`skillchain`) | the roll-up writer the skill chains compile through |
 | `agent-skilltree` | the organization (published on PyPI, ≥1.7.3; import `skilltree`) |
 
-**1510 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
+**1606 passing** (`pytest packages/`, with SWI-Prolog on the path — without it the two tests that run the emitted Prolog are skipped; the examples are checked separately — `DESIGN.md` §19; SkillTree's own suite now lives in the [`agent-skilltree`](https://pypi.org/project/agent-skilltree/) repo). Anchored by two proofs: `csgn-rulecatcher`, rulecatcher catching a real categorical-notation grammar, and HoneyC's notation table, every row of which a test holds to the code and to the grammar.
 
 ### Not done yet (honestly)
 

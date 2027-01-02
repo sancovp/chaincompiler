@@ -95,7 +95,7 @@ def to_json(a: MetaArchetype) -> str:
     }, indent=2)
 
 
-def emit_skill(a: MetaArchetype, *, out_dir: str | Path, pantheon: list[str] | None = None) -> Path:
+def emit_skill(a: MetaArchetype, *, out_dir: str | Path, pantheon: list[str] | None = None, description: str | None = None) -> Path:
     """Compile the archetype to the ONE type — `<name>/SKILL.md` — so it loads as a
     persona. The body is the readable individuation circuit + its emitted graph."""
     from chaincompiler.skillpack import write_skill
@@ -103,7 +103,7 @@ def emit_skill(a: MetaArchetype, *, out_dir: str | Path, pantheon: list[str] | N
         f"- {s} —{p}→ {o}" for s, p, o in triples(a))
     return write_skill(
         f"{a.name}-archetype",
-        f"The {a.name} archetype as an individuation circuit (Persona/Shadow/Self → Becoming {a.becoming}).",
+        description or f"The {a.name} archetype as an individuation circuit (Persona/Shadow/Self → Becoming {a.becoming}).",
         body, out_dir=out_dir, extra={"kind": "archetype", "becomes": a.becoming})
 
 

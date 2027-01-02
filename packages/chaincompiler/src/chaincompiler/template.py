@@ -52,7 +52,7 @@ def _read(text: str, at: int, known: "set[str] | dict", inside: bool) -> tuple[l
         else:
             said, at = said + text[at], at + 1
     if inside:
-        raise ValueError("a brace is never closed")
+        raise ValueError("a brace is never closed: each piece that opens, `{name*` or `{name?`, ends with a `}` of its own, the inner one first")
     return [*pieces, said], at
 
 

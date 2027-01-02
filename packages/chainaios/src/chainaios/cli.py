@@ -331,11 +331,51 @@ def chain_beside(folders: tuple[Path, ...]) -> None:
         click.echo(f"say neither what they require nor what they make: {', '.join(dumb)}")
 
 
-@main.command("make", hidden=True, context_settings={"ignore_unknown_options": True, "help_option_names": []})
-@click.argument("rest", nargs=-1, type=click.UNPROCESSED)
-def make_is_build(rest: tuple[str, ...]) -> None:
-    """Says the command's name, and does nothing else."""
-    raise click.UsageError(f"`make` is `build` now: {shlex.join(['chaincompiler', 'build', *rest])}")
+# ── the self-interpreter's three (chainaios.si) ──
+_WHERE = click.option("--where", default=".", type=click.Path(exists=True, file_okay=False), show_default=True, help="the folder you work in: names in a text, and `--into`, are told from it")
+
+
+def _tell(answer) -> None:
+    """Print an answer; exit 0 where it was done or is right, 1 where not."""
+    click.echo(str(answer))
+    raise SystemExit(0 if answer.ok else 1)
+
+
+@main.command("how")
+@click.argument("what", default="")
+@click.argument("step", default="")
+@_WHERE
+def how_cmd(what: str, step: str, where: str) -> None:
+    """How a thing is made: with nothing, what can be made; with WHAT, when one wants it and its first step; with STEP, that step."""
+    from .si import answers
+    _tell(answers.how(what, step, where))
+
+
+@main.command("make", context_settings={"ignore_unknown_options": True, "allow_extra_args": True})
+@click.argument("what")
+@click.argument("text", required=False)
+@click.option("--into", default="", help="the folder it goes in; an agent's folder takes it into its tree. Without it the text is checked, and nothing is written")
+@_WHERE
+@click.pass_context
+def make_cmd(ctx: click.Context, what: str, text: str | None, into: str, where: str) -> None:
+    """Make a WHAT from its TEXT, a file, or `-` for what is typed in. It says what is wrong, what is still missing, or where the thing is."""
+    if Path(what).suffix in (".toml", ".md"):                             # up to 0.8.18 `make <file>` was what `build <file>` is
+        raise click.UsageError(f"`make` is `build` now: {shlex.join(['chaincompiler', 'build', what, *filter(None, [text]), *ctx.args])}")
+    if ctx.args:
+        raise click.UsageError(f"`make` takes a WHAT, a TEXT, --into and --where, and not {shlex.join(ctx.args)}")
+    from .si import answers
+    if text and text != "-" and not Path(text).is_file():
+        raise click.UsageError(f"there is no file {text!r}. TEXT is a file, or `-` for what is typed in")
+    said = "" if not text else sys.stdin.read() if text == "-" else Path(text).read_text(encoding="utf-8")
+    _tell(answers.make(what, said, into, where))
+
+
+@main.command("check")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False))
+def check_cmd(folder: str) -> None:
+    """Look at everything in FOLDER that was made here: right, or what is wrong and how it is mended."""
+    from .si import answers
+    _tell(answers.check(folder))
 
 
 @main.group()
@@ -404,18 +444,8 @@ def compiler_family(name: str, compilers: tuple[Path, ...], out_dir: Path) -> No
     """Find what COMPILERS share and what each fills in, and write the maker of such compilers: NAME.toml, and
     NAME-form.toml, which asks for the rest. Each of COMPILERS is a compiler's file or a made compiler's folder."""
     from chaincompiler.compiler import ChainCompiler
-    from chaincompiler.family import Family
-    if not re.fullmatch(r"[A-Za-z][\w-]*", name):
-        raise ValueError(f"a family cannot be called {name!r}: letters, digits, `_` and `-`, a letter first")
-    members = [ChainCompiler.load(path) for path in compilers]
-    family = Family.of(name, members)
-    files = {out_dir / f"{name}.toml": family.text(), out_dir / f"{name}-form.toml": family.blank_form(members[0])}
-    there = [str(path) for path in files if path.exists()]
-    if there:
-        raise FileExistsError(f"{' and '.join(there)} there already, and nothing is written over it")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for path, text in files.items():
-        path.write_text(text, encoding="utf-8")
+    from chaincompiler.family import write_family
+    family, _ = write_family(name, [ChainCompiler.load(path) for path in compilers], out_dir)
     click.echo(f"{name}: the family of {', '.join(family.members)}")
     click.echo(f"  they share:     {', '.join(family.shared)}")
     click.echo(f"  each fills in:  {', '.join(family.fills)}")

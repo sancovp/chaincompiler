@@ -1,0 +1,47 @@
+{
+ "form": 1,
+ "of": "personacc",
+ "release": "0.8.23",
+ "groups": [
+  {
+   "name": "personas",
+   "says": "Who somebody is, told so that it can be checked."
+  }
+ ],
+ "things": [
+  {
+   "name": "persona",
+   "group": "personas",
+   "says": "Who somebody is, block by block, and how they reason, as a skill.",
+   "first": "Take this WHEN somebody is to be a certain one: to speak, judge or work as that one would.\nWho somebody is, block by block, and how they reason, as a skill.\n\nStep 1 of 3, `name`: Write `name:`, `blurb:` one line on who it is, `moves:` how it reasons, a chain, and a line for each move, a few words it is said with. For example:\n    name: Gardener\n    blurb: looks after other people's plants\n    moves: [HearTheSigns] ⇒ [WeighTheCauses] ⇒ |ChooseTheCure|\n    HearTheSigns: I see\n    WeighTheCauses: it may be\n    ChooseTheCure: so we\n\nAfter it: `blocks`, then `when`. Send what you have with `make`: it says what is wrong, or what is still missing. Say `into` which folder at once: it is written there as soon as it is right and whole, and not before.",
+   "steps": [
+    {
+     "name": "name",
+     "text": "Write `name:`, `blurb:` one line on who it is, `moves:` how it reasons, a chain, and a line for each move, a few words it is said with. For example:\n    name: Gardener\n    blurb: looks after other people's plants\n    moves: [HearTheSigns] ⇒ [WeighTheCauses] ⇒ |ChooseTheCure|\n    HearTheSigns: I see\n    WeighTheCauses: it may be\n    ChooseTheCure: so we"
+    },
+    {
+     "name": "blocks",
+     "text": "Write its blocks, each by its kind and a colon: `role:`, `voice:`, `rules:`, or a kind of your own. In plain words, or as a chain; one that begins with a bracket has to be a whole chain. For example:\n    role: You take in plants that are not well.\n    before anything: [FeelTheSoil] ⇒ |SayWhatItLacks|"
+    },
+    {
+     "name": "when",
+     "text": "Write `when:` when somebody wants it, a sentence that begins with WHEN."
+    }
+   ],
+   "whole": "name: Gardener\nblurb: looks after other people's plants\nwhen: WHEN a plant is ill: be the one who finds out why\nmoves: [HearTheSigns] ⇒ [WeighTheCauses] ⇒ |ChooseTheCure|\nHearTheSigns: I see\nWeighTheCauses: it may be\nChooseTheCure: so we\nrole: You take in plants that are not well.\nbefore anything: [FeelTheSoil] ⇒ |SayWhatItLacks|\n",
+   "package": "personacc",
+   "skills": [
+    {
+     "name": "make-persona",
+     "plugin": "chaincompiler",
+     "for": "use"
+    }
+   ],
+   "starts_a_model": false,
+   "over": "",
+   "next": "To have somebody who works as this one, make an `agent` with the same moves.",
+   "make": "personacc.si:make",
+   "check": "personacc.si:check"
+  }
+ ]
+}

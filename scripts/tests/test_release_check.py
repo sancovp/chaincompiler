@@ -393,7 +393,9 @@ def source_home(tmp_path: Path, drop: str | None = None) -> Path:
         (folder / drop).unlink()
     for part in ("bin", "templates"):
         shutil.copytree(PUBLISHER / part, top / "scalable-publishing" / part)
-    shutil.copy2(PUBLISHER / "publish-manifest.json", top / "scalable-publishing" / "publish-manifest.json")
+    listed = json.loads((PUBLISHER / "publish-manifest.json").read_text(encoding="utf-8"))
+    listed.pop("read_first", None)                       # the reader of the whole list is Publishing's, tried there; its words lie in another project
+    (top / "scalable-publishing" / "publish-manifest.json").write_text(json.dumps(listed, indent=2), encoding="utf-8")
     commit_all(top)
     return folder
 

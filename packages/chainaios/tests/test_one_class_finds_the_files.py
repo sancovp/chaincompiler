@@ -35,6 +35,8 @@ ELSEWHERE = {
     "gba.py": {"_edited_pages": "a scratch folder this function wrote", "_take_away": "whether a folder it emptied is empty",
                "leaves_nothing": "what a make that failed left", "back": "whether a source's folder is empty",
                "give_skill": "the folder of a skill a person gives"},
+    "si.py": {"_made_compilers": "the folder the caller works in, which is no agent's", "_files": "a scratch folder it wrote", "_whole": "whether a folder it emptied is empty"},
+    "things.py": {"_sc": "the skills beside the caller, named to him in a refusal"},
     "slot.py": {"state": "the transcripts beside an agent, by name"},
 }
 

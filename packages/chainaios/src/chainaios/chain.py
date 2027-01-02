@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 
 import accc
+from accc.render import when_it_comes
 import sccc
 from chaincompiler import slugify
 from chaincompiler.compiler import read_spec
@@ -58,7 +59,7 @@ def make(path: str | Path, out_dir: str | Path) -> tuple[Path, Level]:
         seq = []
         for (name, step), level in zip(spec["step"].items(), spec["levels"]):
             if "chain" in step:
-                accc.package(name, step["chain"], out_dir=str(out), description=step.get("description"), requires=level.requires, makes=level.makes)
+                accc.package(name, step["chain"], out_dir=str(out), description=step.get("description") or when_it_comes(slugify(spec["name"]), step["chain"]), requires=level.requires, makes=level.makes)
                 seq.append(f"[ac:{slugify(name)}]")
             else:
                 there = Skill.read(here / step["skill"])

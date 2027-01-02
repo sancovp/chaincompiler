@@ -4,15 +4,22 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chaincompiler-archetype"
-version = "0.8.22"
+version = "0.8.23"
 description = "The Archetype Compiler — archetype as state machine (Persona/Shadow/Self/Odyssey/Becoming), compiled to the one type"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["chaincompiler==0.8.22", "click"]
+dependencies = ["chaincompiler==0.8.23", "click"]
 
 [project.scripts]
 archetype = "archetype.cli:main"
 
+# its list for the self-interpreter (DESIGN.md §14)
+[project.entry-points."chaincompiler.si"]
+archetype = "archetype"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+archetype = ["data/si.json"]

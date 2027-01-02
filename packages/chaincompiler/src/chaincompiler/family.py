@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
 from .compiler import ChainCompiler, read_spec, toml_text
 
@@ -136,4 +137,19 @@ class Family:
         return "\n".join(lines)
 
 
-__all__ = ["Family"]
+def write_family(name: str, members: list[ChainCompiler], out_dir: str | Path) -> tuple[Family, list[Path]]:
+    """Find what compilers share and what each fills in, and write the maker of such compilers: `<name>.toml`, and `<name>-form.toml`, which
+    asks for the rest. Written over nothing."""
+    if not re.fullmatch(r"[A-Za-z][\w-]*", name):
+        raise ValueError(f"a family cannot be called {name!r}: letters, digits, `_` and `-`, a letter first")
+    family, out_dir = Family.of(name, members), Path(out_dir)
+    files = {out_dir / f"{name}.toml": family.text(), out_dir / f"{name}-form.toml": family.blank_form(members[0])}
+    there = [str(path) for path in files if path.exists()]
+    if there:
+        raise FileExistsError(f"{' and '.join(there)} there already, and nothing is written over it")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for path, text in files.items():
+        path.write_text(text, encoding="utf-8")
+    return family, list(files)
+
+__all__ = ["Family", "write_family"]

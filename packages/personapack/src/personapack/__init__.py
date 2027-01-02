@@ -14,7 +14,7 @@ Usage:
 """
 from __future__ import annotations
 
-__version__ = "0.8.22"
+__version__ = "0.8.23"
 
 from .entry import PackEntry, GRADES
 from .pack import PACK, get, bundle, by_domain, by_grade, prove, seat

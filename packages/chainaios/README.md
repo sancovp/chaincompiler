@@ -16,8 +16,16 @@ cognition. It builds on the three chain compilers and makes agents out of what t
   Challenger · Generator · Observer flow of three seats;
 - `check_gba(root)` reads an agent's folder again on disk and says whether it is still closed.
 
-It installs the `chaincompiler` command: `chaincompiler layers`, `demo`, `persona`, `gba new|construct|search|check|hba`
-and `cog new|flow`.
+It installs the `chaincompiler` command. Three of its words make nearly everything, and say the steps as you go:
+
+- `chaincompiler how` names what can be made; `chaincompiler how agent` says when you want one, what it is, and its first step
+  with an example;
+- `chaincompiler make agent my.txt` says what is wrong in your text and how to mend it, or what is still missing, and writes
+  nothing; with `--into <a folder>` it writes the thing once it is right, and looks at it where it lies;
+- `chaincompiler check <a folder>` looks at it again whenever you like.
+
+The same three are functions, `chainaios.si.how`, `make` and `check`, each giving a text back. `chaincompiler --help` lists the
+other commands.
 
 ## Install
 

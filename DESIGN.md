@@ -85,8 +85,9 @@ In Claude Code:
   and personas
 - five tools read any tree of skills: they walk it, list it, search it, read one skill, and list every agent made on this machine
 
-In a Terminal, all under `chaincompiler`:
+In a Terminal, all under `chaincompiler`, and the first three as functions of `chainaios.si` too:
 
+- `how`, `make`, `check`: how any thing here is made, one step at a time; make it from a text; and look at what lies in a folder
 - `gba new`, `gba check`, `gba construct`, `gba give`: make an agent, check it, and give it more to work with
 - `agent seat`, `agent call`, `agent state`: give an agent a start of its own, hand it a task, and see how the task stands
 - `compiler new`, `compiler use`: make a compiler for a new kind of chain from one file, and use it
@@ -1176,10 +1177,16 @@ in Python over the packages.
 text `how` gives first, its steps, a whole text that passes, its package, its skills for use and for recovery, whether making it starts a model, and which thing it lies over. It is written out from the library, `how` reads this same file, and a gate refuses a stale one.
 **A higher level adds its own and can lay it over ours.** The entry-point group `chaincompiler.si`: an entry names a top-level package whose `data/si.json` has the same form, found without importing it; ChainCompiler registers itself there too.
 A thing that says `over: "chaincompiler:agent"` takes the name `agent`, and ours stays, unchanged, as `chaincompiler:agent`, so that the higher one can use it. Of two with one name and no `over` the first stands, ours before the others by their entries' names, and the second is named as left out.
-A compiler somebody made (§5) that lies where the caller works is known to the three functions too.
+**So each syntax ChainCompiler checks by is a setting, and what it ships is the default:** a thing of the list by `over` (`chainaios/si.py`, `Lists.take`), a persona's syntax and its language under a name of their own (the prompt builder's `register_syntax` and `register_language`, carried by `chaincompiler/syntax.py`), a language of chains by its examples (`accc.forge`).
+What is laid over never changes the default beneath it. Two things are no setting: the text of plain lines that `make` takes, and which persona syntax each of ChainCompiler's own makers writes in.
+A compiler somebody made (§5) that lies where the caller works is known to the three functions too: in that folder, in one below it or one below that, and anywhere in an agent's.
+personacc and archetype bring a list each that way, and what a list needs is one module, `chaincompiler.answer`.
 
-**A rule, a CLAUDE.md and a prompt are things like any other.** Each has a fixed form, and each part of it says whether it is plain words or a chain. Plain words stay plain words. A part that is called a chain and cannot be read as one is refused, wherever it stands. What was made is checked
-again where it lies, inside an agent or not, for its form as for a change.
+**A thing is tried before it is written.** `make` runs it in a folder that is gone afterwards, and writes where it was told only what passed there. An agent's folder as `into` takes the thing into its tree, once the text says of what it is a part and why (`under:`, `why:`, §10).
+All of it is written or none: where a maker breaks off, what it had written is taken back, and a file that stood there is again what it was. A page that somebody changed since is never written over; it is told, and stays.
+A thing made says in one line where it can go next, from the list (`next`): a chain into a skill chain or an agent, a compiler to the things of its kind.
+
+**A rule, a CLAUDE.md and a prompt are checked as a skill is,** each in the syntax its author wants that kind of document in.
 
 **The navigator** (`packages/si`, the server `si.server`, console command `si-server`, which the plugin's launcher starts through uv, §16) moves among what is made, at the user's own agent, and builds nothing: `si_walk` and `si_reachable` traverse a materialized tree by its
 breadcrumbs, resolving each relative breadcrumb at its node's folder; `si_read_skill` finds a skill by name
@@ -1952,7 +1959,7 @@ A version is released whole, by the release flow, and holds everything its line 
   says to stop and ask instead. Whoever types a word that is gone is told what to do now. And `gba give` says where each skill went and why. Proven as every release is, by tests that hold each word gone, and by the page of a chain that asks.
 - **0.8.23 — one way to every compiler, which says the steps.** The SI's three functions and its one list (§14). Proven as every release is; by each thing of the list made from its own whole text, and refused with one letter wrong; by a list of another package laid over ours, ours unchanged beneath it; and by a model
   that was given a task and the SI, and no command.
-- **0.8.24 — a rule, a CLAUDE.md and a prompt, checked as a skill is.** Their forms, and the check of each where it lies (§14). Proven as every release is, and by real rules of the host AIOS, of different kinds, in a copy.
+- **0.8.24 — a rule, a CLAUDE.md and a prompt, checked as a skill is.** Each in the syntax its author wants it in, checked where it lies (§14). Proven as every release is, and by real rules of the host AIOS, of different kinds, in a copy.
 - **0.8.25 — an agent made from its own files.** Its sources in a folder, made and made again (§8); the file by which Claude Code calls it, what it was made for, and what one can ask it for, by name in its folder. Proven as every release is, by CompiloApe made again so and the same.
 
 ## §22 Held ideas

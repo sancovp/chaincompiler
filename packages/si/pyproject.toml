@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chaincompiler-si"
-version = "0.8.22"
+version = "0.8.23"
 description = "The navigator over skill trees and agents made with ChainCompiler: an MCP server, and the same as Python functions"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["chaincompiler==0.8.22", "chainaios==0.8.22", "chaincompiler-accc==0.8.22", "corcc==0.8.22", "sccc==0.8.22", "chaincompiler-market==0.8.22", "agent-skilltree>=1.7.3", "fastmcp>=4.1,<5"]
+dependencies = ["chaincompiler==0.8.23", "chainaios==0.8.23", "chaincompiler-accc==0.8.23", "corcc==0.8.23", "sccc==0.8.23", "chaincompiler-market==0.8.23", "agent-skilltree>=1.7.3", "fastmcp>=4.1,<5"]
 
 [project.scripts]
 si-server = "si.server:main"
